@@ -476,6 +476,37 @@ register(T, TT, "Results store", [
 ])
 
 # ---------------------------------------------------------------------------
+# pyCADsas (scattering from CAD models)
+# ---------------------------------------------------------------------------
+def _cad_found(which):
+    def f():
+        try:
+            from ..cad import io as cio
+            p = {"freecad": cio._freecad_candidates, "converter": lambda: [cio._find_converter()],
+                 "python": lambda: [cio._find_python()]}[which]()
+            p = [x for x in p if x]
+        except Exception:  # noqa: BLE001
+            p = []
+        return f"{p[0]} (found automatically)" if p else "not found: searched automatically when a STEP file is read"
+    return f
+
+
+T, TT = "cad", "pyCADsas"
+register(T, TT, "Reading STEP files (OpenCASCADE)", [
+    S("cad.step.reader", "auto", "STEP reader", "", kind="choice",
+      choices=[("auto", "automatic: OCP, converter, FreeCAD, other Python"),
+               ("ocp", "OCP in this Python (pip cadquery-ocp / conda ocp)"), ("converter", "step2stl converter"),
+               ("freecad", "FreeCAD (FreeCADCmd)"), ("python", "another Python with OCP (e.g. conda)")]),
+    S("cad.step.freecad", "", "FreeCAD console program (FreeCADCmd)", "Empty: found automatically.",
+      kind="file", placeholder=_cad_found("freecad")),
+    S("cad.step.converter", "", "step2stl converter", "Empty: next to pysasfit/cad or on the PATH.",
+      kind="file", placeholder=_cad_found("converter")),
+    S("cad.step.python", "", "Python with OCP (e.g. of a conda environment)", "Empty: searched among the conda environments.",
+      kind="file", placeholder=_cad_found("python")),
+    S("cad.step.timeout", 600, "time limit of one conversion (s)", "", kind="int", lo=10, hi=86400),
+])
+
+# ---------------------------------------------------------------------------
 # Appearance of the windows (all tools)
 # ---------------------------------------------------------------------------
 T, TT = "appearance", "Appearance"

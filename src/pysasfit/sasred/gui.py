@@ -399,7 +399,8 @@ class MainWindow(EfficiencyMixin, DockMixin, QtWidgets.QMainWindow):
         self.det_scale.currentIndexChanged.connect(lambda _i: self._draw_detector())
         bar.addWidget(labelled("colour scale", self.det_scale))
         self.det_cmap = QtWidgets.QComboBox()
-        self.det_cmap.addItems(["viridis", "inferno", "magma", "cividis", "turbo", "jet", "gray"])
+        from ..core import colormaps
+        colormaps.fill_combo(self.det_cmap, current="viridis")
         self.det_cmap.currentIndexChanged.connect(lambda _i: self._draw_detector())
         bar.addWidget(labelled("colours", self.det_cmap))
         self.det_view = QtWidgets.QComboBox()
@@ -433,8 +434,7 @@ class MainWindow(EfficiencyMixin, DockMixin, QtWidgets.QMainWindow):
         self.det_sep.toggled.connect(lambda _on: self._draw_detector())
         bar.addWidget(self.det_sep)
         self.det_cmap_panels = QtWidgets.QComboBox()
-        self.det_cmap_panels.addItem("as central", "")
-        self.det_cmap_panels.addItems(["inferno", "magma", "viridis", "cividis", "turbo", "jet", "gray"])
+        colormaps.fill_combo(self.det_cmap_panels, current="as central", first=[("as central", "")])
         self.det_cmap_panels.setToolTip("SANS-LLB: all detectors: colour map of the left and bottom panels")
         self.det_cmap_panels.currentIndexChanged.connect(lambda _i: self._draw_detector())
         bar.addWidget(labelled("panel colours", self.det_cmap_panels))
@@ -2594,6 +2594,13 @@ class MainWindow(EfficiencyMixin, DockMixin, QtWidgets.QMainWindow):
         i = self.det_scale.findData(s.get("detector_scale"))
         if i >= 0:
             self.det_scale.setCurrentIndex(i)
+        from ..core import colormaps
+        for cb, key, cur in ((self.det_cmap, "detector_cmap", "viridis"),
+                             (self.det_cmap_panels, "detector_panel_cmap", "as central")):
+            stored = str(s.get(key, "") or "")
+            if stored and cb.findText(stored) < 0 and stored != "as central":   # a map of an older session
+                colormaps.fill_combo(cb, current=cur, extra=[stored],
+                                     first=[("as central", "")] if cb is self.det_cmap_panels else ())
         i = self.det_cmap.findText(str(s.get("detector_cmap", "")))
         if i >= 0:
             self.det_cmap.setCurrentIndex(i)

@@ -62,7 +62,8 @@ class MapPanel(QtWidgets.QWidget):
         self.log.toggled.connect(self._restyle)
         row.addWidget(self.log)
         self.cmap = QtWidgets.QComboBox()
-        self.cmap.addItems(["viridis", "magma", "jet", "gray", "cividis"])
+        from ..core import colormaps
+        colormaps.fill_combo(self.cmap, current="viridis")
         self.cmap.currentTextChanged.connect(self._restyle)
         row.addWidget(self.cmap)
         self.auto = QtWidgets.QCheckBox("auto")

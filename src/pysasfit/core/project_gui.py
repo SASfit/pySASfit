@@ -46,10 +46,8 @@ class ProjectMixin:
         self.project_path = None
         self._default_controls = prj.control_state(self, self._project_extra_widgets(), self._project_exclude)
         mb = menubar if menubar is not None else self.menuBar()
-        file_menu = None
-        for a in mb.actions():
-            if a.menu() is not None and a.text().replace("&", "") == "File":
-                file_menu = a.menu()
+        from .qtmenus import find_menu
+        file_menu = find_menu(mb, "File")          # not via QAction.menu(): see pysasfit.core.qtmenus
         if file_menu is None:
             file_menu = QtWidgets.QMenu("&File", self)
             first = mb.actions()[0] if mb.actions() else None
@@ -62,10 +60,7 @@ class ProjectMixin:
         self.save_project_action.triggered.connect(self.on_save_project)
         file_menu.addAction(self.open_project_action)
         file_menu.addAction(self.save_project_action)
-        settings_menu = None
-        for a in mb.actions():
-            if a.menu() is not None and a.text().replace("&", "") == "Settings":
-                settings_menu = a.menu()
+        settings_menu = find_menu(mb, "Settings")
         if settings_menu is not None:
             self.forget_session_action = QtGui.QAction("Forget last session", self)
             self.forget_session_action.setToolTip("Delete the automatically saved last session of this tool; "

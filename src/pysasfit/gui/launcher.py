@@ -60,13 +60,14 @@ TOOLS = [
     ("pyDENSSmulti", "pysasfit.densitymulti.gui", "MainWindow"),
     ("pySLDcalculator", "pysasfit.sld.gui", "MainWindow"),
     ("pySASscout", "pysasfit.scout.gui", "MainWindow"),
+    ("pyCADsas", "pysasfit.cad.gui", "MainWindow"),
     ("pyTOOLbox", "pysasfit.toolbox.gui", "MainWindow"),
 ]
 
 # tab title -> preferences page
 _TOOL_KEYS = {"pySLDprofile": "sldprofile", "pyINVersion": "inversion", "pyOZsolver": "oz",
              "pySASred": "sasred", "pyTOOLbox": "toolbox", "pySCAtter": "scatter", "pySEBpolymers": "seb", "pyATsas": "atsas",
-             "pyDENsity": "density", "pyDENSSmulti": "densitymulti", "pySASscout": "scout"}
+             "pyDENsity": "density", "pyDENSSmulti": "densitymulti", "pySASscout": "scout", "pyCADsas": "cad"}
 
 # tab title -> logo bundle name (pysasfit.resources)
 # (the tab titles are the tool names of the logo bundle; other titles may name their logo here)
@@ -95,6 +96,7 @@ _TOOL_INFO = {
                        "scattering length, H/D exchange and match points",
     "pySASscout": "model search: proposes and ranks form factor, size distribution and structure factor (also "
                   "mixtures) for a measured curve, with AICc/BIC, Akaike weights and warnings",
+    "pyCADsas": "scattering from CAD models (STL, STEP): 3D view, orientation-averaged I(q) and 2D patterns with Wuttke's exact polyhedron form factor",
     "pyTOOLbox": "small helpful tools: HDF5 viewer, metadata lister, merging of reduced curves, 2D data (masks, averages, sums), 1D data arithmetic",
 }
 
@@ -110,13 +112,12 @@ def _plain(text):
 
 def _tool_menus(win):
     """{menu name: [QAction]} of the (hidden) menu bar of an embedded tool window."""
+    from ..core.qtmenus import menubar_menus
     out = {}
-    mb = win.menuBar() if isinstance(win, QtWidgets.QMainWindow) else None
-    if mb is None:
+    if not isinstance(win, QtWidgets.QMainWindow):
         return out
-    for a in mb.actions():
-        if a.menu() is not None:
-            out.setdefault(a.text().replace("&", ""), []).extend(a.menu().actions())
+    for title, menu in menubar_menus(win):         # not via QAction.menu(): see pysasfit.core.qtmenus
+        out.setdefault(title, []).extend(menu.actions())
     return out
 
 

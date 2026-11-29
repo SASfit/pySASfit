@@ -1011,3 +1011,18 @@ for _n, _ps in _SPH_HDR.items():
     for _p, _v in _ps.items():
         OVERRIDES.setdefault(_n, {}).setdefault(_p, {})
         OVERRIDES[_n][_p] = {**OVERRIDES[_n][_p], **_v}
+
+
+# ---- batch 10 (2026-11-24, remaining plugins): every sub-batch keeps its defaults and rules in its own module
+# param_defaults_<tag>.py with dicts OVERRIDES and RULES (same structure as here); they are merged last
+import importlib as _importlib
+
+BATCH10_MODULES = ('peaks', 'aniso', 'sdists', 'micelles', 'sqliquid', 'sqother')
+for _m in BATCH10_MODULES:
+    _mod = _importlib.import_module(f"{__package__}.param_defaults_{_m}")
+    for _n, _ps in getattr(_mod, "OVERRIDES", {}).items():
+        for _p, _v in _ps.items():
+            OVERRIDES.setdefault(_n, {}).setdefault(_p, {})
+            OVERRIDES[_n][_p] = {**OVERRIDES[_n][_p], **_v}
+    for _n, _rs in getattr(_mod, "RULES", {}).items():
+        RULES[_n] = list(RULES.get(_n, [])) + list(_rs)

@@ -331,10 +331,8 @@ class DockMixin:
         self.setDockOptions(QtWidgets.QMainWindow.DockOption.AnimatedDocks
                             | QtWidgets.QMainWindow.DockOption.AllowNestedDocks
                             | QtWidgets.QMainWindow.DockOption.AllowTabbedDocks)
-        menu = None
-        for a in self.menuBar().actions():
-            if a.menu() is not None and a.text().replace("&", "") == "View":
-                menu = a.menu()
+        from .qtmenus import find_menu
+        menu = find_menu(self, "View")             # not via QAction.menu(): see pysasfit.core.qtmenus
         if menu is None:
             menu = self.menuBar().addMenu("&View")
         for name, d in self.docks.items():

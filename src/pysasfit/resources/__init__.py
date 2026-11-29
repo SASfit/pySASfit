@@ -15,7 +15,8 @@ nothing breaks.
 
 Tools: ``pySASfit`` (the suite, launcher), ``pySLDprofile``, ``pyINVersion``, ``pyOZsolver``, ``pySASstudio``
 (model explorer), ``pySASred``, ``pyTOOLbox``, ``pySCAtter``, ``pySASmorph``, ``pySEBpolymers``, ``pySLDcalculator``,
-``pyDENsity``, ``pyDENSSmulti``, ``pySASscout``, ``pyATsas`` (the last four made with ``tools/make_tool_logos.py``). The former
+``pyDENsity``, ``pyDENSSmulti``, ``pySASscout``, ``pyATsas`` (the last four made with ``tools/make_tool_logos.py``),
+``pyCADsas`` (made with ``tools/make_pycadsas_logo.py``). The former
 names pyInversion and pySASbox are accepted
 (:data:`ALIASES`).
 
@@ -31,7 +32,8 @@ __all__ = ["TOOLS", "EXTERNAL_TOOLS", "WORDMARKS", "COLOURS", "TOOL_COLOURS", "A
            "icon_path", "menu_icon_path", "wordmark"]
 
 TOOLS = ("pySASfit", "pySLDprofile", "pyINVersion", "pyOZsolver", "pySASstudio", "pySASred", "pyTOOLbox", "pySCAtter",
-         "pySASmorph", "pySEBpolymers", "pySLDcalculator", "pyDENsity", "pyDENSSmulti", "pySASscout", "pyATsas")
+         "pySASmorph", "pySEBpolymers", "pySLDcalculator", "pyDENsity", "pyDENSSmulti", "pySASscout", "pyATsas",
+         "pyCADsas")
 
 #: tools whose icon comes from an external program's installation, not from the logo bundle
 EXTERNAL_TOOLS = ()          # pyATsas has its own logo set since 2026-11; external_icon() gives the ATSAS icon
@@ -53,6 +55,7 @@ WORDMARKS = {
     "pyDENsity": ("py", "DEN", "sity"),
     "pyDENSSmulti": ("py", "DENSS", "multi"),
     "pySASscout": ("py", "SAS", "scout"),
+    "pyCADsas": ("py", "CAD", "sas"),
 }
 
 #: wordmark colours of the logo bundle (README.txt): part -> (on light, on dark background); the core takes the
@@ -77,6 +80,7 @@ TOOL_COLOURS = {
     "pyDENsity": ("#2B4C9B", "#8FA6D9"),       # deep blue (own icon: contour lines of a density map)
     "pyDENSSmulti": ("#1F7A8C", "#6FB3C0"),    # teal blue (own icon: two coloured lobes, one per component)
     "pySASscout": ("#9A6A00", "#D2A84A"),      # dark amber (own icon: a magnifier on a scattering curve)
+    "pyCADsas": ("#3A3F47", "#B8BEC8"),        # graphite, the only neutral tile (own icon: a cube with a scattering ring)
 }
 
 #: old tool names -> current ones

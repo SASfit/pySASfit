@@ -314,6 +314,9 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         self._calc_t0 = 0.0
         self._build_ui(qmin, qmax)
         self._initial(ff, sd, sq, extra)
+        from . import console  # View > Python terminal (off by default)
+
+        console.install(self, {"explorer": self})
 
     # ------------------------------------------------------------------ UI
     def _menu_tree(self, role):

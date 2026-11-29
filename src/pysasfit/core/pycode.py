@@ -272,10 +272,9 @@ def install(window, provider=None, status=None, menu=None):
     act.setToolTip("Copy a Python script that reproduces the current calculation (data, settings, plot)")
     act.triggered.connect(lambda: copy_to_clipboard(provider, window, status))
     if menu is None and isinstance(window, QtWidgets.QMainWindow):
+        from .qtmenus import find_menu
         mb = window.menuBar()
-        for a in mb.actions():
-            if a.menu() is not None and a.text().replace("&", "") == "File":
-                menu = a.menu()
+        menu = find_menu(window, "File")           # not via QAction.menu(): see pysasfit.core.qtmenus
         if menu is None:
             menu = QtWidgets.QMenu("&File", window)
             first = mb.actions()[0] if mb.actions() else None

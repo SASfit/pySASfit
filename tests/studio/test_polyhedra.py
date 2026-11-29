@@ -142,8 +142,8 @@ def test_oriented_amplitude_rotation():
 
 # ------------------------------------------------------------------------------------------ registered specs
 def test_spec_count_and_names():
-    # 14 BornAgain shapes + cube, 13 Archimedean, 13 Catalan, 92 Johnson, 4 Kepler-Poinsot, 4 families; x 2 (oriented)
-    assert len(SPEC) == 2 * (15 + 13 + 13 + 92 + 4 + 4)
+    # 14 BornAgain shapes, 5 Platonic, 13 Archimedean, 13 Catalan, 92 Johnson, 4 Kepler-Poinsot, 4 families x 10 (n = 3..12), McCooey solids; x 2 (oriented)
+    assert len(SPEC) == 2 * (14 + 5 + 13 + 13 + 92 + 4 + 4 * 10 + len(specs._MC_INDEX))
     assert all(n.startswith("ff_ba_") for n in SPEC)
 
 
@@ -152,7 +152,7 @@ def test_menu_paths():
     assert {s["group"][5:].split("/")[0] for s in specs.SPECS} == {"BornAgain", "Polyhedra"}
     g = {n: SPEC[n]["group"] for n in SPEC}
     assert g["ff_ba_box"] == "menu:BornAgain" and g["ff_ba_box_oriented"] == "menu:BornAgain/oriented"
-    assert g["ff_ba_icosahedron"] == "menu:Polyhedra/Platonic"
+    assert g["ff_ba_icosahedron"] == "menu:BornAgain" and g["ff_ba_plat_icosahedron"] == "menu:Polyhedra/Platonic"
     assert g["ff_ba_arch_truncated_cube"] == "menu:Polyhedra/Archimedean"
     assert g["ff_ba_kp_great_dodecahedron"] == "menu:Polyhedra/Kepler-Poinsot"
 

@@ -16,7 +16,7 @@ def build(out_dir):
     if cc is None:
         return None
     lib = os.path.join(out_dir, "libportref.so")
-    srcs = [os.path.join(HERE, "shim", "shim.c")] + sorted(
+    srcs = sorted(glob.glob(os.path.join(HERE, "shim", "*.c"))) + sorted(
         glob.glob(os.path.join(HERE, "sasfit_src", "*", "*.c"))
     )
     cmd = [

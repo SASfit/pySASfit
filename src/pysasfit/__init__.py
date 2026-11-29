@@ -26,6 +26,8 @@ densitymulti pyDENSSmulti: 3D maps from several contrasts (SANS contrast
             variation, SANS + SAXS), own DENSS-type iteration, as a launcher tab
 seb         pySEBpolymers: form factors of structures of linked sub-units
             (chains, rods, spheres, shells, ...; SEB / Svaneborg-Pedersen formalism)
+cad         pyCADsas: SAS from CAD models (STL/STEP files): displays the model and
+            computes I(q) and 2D patterns with Wuttke's exact polyhedron form factor
 toolbox     pyTOOLbox, small helpful tools: HDF5 viewer (in the spirit of myHDF5)
             and metadata lister for the raw data files (formerly ``sasbox``)
 gui         common Qt launcher (``pysasfit-gui``)
@@ -38,7 +40,7 @@ import importlib
 
 __version__ = "0.2.0"
 
-_SUBPACKAGES = ("core", "sldprofile", "inversion", "studio", "scout", "oz", "sasred", "morph", "toolbox", "atsas", "density", "densitymulti", "seb", "gui")
+_SUBPACKAGES = ("core", "sldprofile", "inversion", "studio", "scout", "oz", "sasred", "morph", "toolbox", "atsas", "density", "densitymulti", "seb", "cad", "gui")
 
 __all__ = list(_SUBPACKAGES)
 

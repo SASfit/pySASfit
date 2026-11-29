@@ -35,7 +35,7 @@ import weakref  # noqa: E402
 
 _TOOLS: "weakref.WeakSet" = weakref.WeakSet()      # open 2D pages
 
-_CMAPS = ["viridis", "magma", "inferno", "jet", "turbo", "gray", "cividis"]
+_CMAPS = ["viridis", "magma", "inferno", "jet", "turbo", "gray", "cividis"]  # kept for old imports; the combo offers core.colormaps
 
 
 class ImageTool(QtWidgets.QWidget):
@@ -123,7 +123,8 @@ class ImageTool(QtWidgets.QWidget):
             self.scale.addItem(t, k)
         self.scale.setCurrentIndex(self.scale.findData("asinh"))
         self.cmap = QtWidgets.QComboBox()
-        self.cmap.addItems(_CMAPS)
+        from ..core import colormaps
+        colormaps.fill_combo(self.cmap, current="viridis")
         self.masked = QtWidgets.QComboBox()
         self.masked.addItem("masked grey", "grey")
         self.masked.addItem("masked hidden", "hidden")

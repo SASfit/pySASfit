@@ -258,7 +258,27 @@ def compare(
 
 
 def compare_all(which=None, **kw):
-    return [compare(n, **kw) for n in (which or names())]
+    """Compare the named ports (default: all that have a C counterpart; Python-only functions such as the polyhedra
+    of BornAgain are skipped)."""
+    if which:
+        for n in which:
+            if not has_c_function(n):
+                raise ValueError(f"{n}: Python-only function, no C plugin to compare with")
+    out = []
+    for n in which or [n for n in names() if has_c_function(n)]:
+        try:
+            ref = library_reference(n)
+        except KeyError:  # the installed SASfit library has no C plugin of this name: nothing to compare with
+            print(f"SKIP {n}: no C function of this name in the SASfit library", file=sys.stderr)
+            continue
+        out.append(compare(n, reference=ref, **kw))
+    return out
+
+
+def has_c_function(name):
+    """True if the SASfit library has a C plugin function ``name`` (not for Python-only ports)."""
+    spec = get(name)
+    return not (not spec.c_reference and "libformfactor" in (spec.source or ""))
 
 
 def report(results):

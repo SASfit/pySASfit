@@ -750,6 +750,32 @@ HELP = {
     "scout.keep_runs":
         'Number of searches kept per curve in the results store (the newest ones; the fits themselves are '
         'kept independently of this). A stored search is the complete ranking with all curves, a few 10 kB.',
+    # =================================================================== pyCADsas
+    "cad.step.reader":
+        "How pyCADsas reaches OpenCASCADE to read and tessellate STEP files. automatic: the first that works of "
+        "the module OCP in this Python (pip package cadquery-ocp or conda-forge package ocp), the step2stl "
+        "converter built against the installed OpenCASCADE, FreeCAD's console program FreeCADCmd, and another "
+        "Python that has OCP (e.g. a conda environment with ocp / cadquery). Choose one to use only that one. "
+        "Settings -> STEP readers... in the pyCADsas window shows which are found.",
+    "cad.step.freecad":
+        "Path of FreeCAD's console program (FreeCADCmd.exe in the bin folder of a FreeCAD installation, e.g. "
+        "C:\\Program Files\\FreeCAD 1.0\\bin\\FreeCADCmd.exe, or /ucrt64/bin/FreeCADCmd.exe of the MSYS2 "
+        "package). FreeCAD runs in its own Python, so its Python version does not matter. Empty: the environment "
+        "variable PYCADSAS_FREECAD, the PATH, the usual installation folders and conda environments.",
+    "cad.step.converter":
+        "Path of the step2stl converter (a small C++ program, pysasfit/cad/cpp/step2stl.cpp, built with "
+        "sh build_step2stl.sh in the MSYS2 UCRT64 shell against mingw-w64-ucrt-x86_64-opencascade). The DLL "
+        "folder of this Python is put on its PATH, so it also runs from a Windows shortcut. Empty: the "
+        "environment variable PYCADSAS_STEP_CONVERTER, step2stl(.exe) next to pysasfit/cad, or on the PATH.",
+    "cad.step.python":
+        "Path of another Python executable that has the module OCP (python.exe of a conda environment after "
+        "conda install -c conda-forge ocp, or of a python.org Python after pip install cadquery-ocp). It runs "
+        "step_to_stl.py and hands back an STL file; a conda environment needs no activation, its DLL folders are "
+        "put on the PATH. Empty: the environment variable PYCADSAS_STEP_PYTHON, then the conda environments under "
+        "the home folder that contain OCP.",
+    "cad.step.timeout":
+        "Longest time one STEP conversion by an external program (converter, FreeCAD, other Python) may take "
+        "before it is stopped. Large assemblies with fine tessellation can take minutes.",
     # =================================================================== appearance
     "appearance.panel_title.mode":
         "Title bars of the docked panels coloured like window title bars under Windows. 'active panel in "

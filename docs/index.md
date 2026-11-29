@@ -213,6 +213,20 @@ SLD of materials and biomolecules for neutrons and X-rays (energy dependent acro
 volume, contrast, excess scattering length, H/D exchange and match points.
 :::
 
+:::{grid-item-card} pyCADsas: scattering from CAD models
+:link: cad/index
+:link-type: doc
+
+```{image} pySASfit-logo-bundle/menu-icons/pyCADsas/pyCADsas-menu.svg
+:alt: pyCADsas
+:height: 40px
+:class: card-icon
+```
+
+STL and STEP models: 3D view, orientation-averaged I(q) and 2D patterns with Wuttke's exact polyhedron form
+factor; voids, touching bodies, four ways of reading STEP (OCP, FreeCAD, step2stl, another Python).
+:::
+
 :::{grid-item-card} The launcher
 :link: launcher
 :link-type: doc
@@ -271,6 +285,7 @@ pyATsas <atsas/index>
 pyDENsity <density/index>
 pyDENSSmulti <densitymulti/index>
 pySLDcalculator <sld/index>
+pyCADsas <cad/index>
 pyTOOLbox <toolbox/index>
 Preferences <preferences>
 Copy Python code <python_code>

@@ -98,6 +98,7 @@ class FunctionPicker(QtWidgets.QWidget):
     """Button with the cascading menu of function groups, plus a search popup."""
 
     changed = QtCore.Signal(str)  # name of the chosen function, '' for "(none)"
+    previewRequested = QtCore.Signal(str)  # F3 over a menu entry (or on the button): name of the function
 
     def __init__(self, none_label=None, placeholder="(select a function)", parent=None):
         super().__init__(parent)
@@ -107,6 +108,7 @@ class FunctionPicker(QtWidgets.QWidget):
         self._info = {}  # name -> (function, path)
         self._actions = {}  # name -> QAction ('' for none)
         self._actgroup = None
+        self._by_action = {}  # QAction -> function name (for F3 in the open menu)
 
         lay = QtWidgets.QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
@@ -121,6 +123,9 @@ class FunctionPicker(QtWidgets.QWidget):
         lay.addWidget(self.button, 1)
         lay.addWidget(self.find)
 
+        sc = QtGui.QShortcut(QtGui.QKeySequence("F3"), self.button)  # button has the focus: the current function
+        sc.setContext(QtCore.Qt.ShortcutContext.WidgetShortcut)
+        sc.activated.connect(lambda: self._preview(self._name))
         self._popup = _SearchPopup(self)
         self._popup.chosen.connect(self._choose)
         self.find.clicked.connect(lambda: self._popup.popup_below(self.button))
@@ -133,7 +138,8 @@ class FunctionPicker(QtWidgets.QWidget):
         menu.setToolTipsVisible(True)
         self._actgroup = QtGui.QActionGroup(menu)
         self._actgroup.setExclusive(True)
-        self._actions, self._info = {}, {}
+        self._actions, self._info, self._by_action = {}, {}, {}
+        menu.installEventFilter(self)
         if self._none_label:
             self._add_leaf(menu, "", self._none_label, "")
         self._fill(menu, top, ())
@@ -156,6 +162,7 @@ class FunctionPicker(QtWidgets.QWidget):
     def _fill(self, menu, group, path):
         for g in group.children:
             sub = menu.addMenu(esc(g.label))
+            sub.installEventFilter(self)
             if g.brief:
                 sub.menuAction().setToolTip(g.brief)
             self._fill(sub, g, path + (g.label,))
@@ -169,6 +176,30 @@ class FunctionPicker(QtWidgets.QWidget):
         self._actgroup.addAction(act)
         act.triggered.connect(lambda _checked=False, n=name: self._choose(n))
         self._actions[name] = act
+        self._by_action[act] = name
+
+    # -------------------------------------------------------------- preview
+    def eventFilter(self, obj, event):
+        """F3 while an entry of the (open) menu is highlighted: 3D picture of that function's particle."""
+        if isinstance(obj, QtWidgets.QMenu) and event.type() == QtCore.QEvent.Type.KeyPress \
+                and event.key() == QtCore.Qt.Key.Key_F3:
+            name = self._by_action.get(obj.activeAction())
+            if name:
+                self._preview(name)
+                return True
+        return super().eventFilter(obj, event)
+
+    def _preview(self, name):
+        """Emit ``previewRequested`` and show the particle of a polyhedron function (default parameters)."""
+        if not name:
+            return
+        self.previewRequested.emit(name)
+        try:
+            from .polyhedra import view
+
+            view.preview(name)
+        except Exception as exc:  # noqa: BLE001 -- not a polyhedron / no matplotlib: a hint, no error
+            QtWidgets.QToolTip.showText(QtGui.QCursor.pos(), f"no 3D view for {name} ({type(exc).__name__})", self)
 
     # ------------------------------------------------------------ selection
     def current(self):

@@ -51,6 +51,7 @@ PORTS_COLLECTION = (
     "py plugin ports"  # collection (and menu tree) of the ff_py_* functions
 )
 _PY = "py_"
+BATCH10_PORT_MODULES = ('peaks', 'aniso', 'sdists', 'micelles_b10', 'sqliquid', 'sqother')  # batch 10 (2026-11-24): the remaining plugins
 
 
 @dataclass
@@ -284,6 +285,11 @@ def _load():
         distributions,
     ):
         _register_module(mod)
+    # batch 10 (2026-11-24): the remaining plugins, one module per sub-batch (ports/<name>.py with SPECS)
+    import importlib
+
+    for name in BATCH10_PORT_MODULES:
+        _register_module(importlib.import_module(f"{__name__}.{name}"))
     try:  # optional GPL-3 module: hard polyhedra of BornAgain/libformfactor
         from ..polyhedra import specs as _polyhedra
     except ImportError:

@@ -57,6 +57,10 @@ densitymulti = ["pyqtgraph>=0.13", "PyOpenGL"]
 # pySLDcalculator: periodictable (neutron scattering lengths per isotope, Henke X-ray table, formula
 # grammar, residue tables), xraydb (Chantler f', f'' with a fine grid at the absorption edges; edges)
 sld = ["periodictable>=2.0", "xraydb>=4.5"]
+# pyCADsas: STL/STEP models (trimesh, networkx); STEP needs OpenCASCADE: cadquery-ocp here (no wheel for MSYS2),
+# or FreeCAD / the step2stl converter / another Python with cadquery-ocp (Settings -> Preferences -> pyCADsas)
+cad = ["trimesh>=4", "networkx"]
+cad-step = ["trimesh>=4", "networkx", "cadquery-ocp"]
 sasbox = ["h5py>=3.8", "openpyxl"]        # old name of the toolbox extra
 dev = ["pytest>=7.0", "matplotlib>=3.7", "PySide6>=6.5", "h5py>=3.8", "pyyaml>=6"]
 # documentation: one Sphinx project in docs/ (Markdown via MyST and reStructuredText)
@@ -80,6 +84,7 @@ pysasfit-atsas = "pysasfit.atsas.gui:main"
 pysasfit-density = "pysasfit.density.gui:main"
 pysasfit-densitymulti = "pysasfit.densitymulti.gui:main"
 pysasfit-sld = "pysasfit.sld.cli:main"
+pysasfit-cad = "pysasfit.cad.cli:main"
 pysasfit-sasbox = "pysasfit.toolbox.gui:main"     # old name
 
 [project.urls]

@@ -29,13 +29,14 @@ import re
 
 import numpy as np
 
-from ._catalog import ARCHIMEDEAN_NAMES, CATALAN_NAMES, CATALOG_FACTORIES, JOHNSON_NAMES, KEPLER_POINSOT_NAMES
+from ._catalog import (ARCHIMEDEAN_NAMES, CATALAN_NAMES, CATALOG_FACTORIES, JOHNSON_NAMES, KEPLER_POINSOT_NAMES,
+                       PLATONIC_NAMES)
 from ._orient import orientational_average, oriented_amplitude, rotation_zyz
 from ._shapes import FACTORIES as _BA_FACTORIES
 
 FACTORIES = {**_BA_FACTORIES, **CATALOG_FACTORIES}
 
-__all__ = ["SPECS", "SHAPES"]
+__all__ = ["SPECS", "SHAPES", "make_shape"]
 
 _DEG = math.pi / 180.0
 _SOURCE = "libformfactor (BornAgain), J. Wuttke, J. Appl. Cryst. 54, 580 (2021)"
@@ -81,15 +82,6 @@ SHAPES = {
                         lambda v: v),  # fmt: skip
     "TruncatedCube": ("Truncated cube", [_len("L", 10.0, "edge of the cube"), ("d", dict(default=2.0, lower=0.0, kind="length", doc="removed length"), (0.2, 4.0, "lin"))],
                       lambda v: v),  # fmt: skip
-    # ---- prismatic families (see _catalog.py); the first parameter n selects the solid
-    "PrismN": ("Regular n-gonal prism", [("n", dict(default=5, lower=3, upper=1000, kind="dimensionless", doc="number of base edges"), (3, 12, "lin")),
-               _len("a", 5.0, "base edge"), _len("H", 8.0, "height")], lambda v: v),  # fmt: skip
-    "AntiprismN": ("Regular n-gonal antiprism", [("n", dict(default=5, lower=3, upper=1000, kind="dimensionless", doc="number of base edges"), (3, 12, "lin")),
-                   _len("a", 5.0, "base edge"), _len("H", 4.0, "height")], lambda v: v),  # fmt: skip
-    "BipyramidN": ("Regular n-gonal bipyramid", [("n", dict(default=5, lower=3, upper=1000, kind="dimensionless", doc="number of base edges"), (3, 12, "lin")),
-                   _len("a", 5.0, "base edge"), _len("H", 4.0, "height of each apex above the base plane")], lambda v: v),  # fmt: skip
-    "TrapezohedronN": ("n-gonal trapezohedron", [("n", dict(default=5, lower=3, upper=1000, kind="dimensionless", doc="number of vertices of the zig-zag ring / 2"), (3, 12, "lin")),
-                       _len("R", 4.0, "radius of the zig-zag ring"), _len("H", 6.0, "distance of the apexes from the centre")], lambda v: v),  # fmt: skip
 }
 
 # ---------------------------------------------------------------------------------------- menu and per-solid entries
@@ -98,17 +90,8 @@ _TAG = {}  # key -> text in brackets after the label (default: BornAgain)
 _BASENAME = {}  # key -> function name without the prefix ff_ba_
 _CATALOG = set()  # keys that are not BornAgain shapes (source: face/edge method)
 
-_PLATONIC = ("Tetrahedron", "Cube", "Octahedron", "Dodecahedron", "Icosahedron")
-FACTORIES["Cube"] = lambda a: _BA_FACTORIES["Box"](a, a, a)
-SHAPES["Cube"] = ("Cube", [_len("a", 10.0, "edge")], lambda v: v)
-SHAPES = {k: SHAPES[k] for k in (*_PLATONIC, *(k for k in SHAPES if k not in _PLATONIC))}  # Platonic solids first
 for _k in SHAPES:
-    _MENU[_k] = "Polyhedra/Platonic" if _k in _PLATONIC else "BornAgain"
-for _k in ("PrismN", "AntiprismN", "BipyramidN", "TrapezohedronN"):
-    _MENU[_k] = "Polyhedra/Prisms, antiprisms, bipyramids, trapezohedra"
-    _TAG[_k] = "libformfactor method"
-    _CATALOG.add(_k)
-
+    _MENU[_k] = "BornAgain"  # the BornAgain shapes (the Platonic ones among them are BornAgain's closed-form versions)
 # Johnson solids are grouped in the submenu by their number J1..J92 (Johnson 1966 / Wikipedia numbering)
 _JOHNSON_RANGES = [(1, 6), (7, 17), (18, 25), (26, 48), (49, 57), (58, 61), (62, 64), (65, 71), (72, 83), (84, 92)]
 
@@ -124,6 +107,9 @@ def _add_solid(key, family, factory, name, base, menu, edge_doc="edge"):
     _CATALOG.add(key)
 
 
+for _n, _name in enumerate(PLATONIC_NAMES, 1):  # from the explicit coordinates (golden-ratio formulas)
+    _add_solid(f"Plat{_n}", "Platonic", functools.partial(CATALOG_FACTORIES["Platonic"], _n), _name,
+               "plat_" + _slug(_name), "Polyhedra/Platonic")  # fmt: skip
 for _n, _name in enumerate(ARCHIMEDEAN_NAMES, 1):
     _add_solid(f"Arch{_n}", "Archimedean", functools.partial(CATALOG_FACTORIES["Archimedean"], _n), _name,
                "arch_" + _slug(_name), "Polyhedra/Archimedean")  # fmt: skip
@@ -139,8 +125,44 @@ for _n, _name in enumerate(KEPLER_POINSOT_NAMES, 1):
                "kp_" + _slug(_name), "Polyhedra/Kepler-Poinsot", "edge of the star faces")  # fmt: skip
 
 
-_FACTORY_ALIAS = {"PrismN": "Prism_n", "AntiprismN": "Antiprism_n", "BipyramidN": "Bipyramid_n",
-                  "TrapezohedronN": "Trapezohedron_n"}  # fmt: skip
+# Prisms, antiprisms, bipyramids and trapezohedra: one explicit function (and menu entry) for each n = 3..12
+_NGON = {3: "triangular", 4: "square", 5: "pentagonal", 6: "hexagonal", 7: "heptagonal", 8: "octagonal", 9: "enneagonal",
+         10: "decagonal", 11: "hendecagonal", 12: "dodecagonal"}  # fmt: skip
+_FAMILIES = [  # (menu, name, factory, [(parameter, default, doc)])
+    ("Prisms", "prism", "Prism_n", [("a", 5.0, "base edge"), ("H", 8.0, "height")]),
+    ("Antiprisms", "antiprism", "Antiprism_n", [("a", 5.0, "base edge"), ("H", 4.0, "height")]),
+    ("Bipyramids", "bipyramid", "Bipyramid_n", [("a", 5.0, "base edge"), ("H", 4.0, "height of each apex above the base plane")]),
+    ("Trapezohedra", "trapezohedron", "Trapezohedron_n", [("R", 4.0, "radius of the zig-zag ring"), ("H", 6.0, "distance of the apexes from the centre")]),
+]  # fmt: skip
+for _menu, _nm, _fac, _pars in _FAMILIES:
+    for _n, _ng in _NGON.items():
+        _key = f"{_nm}_{_ng}"
+        FACTORIES[_key] = functools.partial(lambda n, f, *a: CATALOG_FACTORIES[f](n, *a), _n, _fac)
+        SHAPES[_key] = (f"{_ng.capitalize()} {_nm}", [_len(*d) for d in _pars], lambda v: v)
+        _MENU[_key], _TAG[_key], _BASENAME[_key] = f"Polyhedra/{_menu}", "libformfactor method", _key
+        _CATALOG.add(_key)
+
+
+# Solids from D. McCooey's "Visual Polyhedra" (coordinates and faces, see _mccooey.py): one function per solid, menu by
+# his categories (the optional data files may be absent: run import_mccooey.py)
+try:
+    from ._mccooey import INDEX as _MC_INDEX
+    from ._mccooey import mccooey as _mccooey
+except ImportError:
+    _MC_INDEX = []
+_MC_MENU = {"Archimedean Solids": "Archimedean", "Catalan Solids": "Catalan"}
+
+
+def _mc_menu(name, cat):
+    m = re.match(r"(Improper )?Self-Dual (\w+)", name)
+    if cat == "Self-Dual Polyhedra" and m:  # 136 canonical self-dual polyhedra: one submenu per number of faces
+        return f"Self-Dual Polyhedra/{(m.group(1) or '') + m.group(2)}"
+    return _MC_MENU.get(cat, cat).replace("&", "and")
+
+
+for _sid, _name, _cat in _MC_INDEX:
+    _add_solid(f"MC_{_sid}", "McCooey", functools.partial(_mccooey, _sid), _name, "mc_" + _sid,
+               "Polyhedra/" + _mc_menu(_name, _cat), "shortest edge")  # fmt: skip
 
 
 def _snake(key):
@@ -153,7 +175,7 @@ def _snake(key):
 
 
 def _build(key, n, convert):
-    factory = FACTORIES[_FACTORY_ALIAS.get(key, key)]
+    factory = FACTORIES[key]
 
     def build(p):
         v = [float(x) for x in p[:n]]
@@ -168,10 +190,15 @@ def _flatten(q, psi):
     return np.broadcast_arrays(q, psi)
 
 
+_BUILDERS = {}  # function name (without _oriented) -> (key, parameter names, defaults)
+
+
 def _make(key):
     label, pdefs, convert = SHAPES[key]
     catalog = key in _CATALOG
     source = _SOURCE_CAT if catalog else _SOURCE
+    if _TAG.get(key) == "McCooey":
+        source += "; coordinates and faces: D. McCooey, Visual Polyhedra, https://dmccooey.com/polyhedra/"
     tag = _TAG.get(key, "BornAgain")
     menu = "menu:" + _MENU[key]
     n = len(pdefs)
@@ -179,6 +206,7 @@ def _make(key):
     build = _build(key, n, convert)
     i_eta = n
     base = "ff_ba_" + _BASENAME.get(key, _snake(key))
+    _BUILDERS[base] = (key, names, [d[1].get("default", 1.0) for d in pdefs])
     sample = {i: d[2] for i, d in enumerate(pdefs)}
     sample[i_eta] = (0.5, 2.0, "lin")
 
@@ -274,6 +302,20 @@ def _make(key):
         psi=dict(default=0.0, kind="angle", unit="deg", doc="direction of q in the detector plane"),
     )
     return (iso, over_iso), (ori, over_ori)
+
+
+def make_shape(name, **params):
+    """The shape object (with ``ff(q)``, ``volume``, ...) of the function ``name`` (``ff_ba_<solid>``, with or without
+    ``_oriented``); size parameters by name, defaults for the others, e.g. ``make_shape("ff_ba_box", L=20, W=5)``."""
+    base = name[: -len("_oriented")] if name.endswith("_oriented") else name
+    if base not in _BUILDERS:
+        raise KeyError(f"unknown polyhedron function {name!r}")
+    key, names, defaults = _BUILDERS[base]
+    unknown = set(params) - set(names)
+    if unknown:
+        raise TypeError(f"{name}: unknown parameter(s) {sorted(unknown)}; parameters are {names}")
+    p = [float(params.get(n, d)) for n, d in zip(names, defaults)]
+    return _build(key, len(names), SHAPES[key][2])(p)
 
 
 def _build_specs():

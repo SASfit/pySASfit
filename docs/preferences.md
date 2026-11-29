@@ -607,6 +607,9 @@ Formerly pySASbox: values saved under `sasbox.…` are read as `toolbox.…`.
 - **I(q) follows every parameter change** — `scatter.calc.auto_1d` · factory: **on** · on/off  
   Start value of the 'I(q) follows' box of pySCAtter: the 1D curve (and the model at the loaded data) is recalculated 0.35 s after every parameter change. The 2D pattern follows only when '2D follows' is ticked, because oriented anisometric particles take seconds.
 
+- **lattices: largest value that 'hkl max' accepts** — `scatter.calc.hklmax_limit` · factory: **9** · range: 1 … 30  
+  Upper limit of the parameter 'hkl max' (page Calculation of the Model panel): all reflections with |h|, |k|, |l| ≤ hkl max enter the lattice factor. 9 is the limit of SasScatter2. A larger value is needed when the highest reflection has to lie beyond q max for a large cell: hkl max ≥ q max·a/(2π). The number of reflections grows as (2·hkl max + 1)³, so the calculation time and the memory grow quickly, above all for the fibre pattern and the Gamma and anisotropic Gaussian peaks. A value above the limit in a parameter file is reduced to the limit.
+
 - **fit: largest number of model evaluations** — `scatter.fit.max_nfev` · factory: **200** · range: 5 … 100000  
   Largest number of model evaluations of a pySCAtter fit (Trust Region Reflective least squares; each fitted parameter costs one evaluation per iteration for the Jacobian).
 
@@ -680,6 +683,25 @@ Formerly pySASbox: values saved under `sasbox.…` are read as `toolbox.…`.
 
 - **searches kept per curve** — `scout.keep_runs` · factory: **20** · range: 1 … 10000  
   Number of searches kept per curve in the results store (the newest ones; the fits themselves are kept independently of this). A stored search is the complete ranking with all curves, a few 10 kB.
+
+### pyCADsas
+
+#### Reading STEP files (OpenCASCADE)
+
+- **STEP reader** — `cad.step.reader` · factory: **auto** · auto, ocp, converter, freecad, python  
+  How pyCADsas reaches OpenCASCADE to read and tessellate STEP files. automatic: the first that works of the module OCP in this Python (pip package cadquery-ocp or conda-forge package ocp), the step2stl converter built against the installed OpenCASCADE, FreeCAD's console program FreeCADCmd, and another Python that has OCP (e.g. a conda environment with ocp / cadquery). Choose one to use only that one. Settings -> STEP readers... in the pyCADsas window shows which are found.
+
+- **FreeCAD console program (FreeCADCmd)** — `cad.step.freecad` · factory: **found automatically** (the dialog shows the program found) · file, with a browse button  
+  Path of FreeCAD's console program (FreeCADCmd.exe in the bin folder of a FreeCAD installation, e.g. C:\Program Files\FreeCAD 1.0\bin\FreeCADCmd.exe, or /ucrt64/bin/FreeCADCmd.exe of the MSYS2 package). FreeCAD runs in its own Python, so its Python version does not matter. Empty: the environment variable PYCADSAS_FREECAD, the PATH, the usual installation folders and conda environments.
+
+- **step2stl converter** — `cad.step.converter` · factory: **found automatically** · file, with a browse button  
+  Path of the step2stl converter (a small C++ program, pysasfit/cad/cpp/step2stl.cpp, built with sh build_step2stl.sh in the MSYS2 UCRT64 shell against mingw-w64-ucrt-x86_64-opencascade). The DLL folder of this Python is put on its PATH, so it also runs from a Windows shortcut. Empty: the environment variable PYCADSAS_STEP_CONVERTER, step2stl(.exe) next to pysasfit/cad, or on the PATH.
+
+- **Python with OCP (e.g. of a conda environment)** — `cad.step.python` · factory: **found automatically** · file, with a browse button  
+  Path of another Python executable that has the module OCP (python.exe of a conda environment after conda install -c conda-forge ocp, or of a python.org Python after pip install cadquery-ocp). It runs step_to_stl.py and hands back an STL file; a conda environment needs no activation, its DLL folders are put on the PATH. Empty: the environment variable PYCADSAS_STEP_PYTHON, then the conda environments under the home folder that contain OCP.
+
+- **time limit of one conversion (s)** — `cad.step.timeout` · factory: **600** · range: 10 … 86400  
+  Longest time one STEP conversion by an external program (converter, FreeCAD, other Python) may take before it is stopped. Large assemblies with fine tessellation can take minutes.
 
 ### Appearance
 

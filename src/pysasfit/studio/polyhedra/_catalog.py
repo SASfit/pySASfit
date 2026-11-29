@@ -26,7 +26,7 @@ from ._core import Face, Polyhedron, Prism, Topology
 
 __all__ = ["ARCHIMEDEAN_NAMES", "JOHNSON_NAMES", "CATALAN_NAMES", "KEPLER_POINSOT_NAMES", "archimedean", "catalan",
            "johnson", "prism_n", "antiprism_n", "bipyramid_n", "trapezohedron_n", "kepler_poinsot",
-           "CATALOG_FACTORIES"]  # fmt: skip
+           "platonic", "PLATONIC_NAMES", "CATALOG_FACTORIES"]  # fmt: skip
 
 CATALAN_NAMES = ["Triakis tetrahedron", "Rhombic dodecahedron", "Triakis octahedron", "Tetrakis hexahedron",
                  "Deltoidal icositetrahedron", "Disdyakis dodecahedron", "Pentagonal icositetrahedron",
@@ -63,6 +63,8 @@ def _signed_volume_and_com(V, faces):
             v = np.linalg.det(np.array([P[0], P[k], P[k + 1]])) / 6
             vol += v
             com += v * (P[0] + P[k] + P[k + 1]) / 4
+    if abs(vol) < 1e-9 * np.abs(V).max() ** 3:  # no net volume (positive and negative parts cancel): no centre of mass
+        return vol, V.mean(0)
     return vol, com / vol
 
 
@@ -146,6 +148,18 @@ def _polish(V0, faces):
     return sol.x.reshape(nv, 3), float(np.abs(res(sol.x)).max())
 
 
+def _fix_gauge(V, V0):
+    """The polish fixes the solid only up to a rigid motion, and where the iteration ends depends on the platform
+    (LAPACK) at the 1e-5 level. Put the solid in a reproducible position: centre of the vertices at the origin,
+    rotated as close as possible to the (platform independent) seed (Kabsch)."""
+    A = V - V.mean(0)
+    B = V0 - V0.mean(0)
+    U, _, Wt = np.linalg.svd(A.T @ B)
+    d = np.sign(np.linalg.det(U @ Wt))
+    R = U @ np.diag([1.0, 1.0, d]) @ Wt
+    return A @ R
+
+
 @functools.lru_cache(maxsize=None)
 def _unit_solid(key):
     """Exact unit-edge vertices and outward oriented faces of Archimedean (A1..) / Johnson (J1..) solid."""
@@ -154,6 +168,7 @@ def _unit_solid(key):
     V, r = _polish(V0, faces)
     if r > 1e-13:
         raise RuntimeError(f"geometry of solid {key} did not converge (residual {r:.1e})")
+    V = _fix_gauge(V, V0)
     faces = _orient_convex(V, faces, V.mean(0))
     if len(V) - len(_pairs_edges(faces)) + len(faces) != 2:
         raise RuntimeError(f"solid {key}: Euler characteristic violated")
@@ -480,7 +495,63 @@ def kepler_poinsot(n, edge):
 
 
 # ---------------------------------------------------------------------------------------------------------
+
+# ------------------------------------------------------------------------------ Platonic solids from exact coordinates
+PLATONIC_NAMES = ["Tetrahedron", "Cube", "Octahedron", "Dodecahedron", "Icosahedron"]
+
+
+def _platonic_vertices(n):
+    """Closed-form vertices (unit edge, centred) of the Platonic solids; the golden ratio phi appears as in
+    the classical coordinates (cyclic permutations of (0, +-1, +-phi) etc.)."""
+    phi = (1 + math.sqrt(5)) / 2
+    pm = (-1.0, 1.0)
+    sign3 = [(a, b, c) for a in pm for b in pm for c in pm]
+    if n == 1:  # tetrahedron: the vertices of the cube with an even number of minus signs, edge 2 sqrt 2
+        return np.array([(a, b, c) for a, b, c in sign3 if a * b * c > 0], float) / (2 * math.sqrt(2))
+    if n == 2:
+        return np.array(sign3, float) / 2
+    if n == 3:
+        out = []
+        for i in range(3):
+            for s in pm:
+                v = [0.0, 0.0, 0.0]
+                v[i] = s
+                out.append(v)
+        return np.array(out) / math.sqrt(2)
+    if n == 4:  # (+-1, +-1, +-1) and cyclic (0, +-1/phi, +-phi), edge 2/phi
+        out = [list(v) for v in sign3]
+        for a in pm:
+            for b in pm:
+                out += [[0.0, a / phi, b * phi], [a / phi, b * phi, 0.0], [b * phi, 0.0, a / phi]]
+        return np.array(out) * (phi / 2)
+    if n == 5:  # cyclic (0, +-1, +-phi), edge 2
+        out = []
+        for a in pm:
+            for b in pm:
+                out += [[0.0, a, b * phi], [a, b * phi, 0.0], [b * phi, 0.0, a]]
+        return np.array(out) / 2
+    raise ValueError(f"Platonic: index must be 1..5, got {n}")
+
+
+@functools.lru_cache(maxsize=None)
+def _platonic_proto(n):
+    V = _platonic_vertices(n)
+    faces = _hull_faces(V, 1e-9)
+    if len(V) - len(_pairs_edges(faces)) + len(faces) != 2:
+        raise RuntimeError(f"Platonic solid {n}: Euler characteristic violated")
+    return _Proto(V, faces)
+
+
+def platonic(n, edge):
+    """Platonic solid n = 1..5 (tetrahedron, cube, octahedron, dodecahedron, icosahedron) of edge length ``edge``,
+    built from the explicit coordinates by the same face/edge machinery as the other solids."""
+    n = _index(n, 5, "Platonic")
+    _check_edge(edge, "Platonic")
+    return _platonic_proto(n)(edge)
+
+
 CATALOG_FACTORIES = {
+    "Platonic": platonic,
     "Archimedean": archimedean, "Catalan": catalan, "Johnson": johnson,
     "Prism_n": prism_n, "Antiprism_n": antiprism_n, "Bipyramid_n": bipyramid_n, "Trapezohedron_n": trapezohedron_n,
     "KeplerPoinsot": kepler_poinsot,

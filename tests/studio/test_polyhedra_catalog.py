@@ -160,7 +160,7 @@ def test_kepler_poinsot_values():
 # ------------------------------------------------------------------------------------------ registered specs
 def test_catalogue_specs_registered():
     for name in ("arch_truncated_cube", "cat_rhombic_dodecahedron", "j86_sphenocorona", "kp_small_stellated_dodecahedron",
-                 "prism_n", "antiprism_n", "bipyramid_n", "trapezohedron_n"):
+                 "prism_pentagonal", "antiprism_square", "bipyramid_hexagonal", "trapezohedron_dodecagonal"):
         assert "ff_ba_" + name in _SPEC and "ff_ba_" + name + "_oriented" in _SPEC
 
 
@@ -174,3 +174,54 @@ def test_johnson_spec_average_and_oriented_amplitude():
     po = _p(4.0, 1.5, 10.0, 20.0, 30.0, 40.0)
     F = so["amplitude"](q, po)
     assert np.iscomplexobj(F) and np.allclose(so["intensity"](q, po), np.abs(F) ** 2)
+
+
+# ------------------------------------------------------------------------------------------ Platonic solids, exact constants
+@pytest.mark.parametrize("n, name", list(enumerate(C.PLATONIC_NAMES, 1)))
+def test_platonic_from_coordinates_agrees_with_bornagain_closed_forms(n, name):
+    from pysasfit.studio.polyhedra._orient import orientational_average
+    from pysasfit.studio.polyhedra._shapes import FACTORIES as BA
+
+    ba = {"Tetrahedron": BA["Tetrahedron"], "Cube": lambda a: BA["Box"](a, a, a), "Octahedron": BA["Octahedron"],
+          "Dodecahedron": BA["Dodecahedron"], "Icosahedron": BA["Icosahedron"]}[name]  # fmt: skip
+    a, b = C.platonic(n, 1.7), ba(1.7)
+    q = np.linspace(0.01, 3.0, 30)
+    assert a.volume == pytest.approx(b.volume, rel=1e-13)
+    assert np.allclose(orientational_average(a, q)[0], orientational_average(b, q)[0], rtol=1e-11)
+
+
+def _idx(names, name):
+    return names.index(name) + 1
+
+
+# closed forms for edge length 1 (D. McCooey's pages give them to 20 digits): volume, circumscribed radius
+_S5, _S2 = math.sqrt(5), math.sqrt(2)
+_EXACT = {
+    ("A", "Truncated icosahedron"): ((125 + 43 * _S5) / 4, math.sqrt(2 * (29 + 9 * _S5)) / 4),
+    ("A", "Icosidodecahedron"): ((45 + 17 * _S5) / 6, (1 + _S5) / 2),
+    ("A", "Rhombicosidodecahedron"): ((60 + 29 * _S5) / 3, math.sqrt(11 + 4 * _S5) / 2),
+    ("A", "Truncated icosidodecahedron"): (95 + 50 * _S5, math.sqrt(31 + 12 * _S5) / 2),
+    ("A", "Truncated cube"): ((21 + 14 * _S2) / 3, math.sqrt(7 + 4 * _S2) / 2),
+    ("A", "Cuboctahedron"): (5 * _S2 / 3, 1.0),
+    ("K", "Great dodecahedron"): (None, math.sqrt(2 * (5 + _S5)) / 4),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("key", list(_EXACT))
+def test_geometry_matches_closed_forms_to_machine_precision(key):
+    kind, name = key
+    vol, rad = _EXACT[key]
+    sh = C.archimedean(_idx(C.ARCHIMEDEAN_NAMES, name), 1.0) if kind == "A" else C.kepler_poinsot(_idx(C.KEPLER_POINSOT_NAMES, name), 1.0)
+    assert sh.radius == pytest.approx(rad, rel=1e-13)
+    if vol is not None:
+        assert sh.volume == pytest.approx(vol, rel=1e-13)
+
+
+def test_family_specs_are_explicit_and_equal_the_generic_factories():
+    q = np.array([0.0, 0.2, 0.9])
+    assert not any(n.endswith("_n") or n.endswith("_n_oriented") for n in _SPEC)
+    for name, sh in (("prism_heptagonal", C.prism_n(7, 1.3, 2.1)), ("antiprism_decagonal", C.antiprism_n(10, 1.3, 2.1)),
+                     ("bipyramid_triangular", C.bipyramid_n(3, 1.3, 2.1)), ("trapezohedron_hexagonal", C.trapezohedron_n(6, 1.3, 2.1))):
+        s = _SPEC["ff_ba_" + name]
+        assert s["parameters"] == [s["parameters"][0], s["parameters"][1], "eta"]  # no selector parameter
+        assert s["intensity"](q, _p(1.3, 2.1, 1.0))[0] == pytest.approx(sh.volume**2)

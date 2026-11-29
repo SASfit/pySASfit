@@ -109,7 +109,7 @@ class SASfitFunction:
         as reference for a Python port) or "python"."""
         if language not in (None, "c", "python"):
             raise ValueError(f"language must be None, 'c' or 'python', not {language!r}")
-        if name not in _PYTHON_FUNCTIONS and name.startswith(("ff_py_", "sq_py_", "sd_py_")):
+        if name not in _PYTHON_FUNCTIONS and name.startswith(("ff_py_", "sq_py_", "sd_py_", "peak_py_")):
             from . import ports  # Python ports of the SASfit plugins
 
             ports.register_aliases()
