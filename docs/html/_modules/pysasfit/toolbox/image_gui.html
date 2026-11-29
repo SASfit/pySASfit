@@ -58,6 +58,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../density/index.html">pyDENsity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../densitymulti/index.html">pyDENSSmulti</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sld/index.html">pySLDcalculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../cad/index.html">pyCADsas</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../toolbox/index.html">pyTOOLbox</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../preferences.html">Preferences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../python_code.html">Copy Python code</a></li>
@@ -126,7 +127,7 @@
 
 <span class="n">_TOOLS</span><span class="p">:</span> <span class="s2">"weakref.WeakSet"</span> <span class="o">=</span> <span class="n">weakref</span><span class="o">.</span><span class="n">WeakSet</span><span class="p">()</span>      <span class="c1"># open 2D pages</span>
 
-<span class="n">_CMAPS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"viridis"</span><span class="p">,</span> <span class="s2">"magma"</span><span class="p">,</span> <span class="s2">"inferno"</span><span class="p">,</span> <span class="s2">"jet"</span><span class="p">,</span> <span class="s2">"turbo"</span><span class="p">,</span> <span class="s2">"gray"</span><span class="p">,</span> <span class="s2">"cividis"</span><span class="p">]</span>
+<span class="n">_CMAPS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"viridis"</span><span class="p">,</span> <span class="s2">"magma"</span><span class="p">,</span> <span class="s2">"inferno"</span><span class="p">,</span> <span class="s2">"jet"</span><span class="p">,</span> <span class="s2">"turbo"</span><span class="p">,</span> <span class="s2">"gray"</span><span class="p">,</span> <span class="s2">"cividis"</span><span class="p">]</span>  <span class="c1"># kept for old imports; the combo offers core.colormaps</span>
 
 
 <div class="viewcode-block" id="ImageTool">
@@ -216,7 +217,8 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">scale</span><span class="o">.</span><span class="n">addItem</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">scale</span><span class="o">.</span><span class="n">setCurrentIndex</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">scale</span><span class="o">.</span><span class="n">findData</span><span class="p">(</span><span class="s2">"asinh"</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">cmap</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QComboBox</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">cmap</span><span class="o">.</span><span class="n">addItems</span><span class="p">(</span><span class="n">_CMAPS</span><span class="p">)</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">..core</span><span class="w"> </span><span class="kn">import</span> <span class="n">colormaps</span>
+        <span class="n">colormaps</span><span class="o">.</span><span class="n">fill_combo</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cmap</span><span class="p">,</span> <span class="n">current</span><span class="o">=</span><span class="s2">"viridis"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">masked</span> <span class="o">=</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QComboBox</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">masked</span><span class="o">.</span><span class="n">addItem</span><span class="p">(</span><span class="s2">"masked grey"</span><span class="p">,</span> <span class="s2">"grey"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">masked</span><span class="o">.</span><span class="n">addItem</span><span class="p">(</span><span class="s2">"masked hidden"</span><span class="p">,</span> <span class="s2">"hidden"</span><span class="p">)</span>

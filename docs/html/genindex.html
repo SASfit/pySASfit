@@ -58,6 +58,7 @@
 <li class="toctree-l1"><a class="reference internal" href="density/index.html">pyDENsity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="densitymulti/index.html">pyDENSSmulti</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sld/index.html">pySLDcalculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad/index.html">pyCADsas</a></li>
 <li class="toctree-l1"><a class="reference internal" href="toolbox/index.html">pyTOOLbox</a></li>
 <li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="python_code.html">Copy Python code</a></li>
@@ -1515,6 +1516,8 @@
 </li>
       <li><a href="sasred/api.html#pysasfit.sasred.core.beamprofile.BeamProfile.divergence_rad">divergence_rad (pysasfit.sasred.core.beamprofile.BeamProfile property)</a>
 </li>
+      <li><a href="core_api.html#pysasfit.core.colormaps.DIVERGING">DIVERGING (in module pysasfit.core.colormaps)</a>
+</li>
       <li><a href="toolbox/api.html#pysasfit.toolbox.data1d.Data1D.divide">divide() (pysasfit.toolbox.data1d.Data1D method)</a>
 </li>
       <li><a href="morph/api.html#pysasfit.morph.extrapolation.ExtrapolatedCurve.dK">dK (pysasfit.morph.extrapolation.ExtrapolatedCurve attribute)</a>
@@ -1991,6 +1994,8 @@
         <li><a href="studio_api.html#pysasfit.studio.groups.GroupDefs.files">(pysasfit.studio.groups.GroupDefs attribute)</a>
 </li>
       </ul></li>
+      <li><a href="core_api.html#pysasfit.core.colormaps.fill_combo">fill_combo() (in module pysasfit.core.colormaps)</a>
+</li>
       <li><a href="sasred/api.html#pysasfit.sasred.efficiency_gui.EfficiencyMixin.fill_make_menu">fill_make_menu() (pysasfit.sasred.efficiency_gui.EfficiencyMixin method)</a>
 </li>
       <li><a href="toolbox/api.html#pysasfit.toolbox.meta_lister.MetaLister.fill_table">fill_table() (pysasfit.toolbox.meta_lister.MetaLister method)</a>
@@ -2433,9 +2438,11 @@
 </li>
       <li><a href="sasred/api.html#pysasfit.sasred.table_gui.GeometryPage">GeometryPage (class in pysasfit.sasred.table_gui)</a>
 </li>
-      <li><a href="core_api.html#pysasfit.core.settings.get">get() (in module pysasfit.core.settings)</a>
+      <li><a href="core_api.html#pysasfit.core.colormaps.get">get() (in module pysasfit.core.colormaps)</a>
 
       <ul>
+        <li><a href="core_api.html#pysasfit.core.settings.get">(in module pysasfit.core.settings)</a>
+</li>
         <li><a href="studio_api.html#pysasfit.studio.hankel.FFTLogPlan.get">(pysasfit.studio.hankel.FFTLogPlan class method)</a>
 </li>
         <li><a href="studio_api.html#pysasfit.studio.integration.ContributionCache.get">(pysasfit.studio.integration.ContributionCache method)</a>
@@ -2538,6 +2545,8 @@
       <li><a href="studio_api.html#pysasfit.studio.groups.GroupDefs">GroupDefs (class in pysasfit.studio.groups)</a>
 </li>
       <li><a href="toolbox/api.html#pysasfit.toolbox.merge_gui.MergeTool.grouping">grouping() (pysasfit.toolbox.merge_gui.MergeTool method)</a>
+</li>
+      <li><a href="core_api.html#pysasfit.core.colormaps.GROUPS">GROUPS (in module pysasfit.core.colormaps)</a>
 </li>
       <li><a href="core_api.html#pysasfit.core.background.BackgroundTerm.guess">guess() (pysasfit.core.background.BackgroundTerm method)</a>
 
@@ -2901,6 +2910,8 @@
         <li><a href="seb/api.html#pysasfit.seb.subunits.SubUnit.is_distributed">(pysasfit.seb.subunits.SubUnit class method)</a>
 </li>
       </ul></li>
+      <li><a href="core_api.html#pysasfit.core.colormaps.is_diverging">is_diverging() (in module pysasfit.core.colormaps)</a>
+</li>
       <li><a href="studio_api.html#pysasfit.studio.hankel.is_fast_length">is_fast_length() (in module pysasfit.studio.hankel)</a>
 </li>
       <li><a href="toolbox/api.html#pysasfit.toolbox.hdf5.Child.is_group">is_group (pysasfit.toolbox.hdf5.Child attribute)</a>
@@ -3119,8 +3130,12 @@
 </li>
       <li><a href="morph/api.html#pysasfit.morph.surface.label_surface">label_surface() (in module pysasfit.morph.surface)</a>
 </li>
-      <li><a href="scatter/api.html#pysasfit.scatter.params.LABELS">LABELS (in module pysasfit.scatter.params)</a>
+      <li><a href="core_api.html#pysasfit.core.colormaps.LABELS">LABELS (in module pysasfit.core.colormaps)</a>
+
+      <ul>
+        <li><a href="scatter/api.html#pysasfit.scatter.params.LABELS">(in module pysasfit.scatter.params)</a>
 </li>
+      </ul></li>
       <li><a href="morph/api.html#pysasfit.morph.multiphase.MultiResult.labels">labels (pysasfit.morph.multiphase.MultiResult attribute)</a>
 </li>
       <li><a href="seb/api.html#pysasfit.seb.graph.Design.labels_on">labels_on() (pysasfit.seb.graph.Design method)</a>
@@ -3687,6 +3702,10 @@
 </li>
         <li><a href="core_api.html#module-pysasfit.core.background">pysasfit.core.background</a>
 </li>
+        <li><a href="core_api.html#module-pysasfit.core.colormap_data">pysasfit.core.colormap_data</a>
+</li>
+        <li><a href="core_api.html#module-pysasfit.core.colormaps">pysasfit.core.colormaps</a>
+</li>
         <li><a href="core_api.html#module-pysasfit.core.colorscale">pysasfit.core.colorscale</a>
 </li>
         <li><a href="core_api.html#module-pysasfit.core.docking">pysasfit.core.docking</a>
@@ -4242,6 +4261,8 @@
         <li><a href="studio_api.html#pysasfit.studio.model.FitResult.names">(pysasfit.studio.model.FitResult attribute)</a>
 </li>
       </ul></li>
+      <li><a href="core_api.html#pysasfit.core.colormaps.names">names() (in module pysasfit.core.colormaps)</a>
+</li>
       <li><a href="inversion/api/pysasfit.inversion.html#pysasfit.inversion.solver_registry.SolverSpec.native_spline">native_spline (pysasfit.inversion.solver_registry.SolverSpec attribute)</a>
 </li>
       <li><a href="morph/api.html#pysasfit.morph.anisotropic.AnisoParameters.nbins">nbins (pysasfit.morph.anisotropic.AnisoParameters attribute)</a>
@@ -5232,6 +5253,20 @@
 </li>
       </ul></li>
       <li>
+    pysasfit.core.colormap_data
+
+      <ul>
+        <li><a href="core_api.html#module-pysasfit.core.colormap_data">module</a>
+</li>
+      </ul></li>
+      <li>
+    pysasfit.core.colormaps
+
+      <ul>
+        <li><a href="core_api.html#module-pysasfit.core.colormaps">module</a>
+</li>
+      </ul></li>
+      <li>
     pysasfit.core.colorscale
 
       <ul>
@@ -5350,6 +5385,8 @@
         <li><a href="inversion/api/gui.html#module-pysasfit.inversion.gui.help_texts">module</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     pysasfit.inversion.io_utils
 
@@ -5357,8 +5394,6 @@
         <li><a href="inversion/api/pysasfit.inversion.html#module-pysasfit.inversion.io_utils">module</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     pysasfit.inversion.kernel_registry
 
@@ -6703,8 +6738,12 @@
 </li>
       <li><a href="sasred/api.html#pysasfit.sasred.core.beamstop_transmission.RegionIntensity">RegionIntensity (class in pysasfit.sasred.core.beamstop_transmission)</a>
 </li>
-      <li><a href="core_api.html#pysasfit.core.settings.register">register() (in module pysasfit.core.settings)</a>
+      <li><a href="core_api.html#pysasfit.core.colormaps.register">register() (in module pysasfit.core.colormaps)</a>
+
+      <ul>
+        <li><a href="core_api.html#pysasfit.core.settings.register">(in module pysasfit.core.settings)</a>
 </li>
+      </ul></li>
       <li><a href="studio_api.html#pysasfit.studio.sasmodels_bridge.register_all">register_all() (in module pysasfit.studio.sasmodels_bridge)</a>
 </li>
       <li><a href="studio_api.html#pysasfit.studio.fitting.register_backend">register_backend() (in module pysasfit.studio.fitting)</a>

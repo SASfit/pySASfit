@@ -67,6 +67,18 @@ Used by the launcher and by pyTOOLbox (see {doc}`launcher`).
    :members:
 ```
 
+## Colour maps
+
+The colour maps offered in the colour-map menus of pySASred, pyTOOLbox, pySCAtter and the pySASstudio 2D map
+(see {doc}`conventions` for when to use which).
+
+```{eval-rst}
+.. automodule:: pysasfit.core.colormaps
+   :members: register, get, names, is_diverging, fill_combo
+
+.. automodule:: pysasfit.core.colormap_data
+```
+
 ## Wrapping control bars
 
 ```{eval-rst}

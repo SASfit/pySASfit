@@ -61,6 +61,7 @@
 <li class="toctree-l1"><a class="reference internal" href="density/index.html">pyDENsity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="densitymulti/index.html">pyDENSSmulti</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sld/index.html">pySLDcalculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad/index.html">pyCADsas</a></li>
 <li class="toctree-l1"><a class="reference internal" href="toolbox/index.html">pyTOOLbox</a></li>
 <li class="toctree-l1"><a class="reference internal" href="preferences.html">Preferences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="python_code.html">Copy Python code</a></li>
@@ -145,6 +146,17 @@
 <li class="toctree-l4"><a class="reference internal" href="#pysasfit.core.colorscale.SCALES"><code class="docutils literal notranslate"><span class="pre">SCALES</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#pysasfit.core.colorscale.make_norm"><code class="docutils literal notranslate"><span class="pre">make_norm()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#pysasfit.core.colorscale.decorate_colorbar"><code class="docutils literal notranslate"><span class="pre">decorate_colorbar()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#colour-maps">Colour maps</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#pysasfit.core.colormaps.GROUPS"><code class="docutils literal notranslate"><span class="pre">GROUPS</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pysasfit.core.colormaps.LABELS"><code class="docutils literal notranslate"><span class="pre">LABELS</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pysasfit.core.colormaps.DIVERGING"><code class="docutils literal notranslate"><span class="pre">DIVERGING</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pysasfit.core.colormaps.register"><code class="docutils literal notranslate"><span class="pre">register()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pysasfit.core.colormaps.get"><code class="docutils literal notranslate"><span class="pre">get()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pysasfit.core.colormaps.names"><code class="docutils literal notranslate"><span class="pre">names()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pysasfit.core.colormaps.is_diverging"><code class="docutils literal notranslate"><span class="pre">is_diverging()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pysasfit.core.colormaps.fill_combo"><code class="docutils literal notranslate"><span class="pre">fill_combo()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#module-pysasfit.core.flowlayout">Wrapping control bars</a><ul>
@@ -1524,6 +1536,113 @@ image, so that a few bright pixels at a badly placed beamstop do not dominate th
 symlog / asinh) inside the colour range; matplotlib’s own ticks crowd for log1p and asinh.</p>
 </dd></dl>
 
+</section>
+<section id="colour-maps">
+<h2>Colour maps<a class="headerlink" href="#colour-maps" title="Link to this heading"></a></h2>
+<p>The colour maps offered in the colour-map menus of pySASred, pyTOOLbox, pySCAtter and the pySASstudio 2D map
+(see <a class="reference internal" href="conventions.html"><span class="doc">Axis and angle conventions</span></a> for when to use which).</p>
+<p id="module-pysasfit.core.colormaps">Colour maps offered by the pySASfit tools, in groups, including perceptually uniform rainbow and diverging maps.</p>
+<blockquote>
+<div><p>from pysasfit.core import colormaps
+colormaps.fill_combo(combo, current=”viridis”)   # a QComboBox with every map, grouped (headers not selectable)
+ax.imshow(img, cmap=colormaps.get(“cet_R4”))     # or cmap=”cet_R4”: the maps are registered in matplotlib</p>
+</div></blockquote>
+<p>Perceptually uniform means equal steps in the data give equal perceived steps in colour, with no artificial
+bands (the bright yellow and cyan lines of “jet”) and lightness changing monotonically or symmetrically, so
+structures are neither invented nor hidden.</p>
+<p>Groups:</p>
+<ul class="simple">
+<li><p>sequential – matplotlib’s uniform maps (viridis, cividis, inferno, magma, plasma) and gray;</p></li>
+<li><p>rainbow, perceptually uniform – the CET rainbows of Kovesi (R1 blue-green-yellow-red-magenta and R2
+blue-green-yellow-red, both with lightness 35 to 85; R4 blue-green-yellow-red with lightness 10 to 90, more
+contrast) and Crameri’s batlow / batlowK (rainbow-like, also readable with colour-vision deficiencies and
+in greyscale);</p></li>
+<li><p>diverging – for signed data with a meaningful zero or reference (subtracted images, residuals, difference
+maps, SLD contrast): white centre (cet_D1 blue-white-red, cet_D1A, cet_D9 lighter, cet_D13 blue-white-green,
+vik, roma, cork, broc, coolwarm, RdBu_r), a diverging rainbow (cet_R3 blue-green-yellow | magenta-red, lightness
+symmetric about the centre) or dark centre (cet_D4 blue-black-red, berlin);</p></li>
+<li><p>not perceptually uniform – turbo and jet, kept for comparison with older figures.</p></li>
+</ul>
+<p>Use a diverging map with limits symmetric about the reference value (<code class="docutils literal notranslate"><span class="pre">vmin</span> <span class="pre">=</span> <span class="pre">-vmax</span></code>), otherwise the centre
+colour does not mark zero.</p>
+<p>The colour tables are in <a class="reference internal" href="#module-pysasfit.core.colormap_data" title="pysasfit.core.colormap_data"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pysasfit.core.colormap_data</span></code></a> (licences and references there: CET maps CC BY 4.0,
+P. Kovesi; Scientific colour maps MIT, F. Crameri).</p>
+<dl class="py data">
+<dt class="sig sig-object py" id="pysasfit.core.colormaps.GROUPS">
+<span class="sig-prename descclassname"><span class="pre">pysasfit.core.colormaps.</span></span><span class="sig-name descname"><span class="pre">GROUPS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[('sequential',</span> <span class="pre">['viridis',</span> <span class="pre">'cividis',</span> <span class="pre">'inferno',</span> <span class="pre">'magma',</span> <span class="pre">'plasma',</span> <span class="pre">'gray']),</span> <span class="pre">('rainbow,</span> <span class="pre">perceptually</span> <span class="pre">uniform',</span> <span class="pre">['cet_R1',</span> <span class="pre">'cet_R2',</span> <span class="pre">'cet_R4',</span> <span class="pre">'batlow',</span> <span class="pre">'batlowK']),</span> <span class="pre">('diverging',</span> <span class="pre">['cet_D1',</span> <span class="pre">'cet_D1A',</span> <span class="pre">'cet_D9',</span> <span class="pre">'cet_D13',</span> <span class="pre">'vik',</span> <span class="pre">'roma',</span> <span class="pre">'cork',</span> <span class="pre">'broc',</span> <span class="pre">'coolwarm',</span> <span class="pre">'RdBu_r',</span> <span class="pre">'cet_R3',</span> <span class="pre">'cet_D4',</span> <span class="pre">'berlin']),</span> <span class="pre">('not</span> <span class="pre">perceptually</span> <span class="pre">uniform',</span> <span class="pre">['turbo',</span> <span class="pre">'jet'])]</span></span><a class="headerlink" href="#pysasfit.core.colormaps.GROUPS" title="Link to this definition"></a></dt>
+<dd><p>(group title, [map names]) in the order they are offered</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="pysasfit.core.colormaps.LABELS">
+<span class="sig-prename descclassname"><span class="pre">pysasfit.core.colormaps.</span></span><span class="sig-name descname"><span class="pre">LABELS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'RdBu_r':</span> <span class="pre">'RdBu_r:</span> <span class="pre">diverging</span> <span class="pre">blue-white-red</span> <span class="pre">(ColorBrewer;</span> <span class="pre">not</span> <span class="pre">strictly</span> <span class="pre">uniform)',</span> <span class="pre">'batlow':</span> <span class="pre">'batlow:</span> <span class="pre">rainbow-like,</span> <span class="pre">uniform,</span> <span class="pre">colour-vision-deficiency</span> <span class="pre">and</span> <span class="pre">greyscale</span> <span class="pre">safe</span> <span class="pre">(Crameri)',</span> <span class="pre">'batlowK':</span> <span class="pre">'batlowK:</span> <span class="pre">batlow</span> <span class="pre">starting</span> <span class="pre">from</span> <span class="pre">black</span> <span class="pre">(Crameri)',</span> <span class="pre">'berlin':</span> <span class="pre">'berlin:</span> <span class="pre">diverging</span> <span class="pre">blue-black-red,</span> <span class="pre">dark</span> <span class="pre">centre</span> <span class="pre">(Crameri)',</span> <span class="pre">'broc':</span> <span class="pre">'broc:</span> <span class="pre">diverging</span> <span class="pre">blue-white-olive</span> <span class="pre">(Crameri)',</span> <span class="pre">'cet_D1':</span> <span class="pre">'CET-D1</span> <span class="pre">diverging</span> <span class="pre">blue-white-red</span> <span class="pre">(Kovesi)',</span> <span class="pre">'cet_D13':</span> <span class="pre">'CET-D13</span> <span class="pre">diverging</span> <span class="pre">blue-white-green</span> <span class="pre">(Kovesi)',</span> <span class="pre">'cet_D1A':</span> <span class="pre">'CET-D1A</span> <span class="pre">diverging</span> <span class="pre">blue-white-red,</span> <span class="pre">higher</span> <span class="pre">contrast</span> <span class="pre">(Kovesi)',</span> <span class="pre">'cet_D4':</span> <span class="pre">'CET-D4</span> <span class="pre">diverging</span> <span class="pre">blue-black-red,</span> <span class="pre">dark</span> <span class="pre">centre</span> <span class="pre">(Kovesi)',</span> <span class="pre">'cet_D9':</span> <span class="pre">'CET-D9</span> <span class="pre">diverging</span> <span class="pre">blue-white-red,</span> <span class="pre">light</span> <span class="pre">(Kovesi)',</span> <span class="pre">'cet_R1':</span> <span class="pre">'CET-R1</span> <span class="pre">rainbow</span> <span class="pre">blue-green-yellow-red-magenta,</span> <span class="pre">lightness</span> <span class="pre">35-85,</span> <span class="pre">perceptually</span> <span class="pre">uniform</span> <span class="pre">(Kovesi)',</span> <span class="pre">'cet_R2':</span> <span class="pre">'CET-R2</span> <span class="pre">rainbow</span> <span class="pre">blue-green-yellow-red,</span> <span class="pre">lightness</span> <span class="pre">35-85,</span> <span class="pre">perceptually</span> <span class="pre">uniform</span> <span class="pre">(Kovesi)',</span> <span class="pre">'cet_R3':</span> <span class="pre">'CET-R3</span> <span class="pre">diverging</span> <span class="pre">rainbow</span> <span class="pre">blue-green-yellow-magenta-red,</span> <span class="pre">lightness</span> <span class="pre">symmetric</span> <span class="pre">about</span> <span class="pre">the</span> <span class="pre">centre</span> <span class="pre">(Kovesi)',</span> <span class="pre">'cet_R4':</span> <span class="pre">'CET-R4</span> <span class="pre">rainbow</span> <span class="pre">blue-green-yellow-red,</span> <span class="pre">lightness</span> <span class="pre">10-90,</span> <span class="pre">high</span> <span class="pre">contrast</span> <span class="pre">(Kovesi)',</span> <span class="pre">'cividis':</span> <span class="pre">'blue-yellow,</span> <span class="pre">uniform,</span> <span class="pre">also</span> <span class="pre">for</span> <span class="pre">red-green</span> <span class="pre">colour-vision</span> <span class="pre">deficiency',</span> <span class="pre">'coolwarm':</span> <span class="pre">'coolwarm:</span> <span class="pre">diverging</span> <span class="pre">blue-grey-red</span> <span class="pre">(Moreland)',</span> <span class="pre">'cork':</span> <span class="pre">'cork:</span> <span class="pre">diverging</span> <span class="pre">blue-white-green</span> <span class="pre">(Crameri)',</span> <span class="pre">'gray':</span> <span class="pre">'black</span> <span class="pre">to</span> <span class="pre">white',</span> <span class="pre">'inferno':</span> <span class="pre">'black-red-yellow,</span> <span class="pre">uniform',</span> <span class="pre">'jet':</span> <span class="pre">'jet:</span> <span class="pre">classic</span> <span class="pre">rainbow,</span> <span class="pre">NOT</span> <span class="pre">perceptually</span> <span class="pre">uniform</span> <span class="pre">(false</span> <span class="pre">bands</span> <span class="pre">at</span> <span class="pre">cyan</span> <span class="pre">and</span> <span class="pre">yellow)',</span> <span class="pre">'magma':</span> <span class="pre">'black-purple-white,</span> <span class="pre">uniform',</span> <span class="pre">'plasma':</span> <span class="pre">'blue-purple-yellow,</span> <span class="pre">uniform',</span> <span class="pre">'roma':</span> <span class="pre">'roma:</span> <span class="pre">diverging</span> <span class="pre">rainbow</span> <span class="pre">brown-yellow-white-blue</span> <span class="pre">(Crameri)',</span> <span class="pre">'turbo':</span> <span class="pre">'turbo:</span> <span class="pre">rainbow,</span> <span class="pre">smoother</span> <span class="pre">than</span> <span class="pre">jet</span> <span class="pre">but</span> <span class="pre">not</span> <span class="pre">perceptually</span> <span class="pre">uniform',</span> <span class="pre">'vik':</span> <span class="pre">'vik:</span> <span class="pre">diverging</span> <span class="pre">blue-white-brown</span> <span class="pre">(Crameri)',</span> <span class="pre">'viridis':</span> <span class="pre">'blue-green-yellow,</span> <span class="pre">uniform</span> <span class="pre">(matplotlib</span> <span class="pre">default)'}</span></span><a class="headerlink" href="#pysasfit.core.colormaps.LABELS" title="Link to this definition"></a></dt>
+<dd><p>short descriptions (tooltips)</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="pysasfit.core.colormaps.DIVERGING">
+<span class="sig-prename descclassname"><span class="pre">pysasfit.core.colormaps.</span></span><span class="sig-name descname"><span class="pre">DIVERGING</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'RdBu_r',</span> <span class="pre">'berlin',</span> <span class="pre">'broc',</span> <span class="pre">'cet_D1',</span> <span class="pre">'cet_D13',</span> <span class="pre">'cet_D1A',</span> <span class="pre">'cet_D4',</span> <span class="pre">'cet_D9',</span> <span class="pre">'cet_R3',</span> <span class="pre">'coolwarm',</span> <span class="pre">'cork',</span> <span class="pre">'roma',</span> <span class="pre">'vik'})</span></span><a class="headerlink" href="#pysasfit.core.colormaps.DIVERGING" title="Link to this definition"></a></dt>
+<dd><p>maps for signed data</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysasfit.core.colormaps.register">
+<span class="sig-prename descclassname"><span class="pre">pysasfit.core.colormaps.</span></span><span class="sig-name descname"><span class="pre">register</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/pysasfit/core/colormaps.html#register"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pysasfit.core.colormaps.register" title="Link to this definition"></a></dt>
+<dd><p>Add the colour maps of <code class="xref py py-mod docutils literal notranslate"><span class="pre">colormap_data</span></code> to matplotlib (once; a name matplotlib already has, such as
+berlin in matplotlib &gt;= 3.10, is left as it is).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysasfit.core.colormaps.get">
+<span class="sig-prename descclassname"><span class="pre">pysasfit.core.colormaps.</span></span><span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pysasfit/core/colormaps.html#get"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pysasfit.core.colormaps.get" title="Link to this definition"></a></dt>
+<dd><p>The matplotlib colour map <code class="docutils literal notranslate"><span class="pre">name</span></code> (any matplotlib name, or one of the maps added here).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysasfit.core.colormaps.names">
+<span class="sig-prename descclassname"><span class="pre">pysasfit.core.colormaps.</span></span><span class="sig-name descname"><span class="pre">names</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/pysasfit/core/colormaps.html#names"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pysasfit.core.colormaps.names" title="Link to this definition"></a></dt>
+<dd><p>Every offered map name, in the order of <a class="reference internal" href="#pysasfit.core.colormaps.GROUPS" title="pysasfit.core.colormaps.GROUPS"><code class="xref py py-data docutils literal notranslate"><span class="pre">GROUPS</span></code></a>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysasfit.core.colormaps.is_diverging">
+<span class="sig-prename descclassname"><span class="pre">pysasfit.core.colormaps.</span></span><span class="sig-name descname"><span class="pre">is_diverging</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pysasfit/core/colormaps.html#is_diverging"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pysasfit.core.colormaps.is_diverging" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysasfit.core.colormaps.fill_combo">
+<span class="sig-prename descclassname"><span class="pre">pysasfit.core.colormaps.</span></span><span class="sig-name descname"><span class="pre">fill_combo</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">combo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">current</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groups</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">first</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/pysasfit/core/colormaps.html#fill_combo"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pysasfit.core.colormaps.fill_combo" title="Link to this definition"></a></dt>
+<dd><p>Fill a <code class="docutils literal notranslate"><span class="pre">QComboBox</span></code> with the maps, a non-selectable header line before every group, the name as item
+text (so <code class="docutils literal notranslate"><span class="pre">currentText()</span></code> / <code class="docutils literal notranslate"><span class="pre">findText()</span></code> keep working) and a small preview of each map as its icon.
+<code class="docutils literal notranslate"><span class="pre">groups</span></code>: titles of the groups to offer (default: all); <code class="docutils literal notranslate"><span class="pre">extra</span></code>: further names (e.g. a map stored in
+an old session) appended under “other”; <code class="docutils literal notranslate"><span class="pre">first</span></code>: (text, data) items put before the groups (e.g. “as
+central”). <code class="docutils literal notranslate"><span class="pre">current</span></code> is selected if offered (else the first item).</p>
+</dd></dl>
+
+<p id="module-pysasfit.core.colormap_data">Colour tables (256 entries, sRGB hex) of the perceptually uniform colour maps pySASfit adds to matplotlib
+(see <a class="reference internal" href="#module-pysasfit.core.colormaps" title="pysasfit.core.colormaps"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pysasfit.core.colormaps</span></code></a>). Generated from colorcet 3.2.1 and cmcrameri 1.10; do not edit.</p>
+<dl>
+<dt>CET maps (keys cet_*): Peter Kovesi, “Good Colour Maps: How to Design Them”, arXiv:1509.03700 (2015);</dt><dd><p><a class="reference external" href="https://colorcet.com">https://colorcet.com</a> – licensed CC BY 4.0 (<a class="reference external" href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a>).</p>
+</dd>
+<dt>Scientific colour maps (batlow, batlowK, vik, roma, broc, cork, berlin): Fabio Crameri, Zenodo,</dt><dd><p>doi:10.5281/zenodo.1243862; Crameri, Shephard &amp; Heron, Nat. Commun. 11, 5444 (2020).
+Copyright (c) 2020 Fabio Crameri, MIT License:</p>
+<p>Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:</p>
+<p>The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.</p>
+<p>THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</p>
+</dd>
+</dl>
 </section>
 <section id="module-pysasfit.core.flowlayout">
 <span id="wrapping-control-bars"></span><h2>Wrapping control bars<a class="headerlink" href="#module-pysasfit.core.flowlayout" title="Link to this heading"></a></h2>

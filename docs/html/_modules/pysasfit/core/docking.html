@@ -58,6 +58,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../density/index.html">pyDENsity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../densitymulti/index.html">pyDENSSmulti</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sld/index.html">pySLDcalculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../cad/index.html">pyCADsas</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../toolbox/index.html">pyTOOLbox</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../preferences.html">Preferences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../python_code.html">Copy Python code</a></li>
@@ -442,10 +443,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">setDockOptions</span><span class="p">(</span><span class="n">QtWidgets</span><span class="o">.</span><span class="n">QMainWindow</span><span class="o">.</span><span class="n">DockOption</span><span class="o">.</span><span class="n">AnimatedDocks</span>
                             <span class="o">|</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QMainWindow</span><span class="o">.</span><span class="n">DockOption</span><span class="o">.</span><span class="n">AllowNestedDocks</span>
                             <span class="o">|</span> <span class="n">QtWidgets</span><span class="o">.</span><span class="n">QMainWindow</span><span class="o">.</span><span class="n">DockOption</span><span class="o">.</span><span class="n">AllowTabbedDocks</span><span class="p">)</span>
-        <span class="n">menu</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">menuBar</span><span class="p">()</span><span class="o">.</span><span class="n">actions</span><span class="p">():</span>
-            <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">menu</span><span class="p">()</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">a</span><span class="o">.</span><span class="n">text</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"&amp;"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"View"</span><span class="p">:</span>
-                <span class="n">menu</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">menu</span><span class="p">()</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.qtmenus</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_menu</span>
+        <span class="n">menu</span> <span class="o">=</span> <span class="n">find_menu</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"View"</span><span class="p">)</span>             <span class="c1"># not via QAction.menu(): see pysasfit.core.qtmenus</span>
         <span class="k">if</span> <span class="n">menu</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">menu</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">menuBar</span><span class="p">()</span><span class="o">.</span><span class="n">addMenu</span><span class="p">(</span><span class="s2">"&amp;View"</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">docks</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>

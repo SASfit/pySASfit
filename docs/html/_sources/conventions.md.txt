@@ -79,3 +79,22 @@ and q_x had the opposite sign of the frame above. The following changed:
   centre and the pixel size anyway.
 - **pySCAtter:** the axes are now labelled q_x, q_y (formerly q_h, q_v). The 2D map of pySASstudio uses
   q_x, q_y (formerly q_y, q_z). Neither image changed; only the names did.
+
+## Colour maps
+
+Every colour-map menu (pySASred detector images, pyTOOLbox images and HDF5 viewer, pySCAtter 2D, pySASstudio 2D
+map) offers the same maps in four groups; hovering over a map shows a short description.
+
+- **sequential** (viridis, cividis, inferno, magma, plasma, gray): intensities, the usual choice.
+- **rainbow, perceptually uniform** (CET-R1, R2, R4 of P. Kovesi; batlow, batlowK of F. Crameri): when a
+  rainbow is wanted, e.g. to tell many contour levels apart. Equal steps in the data give equal perceived
+  colour steps, without the false bands of jet.
+- **diverging** (CET-D1, D1A, D9, D13, vik, roma, cork, broc, coolwarm, RdBu_r; diverging rainbow CET-R3;
+  dark centre CET-D4, berlin): signed data with a meaningful zero — subtracted images, residuals, difference
+  maps, SLD contrast. Use limits symmetric about zero (v_min = −v_max), otherwise the centre colour does not
+  mark zero.
+- **not perceptually uniform** (turbo, jet): only for comparison with older figures.
+
+The CET maps are by P. Kovesi, *Good colour maps: how to design them*, arXiv:1509.03700 (2015), CC BY 4.0;
+the Scientific colour maps by F. Crameri, Zenodo doi:10.5281/zenodo.1243862, MIT licence; see
+{mod}`pysasfit.core.colormap_data`.

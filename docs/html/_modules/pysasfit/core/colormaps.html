@@ -1,0 +1,319 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pysasfit.core.colormaps &mdash; pySASfit 0.2.0</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/logos.css?v=8e9fd85c" />
+
+  
+    <link rel="shortcut icon" href="../../../_static/pySASfit.ico"/>
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=938c9ccc"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search"  style="background: #0E2740" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            pySASfit
+              <img src="../../../_static/pySASfit-dark.svg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../launcher.html">Launcher</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../conventions.html">Axis conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../sasred/index.html">pySASred</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../studio_manual/index.html">pySASstudio</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../sldprofile/index.html">pySLDprofile</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../inversion/index.html">pyINVersion</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../oz/index.html">pyOZsolver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../morph/index.html">pySASmorph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../scatter/index.html">pySCAtter</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../seb/index.html">pySEBpolymers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../atsas/index.html">pyATsas</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../density/index.html">pyDENsity</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../densitymulti/index.html">pyDENSSmulti</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../sld/index.html">pySLDcalculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../cad/index.html">pyCADsas</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../toolbox/index.html">pyTOOLbox</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../preferences.html">Preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../python_code.html">Copy Python code</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api/index.html">API</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu"  style="background: #0E2740" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">pySASfit</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">pysasfit.core.colormaps</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for pysasfit.core.colormaps</h1><div class="highlight"><pre>
+<span></span><span class="c1"># -*- coding: utf-8 -*-</span>
+<span class="sd">"""Colour maps offered by the pySASfit tools, in groups, including perceptually uniform rainbow and diverging maps.</span>
+
+<span class="sd">    from pysasfit.core import colormaps</span>
+<span class="sd">    colormaps.fill_combo(combo, current="viridis")   # a QComboBox with every map, grouped (headers not selectable)</span>
+<span class="sd">    ax.imshow(img, cmap=colormaps.get("cet_R4"))     # or cmap="cet_R4": the maps are registered in matplotlib</span>
+
+<span class="sd">Perceptually uniform means equal steps in the data give equal perceived steps in colour, with no artificial</span>
+<span class="sd">bands (the bright yellow and cyan lines of "jet") and lightness changing monotonically or symmetrically, so</span>
+<span class="sd">structures are neither invented nor hidden.</span>
+
+<span class="sd">Groups:</span>
+
+<span class="sd">* sequential -- matplotlib's uniform maps (viridis, cividis, inferno, magma, plasma) and gray;</span>
+<span class="sd">* rainbow, perceptually uniform -- the CET rainbows of Kovesi (R1 blue-green-yellow-red-magenta and R2</span>
+<span class="sd">  blue-green-yellow-red, both with lightness 35 to 85; R4 blue-green-yellow-red with lightness 10 to 90, more</span>
+<span class="sd">  contrast) and Crameri's batlow / batlowK (rainbow-like, also readable with colour-vision deficiencies and</span>
+<span class="sd">  in greyscale);</span>
+<span class="sd">* diverging -- for signed data with a meaningful zero or reference (subtracted images, residuals, difference</span>
+<span class="sd">  maps, SLD contrast): white centre (cet_D1 blue-white-red, cet_D1A, cet_D9 lighter, cet_D13 blue-white-green,</span>
+<span class="sd">  vik, roma, cork, broc, coolwarm, RdBu_r), a diverging rainbow (cet_R3 blue-green-yellow | magenta-red, lightness</span>
+<span class="sd">  symmetric about the centre) or dark centre (cet_D4 blue-black-red, berlin);</span>
+<span class="sd">* not perceptually uniform -- turbo and jet, kept for comparison with older figures.</span>
+
+<span class="sd">Use a diverging map with limits symmetric about the reference value (``vmin = -vmax``), otherwise the centre</span>
+<span class="sd">colour does not mark zero.</span>
+
+<span class="sd">The colour tables are in :mod:`pysasfit.core.colormap_data` (licences and references there: CET maps CC BY 4.0,</span>
+<span class="sd">P. Kovesi; Scientific colour maps MIT, F. Crameri).</span>
+<span class="sd">"""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"GROUPS"</span><span class="p">,</span> <span class="s2">"LABELS"</span><span class="p">,</span> <span class="s2">"DIVERGING"</span><span class="p">,</span> <span class="s2">"register"</span><span class="p">,</span> <span class="s2">"get"</span><span class="p">,</span> <span class="s2">"names"</span><span class="p">,</span> <span class="s2">"is_diverging"</span><span class="p">,</span> <span class="s2">"fill_combo"</span><span class="p">]</span>
+
+<span class="c1">#: (group title, [map names]) in the order they are offered</span>
+<span class="n">GROUPS</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span><span class="s2">"sequential"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"viridis"</span><span class="p">,</span> <span class="s2">"cividis"</span><span class="p">,</span> <span class="s2">"inferno"</span><span class="p">,</span> <span class="s2">"magma"</span><span class="p">,</span> <span class="s2">"plasma"</span><span class="p">,</span> <span class="s2">"gray"</span><span class="p">]),</span>
+    <span class="p">(</span><span class="s2">"rainbow, perceptually uniform"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"cet_R1"</span><span class="p">,</span> <span class="s2">"cet_R2"</span><span class="p">,</span> <span class="s2">"cet_R4"</span><span class="p">,</span> <span class="s2">"batlow"</span><span class="p">,</span> <span class="s2">"batlowK"</span><span class="p">]),</span>
+    <span class="p">(</span><span class="s2">"diverging"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"cet_D1"</span><span class="p">,</span> <span class="s2">"cet_D1A"</span><span class="p">,</span> <span class="s2">"cet_D9"</span><span class="p">,</span> <span class="s2">"cet_D13"</span><span class="p">,</span> <span class="s2">"vik"</span><span class="p">,</span> <span class="s2">"roma"</span><span class="p">,</span> <span class="s2">"cork"</span><span class="p">,</span> <span class="s2">"broc"</span><span class="p">,</span>
+                                         <span class="s2">"coolwarm"</span><span class="p">,</span> <span class="s2">"RdBu_r"</span><span class="p">,</span> <span class="s2">"cet_R3"</span><span class="p">,</span> <span class="s2">"cet_D4"</span><span class="p">,</span> <span class="s2">"berlin"</span><span class="p">]),</span>
+    <span class="p">(</span><span class="s2">"not perceptually uniform"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"turbo"</span><span class="p">,</span> <span class="s2">"jet"</span><span class="p">]),</span>
+<span class="p">]</span>
+
+<span class="c1">#: short descriptions (tooltips)</span>
+<span class="n">LABELS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"viridis"</span><span class="p">:</span> <span class="s2">"blue-green-yellow, uniform (matplotlib default)"</span><span class="p">,</span>
+    <span class="s2">"cividis"</span><span class="p">:</span> <span class="s2">"blue-yellow, uniform, also for red-green colour-vision deficiency"</span><span class="p">,</span>
+    <span class="s2">"inferno"</span><span class="p">:</span> <span class="s2">"black-red-yellow, uniform"</span><span class="p">,</span>
+    <span class="s2">"magma"</span><span class="p">:</span> <span class="s2">"black-purple-white, uniform"</span><span class="p">,</span>
+    <span class="s2">"plasma"</span><span class="p">:</span> <span class="s2">"blue-purple-yellow, uniform"</span><span class="p">,</span>
+    <span class="s2">"gray"</span><span class="p">:</span> <span class="s2">"black to white"</span><span class="p">,</span>
+    <span class="s2">"cet_R1"</span><span class="p">:</span> <span class="s2">"CET-R1 rainbow blue-green-yellow-red-magenta, lightness 35-85, perceptually uniform (Kovesi)"</span><span class="p">,</span>
+    <span class="s2">"cet_R2"</span><span class="p">:</span> <span class="s2">"CET-R2 rainbow blue-green-yellow-red, lightness 35-85, perceptually uniform (Kovesi)"</span><span class="p">,</span>
+    <span class="s2">"cet_R3"</span><span class="p">:</span> <span class="s2">"CET-R3 diverging rainbow blue-green-yellow-magenta-red, lightness symmetric about the centre (Kovesi)"</span><span class="p">,</span>
+    <span class="s2">"cet_R4"</span><span class="p">:</span> <span class="s2">"CET-R4 rainbow blue-green-yellow-red, lightness 10-90, high contrast (Kovesi)"</span><span class="p">,</span>
+    <span class="s2">"batlow"</span><span class="p">:</span> <span class="s2">"batlow: rainbow-like, uniform, colour-vision-deficiency and greyscale safe (Crameri)"</span><span class="p">,</span>
+    <span class="s2">"batlowK"</span><span class="p">:</span> <span class="s2">"batlowK: batlow starting from black (Crameri)"</span><span class="p">,</span>
+    <span class="s2">"cet_D1"</span><span class="p">:</span> <span class="s2">"CET-D1 diverging blue-white-red (Kovesi)"</span><span class="p">,</span>
+    <span class="s2">"cet_D1A"</span><span class="p">:</span> <span class="s2">"CET-D1A diverging blue-white-red, higher contrast (Kovesi)"</span><span class="p">,</span>
+    <span class="s2">"cet_D9"</span><span class="p">:</span> <span class="s2">"CET-D9 diverging blue-white-red, light (Kovesi)"</span><span class="p">,</span>
+    <span class="s2">"cet_D13"</span><span class="p">:</span> <span class="s2">"CET-D13 diverging blue-white-green (Kovesi)"</span><span class="p">,</span>
+    <span class="s2">"vik"</span><span class="p">:</span> <span class="s2">"vik: diverging blue-white-brown (Crameri)"</span><span class="p">,</span>
+    <span class="s2">"roma"</span><span class="p">:</span> <span class="s2">"roma: diverging rainbow brown-yellow-white-blue (Crameri)"</span><span class="p">,</span>
+    <span class="s2">"cork"</span><span class="p">:</span> <span class="s2">"cork: diverging blue-white-green (Crameri)"</span><span class="p">,</span>
+    <span class="s2">"broc"</span><span class="p">:</span> <span class="s2">"broc: diverging blue-white-olive (Crameri)"</span><span class="p">,</span>
+    <span class="s2">"coolwarm"</span><span class="p">:</span> <span class="s2">"coolwarm: diverging blue-grey-red (Moreland)"</span><span class="p">,</span>
+    <span class="s2">"RdBu_r"</span><span class="p">:</span> <span class="s2">"RdBu_r: diverging blue-white-red (ColorBrewer; not strictly uniform)"</span><span class="p">,</span>
+    <span class="s2">"cet_D4"</span><span class="p">:</span> <span class="s2">"CET-D4 diverging blue-black-red, dark centre (Kovesi)"</span><span class="p">,</span>
+    <span class="s2">"berlin"</span><span class="p">:</span> <span class="s2">"berlin: diverging blue-black-red, dark centre (Crameri)"</span><span class="p">,</span>
+    <span class="s2">"turbo"</span><span class="p">:</span> <span class="s2">"turbo: rainbow, smoother than jet but not perceptually uniform"</span><span class="p">,</span>
+    <span class="s2">"jet"</span><span class="p">:</span> <span class="s2">"jet: classic rainbow, NOT perceptually uniform (false bands at cyan and yellow)"</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="c1">#: maps for signed data</span>
+<span class="n">DIVERGING</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">GROUPS</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>
+
+<span class="n">_registered</span> <span class="o">=</span> <span class="kc">False</span>
+
+
+<div class="viewcode-block" id="register">
+<a class="viewcode-back" href="../../../core_api.html#pysasfit.core.colormaps.register">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Add the colour maps of :mod:`colormap_data` to matplotlib (once; a name matplotlib already has, such as</span>
+<span class="sd">    berlin in matplotlib &gt;= 3.10, is left as it is)."""</span>
+    <span class="k">global</span> <span class="n">_registered</span>
+    <span class="k">if</span> <span class="n">_registered</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.colors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ListedColormap</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.colormap_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">TABLES</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">table</span> <span class="ow">in</span> <span class="n">TABLES</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">matplotlib</span><span class="o">.</span><span class="n">colormaps</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">rgb</span> <span class="o">=</span> <span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="n">k</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="n">k</span> <span class="o">+</span> <span class="mi">2</span><span class="p">],</span> <span class="mi">16</span><span class="p">)</span> <span class="o">/</span> <span class="mf">255.0</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">table</span><span class="p">),</span> <span class="mi">6</span><span class="p">)]</span>
+        <span class="n">cm</span> <span class="o">=</span> <span class="n">ListedColormap</span><span class="p">(</span><span class="n">rgb</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+        <span class="n">matplotlib</span><span class="o">.</span><span class="n">colormaps</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">cm</span><span class="p">)</span>
+        <span class="n">matplotlib</span><span class="o">.</span><span class="n">colormaps</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">cm</span><span class="o">.</span><span class="n">reversed</span><span class="p">(),</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span> <span class="o">+</span> <span class="s2">"_r"</span><span class="p">)</span>
+    <span class="n">_registered</span> <span class="o">=</span> <span class="kc">True</span></div>
+
+
+
+<div class="viewcode-block" id="get">
+<a class="viewcode-back" href="../../../core_api.html#pysasfit.core.colormaps.get">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The matplotlib colour map ``name`` (any matplotlib name, or one of the maps added here)."""</span>
+    <span class="n">register</span><span class="p">()</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span>
+    <span class="k">return</span> <span class="n">matplotlib</span><span class="o">.</span><span class="n">colormaps</span><span class="p">[</span><span class="n">name</span><span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="names">
+<a class="viewcode-back" href="../../../core_api.html#pysasfit.core.colormaps.names">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">names</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Every offered map name, in the order of :data:`GROUPS`."""</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">_g</span><span class="p">,</span> <span class="n">ns</span> <span class="ow">in</span> <span class="n">GROUPS</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">ns</span><span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="is_diverging">
+<a class="viewcode-back" href="../../../core_api.html#pysasfit.core.colormaps.is_diverging">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_diverging</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">DIVERGING</span> <span class="ow">or</span> <span class="n">n</span><span class="o">.</span><span class="n">removesuffix</span><span class="p">(</span><span class="s2">"_r"</span><span class="p">)</span> <span class="ow">in</span> <span class="n">DIVERGING</span> <span class="ow">or</span> <span class="n">n</span> <span class="o">+</span> <span class="s2">"_r"</span> <span class="ow">in</span> <span class="n">DIVERGING</span></div>
+
+
+
+<div class="viewcode-block" id="fill_combo">
+<a class="viewcode-back" href="../../../core_api.html#pysasfit.core.colormaps.fill_combo">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">fill_combo</span><span class="p">(</span><span class="n">combo</span><span class="p">,</span> <span class="n">current</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">extra</span><span class="o">=</span><span class="p">(),</span> <span class="n">first</span><span class="o">=</span><span class="p">()):</span>
+<span class="w">    </span><span class="sd">"""Fill a ``QComboBox`` with the maps, a non-selectable header line before every group, the name as item</span>
+<span class="sd">    text (so ``currentText()`` / ``findText()`` keep working) and a small preview of each map as its icon.</span>
+<span class="sd">    ``groups``: titles of the groups to offer (default: all); ``extra``: further names (e.g. a map stored in</span>
+<span class="sd">    an old session) appended under "other"; ``first``: (text, data) items put before the groups (e.g. "as</span>
+<span class="sd">    central"). ``current`` is selected if offered (else the first item)."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">PySide6</span><span class="w"> </span><span class="kn">import</span> <span class="n">QtCore</span><span class="p">,</span> <span class="n">QtGui</span>
+    <span class="n">register</span><span class="p">()</span>
+    <span class="n">combo</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">combo</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="n">combo</span><span class="o">.</span><span class="n">model</span><span class="p">()</span>
+        <span class="n">offered</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">text</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">first</span><span class="p">:</span>
+            <span class="n">combo</span><span class="o">.</span><span class="n">addItem</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+            <span class="n">offered</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="n">sel</span> <span class="o">=</span> <span class="p">[(</span><span class="n">g</span><span class="p">,</span> <span class="n">ns</span><span class="p">)</span> <span class="k">for</span> <span class="n">g</span><span class="p">,</span> <span class="n">ns</span> <span class="ow">in</span> <span class="n">GROUPS</span> <span class="k">if</span> <span class="n">groups</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">]</span>
+        <span class="n">rest</span> <span class="o">=</span> <span class="p">[</span><span class="n">e</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">extra</span> <span class="k">if</span> <span class="n">e</span> <span class="ow">and</span> <span class="n">e</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">()]</span>
+        <span class="k">if</span> <span class="n">rest</span><span class="p">:</span>
+            <span class="n">sel</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"other"</span><span class="p">,</span> <span class="n">rest</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">title</span><span class="p">,</span> <span class="n">ns</span> <span class="ow">in</span> <span class="n">sel</span><span class="p">:</span>
+            <span class="n">combo</span><span class="o">.</span><span class="n">addItem</span><span class="p">(</span><span class="sa">f</span><span class="s2">"── </span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2"> ──"</span><span class="p">)</span>
+            <span class="n">it</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">item</span><span class="p">(</span><span class="n">combo</span><span class="o">.</span><span class="n">count</span><span class="p">()</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">it</span><span class="o">.</span><span class="n">setFlags</span><span class="p">(</span><span class="n">it</span><span class="o">.</span><span class="n">flags</span><span class="p">()</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">QtCore</span><span class="o">.</span><span class="n">Qt</span><span class="o">.</span><span class="n">ItemFlag</span><span class="o">.</span><span class="n">ItemIsSelectable</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">QtCore</span><span class="o">.</span><span class="n">Qt</span><span class="o">.</span><span class="n">ItemFlag</span><span class="o">.</span><span class="n">ItemIsEnabled</span><span class="p">)</span>
+            <span class="n">f</span> <span class="o">=</span> <span class="n">it</span><span class="o">.</span><span class="n">font</span><span class="p">()</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">setItalic</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">it</span><span class="o">.</span><span class="n">setFont</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">ns</span><span class="p">:</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">icon</span> <span class="o">=</span> <span class="n">_preview</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+                <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 -- unknown in this matplotlib: not offered</span>
+                    <span class="k">continue</span>
+                <span class="n">combo</span><span class="o">.</span><span class="n">addItem</span><span class="p">(</span><span class="n">icon</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+                <span class="n">combo</span><span class="o">.</span><span class="n">setItemData</span><span class="p">(</span><span class="n">combo</span><span class="o">.</span><span class="n">count</span><span class="p">()</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">LABELS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">),</span> <span class="n">QtCore</span><span class="o">.</span><span class="n">Qt</span><span class="o">.</span><span class="n">ItemDataRole</span><span class="o">.</span><span class="n">ToolTipRole</span><span class="p">)</span>
+                <span class="n">offered</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+        <span class="n">combo</span><span class="o">.</span><span class="n">setIconSize</span><span class="p">(</span><span class="n">QtCore</span><span class="o">.</span><span class="n">QSize</span><span class="p">(</span><span class="mi">48</span><span class="p">,</span> <span class="mi">12</span><span class="p">))</span>
+        <span class="c1"># as wide as a short name (the headers are long); the open list shows everything in full</span>
+        <span class="n">combo</span><span class="o">.</span><span class="n">setSizeAdjustPolicy</span><span class="p">(</span><span class="n">combo</span><span class="o">.</span><span class="n">SizeAdjustPolicy</span><span class="o">.</span><span class="n">AdjustToMinimumContentsLengthWithIcon</span><span class="p">)</span>
+        <span class="n">combo</span><span class="o">.</span><span class="n">setMinimumContentsLength</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span>
+        <span class="n">combo</span><span class="o">.</span><span class="n">view</span><span class="p">()</span><span class="o">.</span><span class="n">setMinimumWidth</span><span class="p">(</span><span class="n">combo</span><span class="o">.</span><span class="n">view</span><span class="p">()</span><span class="o">.</span><span class="n">sizeHintForColumn</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">24</span><span class="p">)</span>
+        <span class="n">i</span> <span class="o">=</span> <span class="n">combo</span><span class="o">.</span><span class="n">findText</span><span class="p">(</span><span class="n">current</span><span class="p">)</span> <span class="k">if</span> <span class="n">current</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">i</span> <span class="o">=</span> <span class="n">combo</span><span class="o">.</span><span class="n">findText</span><span class="p">(</span><span class="n">offered</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="k">if</span> <span class="n">offered</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="n">combo</span><span class="o">.</span><span class="n">setCurrentIndex</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">combo</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">combo</span></div>
+
+
+
+<span class="n">_PREVIEWS</span> <span class="o">=</span> <span class="p">{}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_preview</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">w</span><span class="o">=</span><span class="mi">48</span><span class="p">,</span> <span class="n">h</span><span class="o">=</span><span class="mi">12</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""``QIcon`` with a horizontal strip of the colour map."""</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">_PREVIEWS</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_PREVIEWS</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">PySide6</span><span class="w"> </span><span class="kn">import</span> <span class="n">QtGui</span>
+    <span class="n">cm</span> <span class="o">=</span> <span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">img</span> <span class="o">=</span> <span class="n">QtGui</span><span class="o">.</span><span class="n">QImage</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">QtGui</span><span class="o">.</span><span class="n">QImage</span><span class="o">.</span><span class="n">Format</span><span class="o">.</span><span class="n">Format_RGB32</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">w</span><span class="p">):</span>
+        <span class="n">r</span><span class="p">,</span> <span class="n">g</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">_a</span> <span class="o">=</span> <span class="n">cm</span><span class="p">(</span><span class="n">x</span> <span class="o">/</span> <span class="p">(</span><span class="n">w</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="n">QtGui</span><span class="o">.</span><span class="n">QColor</span><span class="o">.</span><span class="n">fromRgbF</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">g</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span><span class="o">.</span><span class="n">rgb</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">h</span><span class="p">):</span>
+            <span class="n">img</span><span class="o">.</span><span class="n">setPixel</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span>
+    <span class="n">icon</span> <span class="o">=</span> <span class="n">QtGui</span><span class="o">.</span><span class="n">QIcon</span><span class="p">(</span><span class="n">QtGui</span><span class="o">.</span><span class="n">QPixmap</span><span class="o">.</span><span class="n">fromImage</span><span class="p">(</span><span class="n">img</span><span class="p">))</span>
+    <span class="n">_PREVIEWS</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">icon</span>
+    <span class="k">return</span> <span class="n">icon</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Paul Scherrer Institut.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
