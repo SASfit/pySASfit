@@ -110,6 +110,12 @@ def _entries():
         ports.register_aliases()
     except Exception:  # noqa: BLE001 -- the SASfit functions alone
         pass
+    try:  # Python plugin files sasstudio_<name>.py of the plugin folders
+        from .functions import register_plugin_files
+
+        register_plugin_files()
+    except Exception:  # noqa: BLE001
+        pass
     cat = dict(headers.catalogue())
     for name, impl in _PYTHON_FUNCTIONS.items():  # functions registered at run time
         cat[name] = impl[0]

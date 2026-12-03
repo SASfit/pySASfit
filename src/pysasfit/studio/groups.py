@@ -221,7 +221,7 @@ def _special(p):
     if getattr(p, "builtin", False):
         return "(built-in)", "built-in (libsasfit)", 1
     if p.collection == "python" or p.collection.endswith(".py"):
-        return "(python)", "Python plugins", 2
+        return "(menu)Python plugins", "Python plugins", 2
     return "(ungrouped)", "(not in a group)", 3
 
 

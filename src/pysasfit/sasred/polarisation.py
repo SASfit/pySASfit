@@ -17,8 +17,7 @@ I± = I±± + I±∓. With P the beam polarisation, f the flipped fraction of th
     Pe     = P r,      r = (1 - P_f) / (-ln P_f)          (Quan et al., IUCrJ 8 (2021) 455; r = 1 for P_f = 1)
     n+_off = (1 + Pe)/2,  n-_off = (1 - Pe)/2
     n-_on  = f n+_off + (1 - f) n-_off,  n+_on = 1 - n-_on       (exact)
-    n-_on  = f n+_off,                   n+_on = 1 - n-_on       ("bersans": Keiderling et al.,
-                                                                  Meas. Sci. Technol. 19 (2008) 034009, eq. 3b)
+    n-_on  = f n+_off,                   n+_on = 1 - n-_on       ("bersans": "Keiderling et al., Meas. Sci. Technol. 19 (2008) 034009, eq. 3b")
 
 ``flipper_off_is_plus = False`` exchanges the roles of + and -. P_f is the polarisation measured after
 the sample in transmission (needs an analyser); without it, P_f = 1.

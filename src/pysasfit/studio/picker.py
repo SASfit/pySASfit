@@ -99,6 +99,8 @@ class FunctionPicker(QtWidgets.QWidget):
 
     changed = QtCore.Signal(str)  # name of the chosen function, '' for "(none)"
     previewRequested = QtCore.Signal(str)  # F3 over a menu entry (or on the button): name of the function
+    params_getter = None  # callable: current parameter vector of the function (set by the contribution panel), for F3
+    context_getter = None  # callable: {"ff": (name, vector)} of the same contribution (the form factor picture in 3D views)
 
     def __init__(self, none_label=None, placeholder="(select a function)", parent=None):
         super().__init__(parent)
@@ -126,6 +128,12 @@ class FunctionPicker(QtWidgets.QWidget):
         sc = QtGui.QShortcut(QtGui.QKeySequence("F3"), self.button)  # button has the focus: the current function
         sc.setContext(QtCore.Qt.ShortcutContext.WidgetShortcut)
         sc.activated.connect(lambda: self._preview(self._name))
+        try:  # F3 also with the mouse over the picker or the panel, not only with the focus on the button
+            from . import previews
+
+            previews.install_f3_filter()
+        except Exception:  # noqa: BLE001
+            pass
         self._popup = _SearchPopup(self)
         self._popup.chosen.connect(self._choose)
         self.find.clicked.connect(lambda: self._popup.popup_below(self.button))
@@ -194,6 +202,14 @@ class FunctionPicker(QtWidgets.QWidget):
         if not name:
             return
         self.previewRequested.emit(name)
+        try:  # functions with their own picture (plugins: lattice view of sq_lattice) get the current parameters
+            from . import previews
+
+            if previews.show(name, self.params_getter, getattr(self, "context_getter", None)):
+                return
+        except Exception as exc:  # noqa: BLE001
+            QtWidgets.QToolTip.showText(QtGui.QCursor.pos(), f"no 3D view for {name} ({type(exc).__name__}: {exc})", self)
+            return
         try:
             from .polyhedra import view
 

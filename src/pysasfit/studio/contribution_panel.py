@@ -93,6 +93,8 @@ class ContributionPanel(QtWidgets.QWidget):
         for role, pk in self.picker.items():
             pk.set_menu(explorer._menu_tree(role))
             pk.changed.connect(lambda _name, r=role: self._apply_roles((r,)))
+            pk.params_getter = lambda r=role: (list(self.contrib.vector(r)) if self.contrib is not None else None)  # F3
+            pk.context_getter = lambda: ({"ff": (self.contrib.ff.name, list(self.contrib.vector("ff")))} if self.contrib is not None else None)
 
         self.inner = QtWidgets.QTabWidget()
         lay.addWidget(self.inner, 1)
@@ -323,6 +325,8 @@ class ContributionPanel(QtWidgets.QWidget):
                 row = ParameterRow(
                     p.name, float(vec[i]), p.description, p.bounds, sliders=self.explorer.show_sliders, dummy=is_dummy(p.name)
                 )
+                if getattr(p, "choices", ()):  # discrete parameter of a plugin: choose by name
+                    row.set_choices(p.choices)
                 row.valueChanged.connect(lambda v, r=role, k=i: self._set_param(r, k, v))
                 row.fitToggled.connect(lambda on, r=role, n=p.name: self.fit_toggled.emit(r, n, on))
                 row.boundsEdited.connect(lambda r=role, n=p.name, w=row: self.fit_toggled.emit(r, n, w.is_fit()))

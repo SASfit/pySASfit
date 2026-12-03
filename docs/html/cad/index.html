@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>pyCADsas (pysasfit.cad) &mdash; pySASfit 0.2.0</title>
+  <title>pyCADsas &mdash; pySASfit 0.2.0</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/logos.css?v=8e9fd85c" />
@@ -21,8 +21,8 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="pyTOOLbox: small helpful tools" href="../toolbox/index.html" />
-    <link rel="prev" title="pySLDcalculator" href="../sld/index.html" /> 
+    <link rel="next" title="pyCADsas: small-angle scattering from CAD models" href="pycadsas.html" />
+    <link rel="prev" title="pySLDcalculator: Scattering Length Density calculator" href="../sld/index.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -66,7 +66,11 @@
 <li class="toctree-l2"><a class="reference internal" href="#reading-step-files">Reading STEP files</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#solids-voids-and-touching-bodies">Solids, voids and touching bodies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#bodies-and-scattering-length-densities">Bodies and scattering length densities</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#overlapping-bodies-artefact-or-real-priorities">Overlapping bodies: artefact or real, priorities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#overlapping-bodies-artefact-or-real-priorities">Overlapping bodies: artefact or real, priorities</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="pycadsas.html">pyCADsas: small-angle scattering from CAD models</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pycadsas_bodies.html">pyCADsas: bodies, scattering length densities and overlaps</a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -91,7 +95,7 @@
           <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
-      <li class="breadcrumb-item active">pyCADsas  (pysasfit.cad)</li>
+      <li class="breadcrumb-item active">pyCADsas</li>
       <li class="wy-breadcrumbs-aside">
             <a href="../_sources/cad/index.md.txt" rel="nofollow"> View page source</a>
       </li>
@@ -101,8 +105,10 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section class="tex2jax_ignore mathjax_ignore" id="pycadsas-pysasfit-cad">
-<h1>pyCADsas  (pysasfit.cad)<a class="headerlink" href="#pycadsas-pysasfit-cad" title="Link to this heading"></a></h1>
+  <section class="tex2jax_ignore mathjax_ignore" id="pycadsas">
+<h1>pyCADsas<a class="headerlink" href="#pycadsas" title="Link to this heading"></a></h1>
+<img alt="pyCADsas" class="only-light" src="../_images/pyCADsas-light.svg" style="height: 56px;" />
+<img alt="pyCADsas" class="only-dark" src="../_images/pyCADsas-dark.svg" style="height: 56px;" />
 <p>Small-angle scattering from CAD models: reads STL and STEP, shows the model, and computes the orientation-averaged
 I(q) or a 2D detector pattern with Wuttke’s exact polyhedron form factor.</p>
 <p>Start: tab “pyCADsas” of the launcher, <code class="docutils literal notranslate"><span class="pre">pysasfit-cad</span> <span class="pre">[model.stl|model.step]</span></code> or <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pysasfit.cad</span> <span class="pre">[model]</span></code>.
@@ -319,6 +325,8 @@ fine it is.</p>
 </tbody>
 </table>
 <p>Method, units, accuracy notes: see the module docstrings of formfactor.py, polyhedron.py and io.py.</p>
+<div class="toctree-wrapper compound">
+</div>
 </section>
 </section>
 </section>
@@ -327,8 +335,8 @@ fine it is.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="../sld/index.html" class="btn btn-neutral float-left" title="pySLDcalculator" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="../toolbox/index.html" class="btn btn-neutral float-right" title="pyTOOLbox: small helpful tools" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="../sld/index.html" class="btn btn-neutral float-left" title="pySLDcalculator: Scattering Length Density calculator" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="pycadsas.html" class="btn btn-neutral float-right" title="pyCADsas: small-angle scattering from CAD models" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

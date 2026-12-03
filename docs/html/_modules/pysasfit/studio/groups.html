@@ -58,6 +58,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../density/index.html">pyDENsity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../densitymulti/index.html">pyDENSSmulti</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sld/index.html">pySLDcalculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../cad/index.html">pyCADsas</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../toolbox/index.html">pyTOOLbox</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../preferences.html">Preferences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../python_code.html">Copy Python code</a></li>
@@ -336,7 +337,7 @@
     <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="s2">"builtin"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
         <span class="k">return</span> <span class="s2">"(built-in)"</span><span class="p">,</span> <span class="s2">"built-in (libsasfit)"</span><span class="p">,</span> <span class="mi">1</span>
     <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">collection</span> <span class="o">==</span> <span class="s2">"python"</span> <span class="ow">or</span> <span class="n">p</span><span class="o">.</span><span class="n">collection</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".py"</span><span class="p">):</span>
-        <span class="k">return</span> <span class="s2">"(python)"</span><span class="p">,</span> <span class="s2">"Python plugins"</span><span class="p">,</span> <span class="mi">2</span>
+        <span class="k">return</span> <span class="s2">"(menu)Python plugins"</span><span class="p">,</span> <span class="s2">"Python plugins"</span><span class="p">,</span> <span class="mi">2</span>
     <span class="k">return</span> <span class="s2">"(ungrouped)"</span><span class="p">,</span> <span class="s2">"(not in a group)"</span><span class="p">,</span> <span class="mi">3</span>
 
 

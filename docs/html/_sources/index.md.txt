@@ -33,10 +33,16 @@ pysasfit-gui
 :link: sasred/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pySASred/pySASred-menu.svg
+```{image} pySASfit-logo-bundle/logos/pySASred/svg/pySASred-light.svg
 :alt: pySASred
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pySASred/svg/pySASred-dark.svg
+:alt: pySASred
+:height: 40px
+:class: card-icon only-dark
 ```
 
 SINQ SANS-I raw data to I(q) with exact first-order propagation of every uncertainty source: run table, beam
@@ -47,10 +53,16 @@ centre, suggested and drawn masks, live radial average, NXcanSAS output with cov
 :link: studio_manual/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pySASstudio/pySASstudio-menu.svg
+```{image} pySASfit-logo-bundle/logos/pySASstudio/svg/pySASstudio-light.svg
 :alt: pySASstudio
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pySASstudio/svg/pySASstudio-dark.svg
+:alt: pySASstudio
+:height: 40px
+:class: card-icon only-dark
 ```
 
 SASfit's plugin and libsasfit model functions via ctypes, combined into mixtures, plotted and fitted in an
@@ -62,10 +74,16 @@ and Python examples, plus the reference.
 :link: sldprofile/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pySLDprofile/pySLDprofile-menu.svg
+```{image} pySASfit-logo-bundle/logos/pySLDprofile/svg/pySLDprofile-light.svg
 :alt: pySLDprofile
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pySLDprofile/svg/pySLDprofile-dark.svg
+:alt: pySLDprofile
+:height: 40px
+:class: card-icon only-dark
 ```
 
 Radial scattering-length-density profiles ρ(r) of spheres, cylinders and lamellae: direct Bayesian estimation
@@ -76,10 +94,16 @@ Radial scattering-length-density profiles ρ(r) of spheres, cylinders and lamell
 :link: inversion/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pyINVersion/pyINVersion-menu.svg
+```{image} pySASfit-logo-bundle/logos/pyINVersion/svg/pyINVersion-light.svg
 :alt: pyINVersion
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pyINVersion/svg/pyINVersion-dark.svg
+:alt: pyINVersion
+:height: 40px
+:class: card-icon only-dark
 ```
 
 Fredholm inversion: size distributions and pair-distance distributions with EM, MaxEnt, Tikhonov, SVD, ARLS,
@@ -90,10 +114,16 @@ Bayesian-evidence IFT and splines.
 :link: oz/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pyOZsolver/pyOZsolver-menu.svg
+```{image} pySASfit-logo-bundle/logos/pyOZsolver/svg/pyOZsolver-light.svg
 :alt: pyOZsolver
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pyOZsolver/svg/pyOZsolver-dark.svg
+:alt: pyOZsolver
+:height: 40px
+:class: card-icon only-dark
 ```
 
 OZ solvers and 24 closures, polydisperse and multicomponent structure factors, SAS models, analytic references,
@@ -104,10 +134,16 @@ fitting.
 :link: toolbox/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pyTOOLbox/pyTOOLbox-menu.svg
+```{image} pySASfit-logo-bundle/logos/pyTOOLbox/svg/pyTOOLbox-light.svg
 :alt: pyTOOLbox
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pyTOOLbox/svg/pyTOOLbox-dark.svg
+:alt: pyTOOLbox
+:height: 40px
+:class: card-icon only-dark
 ```
 
 Formerly pySASbox. A local HDF5 / NeXus viewer in the spirit of myHDF5 (tree, search, line plots, heatmaps with true pixel aspect,
@@ -118,10 +154,16 @@ NeXus default plots) and the metadata lister for run ranges.
 :link: morph/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pySASmorph/pySASmorph-menu.svg
+```{image} pySASfit-logo-bundle/logos/pySASmorph/svg/pySASmorph-light.svg
 :alt: pySASmorph
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pySASmorph/svg/pySASmorph-dark.svg
+:alt: pySASmorph
+:height: 40px
+:class: card-icon only-dark
 ```
 
 Representative 3D two-phase structures from SAXS/SANS data (clipped Gaussian random fields, the SAXSMorph
@@ -132,10 +174,16 @@ method): γ(r), g(r), voxel structure, its scattering, S/V and connectivity; VTK
 :link: scatter/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pySCAtter/pySCAtter-menu.svg
+```{image} pySASfit-logo-bundle/logos/pySCAtter/svg/pySCAtter-light.svg
 :alt: pySCAtter
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pySCAtter/svg/pySCAtter-dark.svg
+:alt: pySCAtter
+:height: 40px
+:class: card-icon only-dark
 ```
 
 1D and 2D patterns of particles (spheres to superballs, core/shell, chains), lattices (lamellae to gyroid) and
@@ -146,10 +194,16 @@ orientation distributions with the hypergeometric algorithms of Wagener & Först
 :link: seb/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pySEBpolymers/pySEBpolymers-menu.svg
+```{image} pySASfit-logo-bundle/logos/pySEBpolymers/svg/pySEBpolymers-light.svg
 :alt: pySEBpolymers
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pySEBpolymers/svg/pySEBpolymers-dark.svg
+:alt: pySEBpolymers
+:height: 40px
+:class: card-icon only-dark
 ```
 
 Form factors of micelles, stars, dendrimers, bottle brushes and other structures built from linked Gaussian
@@ -161,10 +215,16 @@ designer; 3D sketch, fits to 1D data.
 :link: atsas/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pyATsas/pyATsas-menu.svg
+```{image} pySASfit-logo-bundle/logos/pyATsas/svg/pyATsas-light.svg
 :alt: pyATsas
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pyATsas/svg/pyATsas-dark.svg
+:alt: pyATsas
+:height: 40px
+:class: card-icon only-dark
 ```
 
 AUTORG, DATGNOM, GNOM, CRYSOL and DAMMIF of an ATSAS installation (installed separately, own licence) on
@@ -175,10 +235,16 @@ pySASfit curves, with plots and a results table; starts PRIMUS, CHROMIXS, PEAK w
 :link: density/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pyDENsity/pyDENsity-menu.svg
+```{image} pySASfit-logo-bundle/logos/pyDENsity/svg/pyDENsity-light.svg
 :alt: pyDENsity
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pyDENsity/svg/pyDENsity-dark.svg
+:alt: pyDENsity
+:height: 40px
+:class: card-icon only-dark
 ```
 
 Low-resolution electron-density maps from SAXS/SANS curves with DENSS (Grant 2018; installed separately): single
@@ -189,10 +255,16 @@ maps and averages with FSC resolution, isosurfaces and slices.
 :link: densitymulti/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pyDENSSmulti/pyDENSSmulti-menu.svg
+```{image} pySASfit-logo-bundle/logos/pyDENSSmulti/svg/pyDENSSmulti-light.svg
 :alt: pyDENSSmulti
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pyDENSSmulti/svg/pyDENSSmulti-dark.svg
+:alt: pyDENSSmulti
+:height: 40px
+:class: card-icon only-dark
 ```
 
 3D maps from SANS contrast variation (and SAXS): volume fractions of the components through the contrast matrix
@@ -203,10 +275,16 @@ maps and averages with FSC resolution, isosurfaces and slices.
 :link: sld/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pySLDcalculator/pySLDcalculator-menu.svg
+```{image} pySASfit-logo-bundle/logos/pySLDcalculator/svg/pySLDcalculator-light.svg
 :alt: pySLDcalculator
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pySLDcalculator/svg/pySLDcalculator-dark.svg
+:alt: pySLDcalculator
+:height: 40px
+:class: card-icon only-dark
 ```
 
 SLD of materials and biomolecules for neutrons and X-rays (energy dependent across absorption edges): molecular
@@ -217,10 +295,16 @@ volume, contrast, excess scattering length, H/D exchange and match points.
 :link: cad/index
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pyCADsas/pyCADsas-menu.svg
+```{image} pySASfit-logo-bundle/logos/pyCADsas/svg/pyCADsas-light.svg
 :alt: pyCADsas
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pyCADsas/svg/pyCADsas-dark.svg
+:alt: pyCADsas
+:height: 40px
+:class: card-icon only-dark
 ```
 
 STL and STEP models: 3D view, orientation-averaged I(q) and 2D patterns with Wuttke's exact polyhedron form
@@ -231,10 +315,16 @@ factor; voids, touching bodies, four ways of reading STEP (OCP, FreeCAD, step2st
 :link: launcher
 :link-type: doc
 
-```{image} pySASfit-logo-bundle/menu-icons/pySASfit/pySASfit-menu.svg
+```{image} pySASfit-logo-bundle/logos/pySASfit/svg/pySASfit-light.svg
 :alt: pySASfit
 :height: 40px
-:class: card-icon
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pySASfit/svg/pySASfit-dark.svg
+:alt: pySASfit
+:height: 40px
+:class: card-icon only-dark
 ```
 
 All tools as tabs of one window; every tab can be detached into its own window and attached again.
@@ -257,11 +347,11 @@ Signatures and docstrings of all modules, generated from the source.
 
 ## Documents built separately
 
-| document | source | build |
-|---|---|---|
-| OZ report (ozLib/ozGUI documentation and multicomponent supplement) | `docs/oz/latex/ozGUI_ozLib_report.tex` | `sh build_report.sh` in `docs/oz/latex` |
-| OZ manuscript | `docs/oz/latex/manuscript/manuscript.tex` | `sh build.sh` in `docs/oz/latex/manuscript` |
-| inversion report (PDF of the inversion pages) | `docs/inversion/report_build/` | `make latexpdf` there |
+| document                                                            | source                                    | build                                       |
+| ------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------- |
+| OZ report (ozLib/ozGUI documentation and multicomponent supplement) | `docs/oz/latex/ozGUI_ozLib_report.tex`    | `sh build_report.sh` in `docs/oz/latex`     |
+| OZ manuscript                                                       | `docs/oz/latex/manuscript/manuscript.tex` | `sh build.sh` in `docs/oz/latex/manuscript` |
+| inversion report (PDF of the inversion pages)                       | `docs/inversion/report_build/`            | `make latexpdf` there                       |
 
 `docs/oz/latex/REVIEW.md` lists what in the report and manuscript no longer matches the code. Internal working
 notes from the pyOZgui development are in `docs/oz/notes/`.

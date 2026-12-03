@@ -27,16 +27,16 @@ and, for data that are not corrected for the instrument, the mixing of I+ and I-
 the flipped fraction f of the flipper and the depolarisation of the sample (P_f), exactly as in
 :mod:`pysasfit.sasred.polarisation`:
 
-=================  ==========================================  ==================
-quantity           data set                                    needs
-=================  ==========================================  ==================
-``unpolarised``    polariser out, or (I+ + I-)/2               --
-``off``            polariser in, flipper off (not corrected)   P (, P_f)
-``on``             polariser in, flipper on (not corrected)    P, f (, P_f)
-``plus``/``minus`` I+, I- corrected (pySASred SANSPOL output)   --
-``difference``     I- - I+ (corrected)                         --
-``pp`` ... ``mp``  four channels with analyser, corrected      --
-=================  ==========================================  ==================
+==================  ===========================================  ==================
+quantity            data set                                     needs
+==================  ===========================================  ==================
+``unpolarised``     polariser out, or (I+ + I-)/2                --
+``off``             polariser in, flipper off (not corrected)    P (, P_f)
+``on``              polariser in, flipper on (not corrected)     P, f (, P_f)
+``plus``/``minus``  I+, I- corrected (pySASred SANSPOL output)   --
+``difference``      I- - I+ (corrected)                          --
+``pp`` ... ``mp``   four channels with analyser, corrected       --
+==================  ===========================================  ==================
 
 ``flipper_off_is_plus`` says which flipper state is + (spin parallel to the field). Non-magnetic contributions enter with the NN weight (1, or 0 in the spin-flip channels and the
 difference). A model gets the setting as ``ModelFunction.polarisation``; while it is evaluated the setting is

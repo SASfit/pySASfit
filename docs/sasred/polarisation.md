@@ -18,6 +18,7 @@ parallel to the magnetisation adds the magnetic amplitude, I++ = NN + MH + 2NM, 
 I− − I+ = −4 NM (+ 4 CH in chiral samples) is the nuclear–magnetic interference; (I+ + I−)/2 is the unpolarised
 cross section.
 
+
 ```{note}
 Michels, the SASfit C functions and part of the magnetic-SANS literature label the states by the neutron
 **magnetic moment**, which is antiparallel to the spin: their "++" is the "−−" here (Quan et al. 2019).

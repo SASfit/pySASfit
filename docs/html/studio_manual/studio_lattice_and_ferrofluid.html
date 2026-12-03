@@ -1,0 +1,374 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pySASstudio: lattice and ferrofluid structure factors (Python plugins) &mdash; pySASfit 0.2.0</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/logos.css?v=8e9fd85c" />
+
+  
+    <link rel="shortcut icon" href="../_static/pySASfit.ico"/>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=938c9ccc"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="studio reference" href="../studio.html" />
+    <link rel="prev" title="Extending studio" href="extending.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search"  style="background: #0E2740" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            pySASfit
+              <img src="../_static/pySASfit-dark.svg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../launcher.html">Launcher</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../conventions.html">Axis conventions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../sasred/index.html">pySASred</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">pySASstudio</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="getting_started.html">Getting started</a></li>
+<li class="toctree-l2"><a class="reference internal" href="explorer.html">The model explorer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models.html">Building models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitting.html">Fitting</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sesans_msas.html">SESANS and multiple scattering</a></li>
+<li class="toctree-l2"><a class="reference internal" href="polarisation.html">Polarised neutrons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python_ports.html">Python ports of SASfit plugins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="results.html">Results and export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scripting.html">Scripting</a></li>
+<li class="toctree-l2"><a class="reference internal" href="extending.html">Extending studio</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">pySASstudio: lattice and ferrofluid structure factors (Python plugins)</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#installation">Installation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#lattice-pyscatter-sq-lattice">Lattice (pySCAtter): <code class="docutils literal notranslate"><span class="pre">sq_lattice</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#parameters">Parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#orientations-and-frame">Orientations and frame</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#f3-3d-view-in-the-instrument-frame">F3: 3D view in the instrument frame</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#python-use">Python use</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#limits">Limits</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#ferrofluid-hayter-pynn-msa-sq-hayter-pynn">Ferrofluid (Hayter-Pynn MSA): <code class="docutils literal notranslate"><span class="pre">sq_hayter_pynn</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#plugin-mechanism-for-developers">Plugin mechanism (for developers)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tests">Tests</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../studio.html">Reference</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#about-the-pictures-and-examples">About the pictures and examples</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../sldprofile/index.html">pySLDprofile</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../inversion/index.html">pyINVersion</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../oz/index.html">pyOZsolver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../morph/index.html">pySASmorph</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../scatter/index.html">pySCAtter</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../seb/index.html">pySEBpolymers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../atsas/index.html">pyATsas</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../density/index.html">pyDENsity</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../densitymulti/index.html">pyDENSSmulti</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../sld/index.html">pySLDcalculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../cad/index.html">pyCADsas</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../toolbox/index.html">pyTOOLbox</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../preferences.html">Preferences</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../python_code.html">Copy Python code</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/index.html">API</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu"  style="background: #0E2740" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">pySASfit</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">studio manual</a></li>
+      <li class="breadcrumb-item active">pySASstudio: lattice and ferrofluid structure factors (Python plugins)</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/studio_manual/studio_lattice_and_ferrofluid.md.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section class="tex2jax_ignore mathjax_ignore" id="pysasstudio-lattice-and-ferrofluid-structure-factors-python-plugins">
+<h1>pySASstudio: lattice and ferrofluid structure factors (Python plugins)<a class="headerlink" href="#pysasstudio-lattice-and-ferrofluid-structure-factors-python-plugins" title="Link to this heading"></a></h1>
+<p>Two structure-factor plugins for the model explorer of pySASstudio, both written as <em>Python plugins</em>
+(<code class="docutils literal notranslate"><span class="pre">sasstudio_&lt;name&gt;.py</span></code>) so that they can be used in 1D fits and in the 2D map panel:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Menu</p></th>
+<th class="head"><p>Entry</p></th>
+<th class="head"><p>Function name</p></th>
+<th class="head"><p>Source</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Python plugins | scatter</p></td>
+<td><p>Lattice (pySCAtter)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sq_lattice</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">studio/lattice_sq.py</span></code>, <code class="docutils literal notranslate"><span class="pre">studio/plugins/sasstudio_lattice.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Python plugins | ferrofluid</p></td>
+<td><p>Ferrofluid, saturated (Hayter-Pynn MSA)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sq_hayter_pynn</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">studio/hayter_pynn.py</span></code>, <code class="docutils literal notranslate"><span class="pre">studio/plugins/sasstudio_hayter_pynn.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<section id="installation">
+<h2>Installation<a class="headerlink" href="#installation" title="Link to this heading"></a></h2>
+<ol class="arabic simple">
+<li><p>Unpack the archive into the pySASfit source tree.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">tools\patch_studio_plugin_menu.py</span> <span class="pre">src\pysasfit\studio</span></code> (changes <code class="docutils literal notranslate"><span class="pre">headers.py</span></code>, <code class="docutils literal notranslate"><span class="pre">functions.py</span></code>,
+<code class="docutils literal notranslate"><span class="pre">param_row.py</span></code>, <code class="docutils literal notranslate"><span class="pre">contribution_panel.py</span></code>, <code class="docutils literal notranslate"><span class="pre">groups.py</span></code>, <code class="docutils literal notranslate"><span class="pre">explorer.py</span></code>, <code class="docutils literal notranslate"><span class="pre">picker.py</span></code>; backups <code class="docutils literal notranslate"><span class="pre">*.bak</span></code>; safe to run again).
+It adds: plugin files in the function menus, menu placement by <code class="docutils literal notranslate"><span class="pre">GROUP</span></code>, choice parameters as combo boxes, and F3
+pictures for plugins.</p></li>
+<li><p>Copy <code class="docutils literal notranslate"><span class="pre">studio/plugins/sasstudio_lattice.py</span></code> and <code class="docutils literal notranslate"><span class="pre">sasstudio_hayter_pynn.py</span></code> to <code class="docutils literal notranslate"><span class="pre">~/.pysasfit/studio_plugins/</span></code>
+(or a folder listed in the environment variable <code class="docutils literal notranslate"><span class="pre">PYSASFIT_STUDIO_PLUGINS</span></code>).</p></li>
+<li><p>Delete older <code class="docutils literal notranslate"><span class="pre">sasstudio_lattice_powder.py</span></code>, <code class="docutils literal notranslate"><span class="pre">sasstudio_lattice_oriented.py</span></code>, <code class="docutils literal notranslate"><span class="pre">sasstudio_lattice_fibre.py</span></code> there.</p></li>
+</ol>
+</section>
+<section id="lattice-pyscatter-sq-lattice">
+<h2>Lattice (pySCAtter): <code class="docutils literal notranslate"><span class="pre">sq_lattice</span></code><a class="headerlink" href="#lattice-pyscatter-sq-lattice" title="Link to this heading"></a></h2>
+<p>S(q) = 1 + (Z(q) - 1) G(q), computed with the engine of pySCAtter (<code class="docutils literal notranslate"><span class="pre">pysasfit.scatter.engine</span></code>): lattice factor Z
+(average 1 over reciprocal space) and Debye-Waller factor G = exp(-sigma_DW^2 q^2 / 3). With the decoupling
+approximation of the studio this is pySCAtter’s I = <P>[1 + beta (Z - 1) G]; the powder case agrees with pySCAtter to
+machine precision. Lattices, peak shapes and orientations are chosen <strong>by name</strong> (combo boxes); the names are those of
+pySCAtter. The stored parameter value is the index into the list, so saved projects depend on the list order.</p>
+<section id="parameters">
+<h3>Parameters<a class="headerlink" href="#parameters" title="Link to this heading"></a></h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">lattice</span></code></p></td>
+<td><p>pySCAtter lattice: Lamellae, hexagonally / square packed cylinders, centred rectangular, BCC, FCC, HCP, SC, BCT, Gyroid, OBDD, Plumber’s nightmare, Fd3m, orthorhombic</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">a,</span> <span class="pre">b,</span> <span class="pre">c</span></code>, <code class="docutils literal notranslate"><span class="pre">alpha,</span> <span class="pre">beta,</span> <span class="pre">gamma</span></code></p></td>
+<td><p>unit cell (nm, degrees); only those used by the lattice matter. Lamellae: <code class="docutils literal notranslate"><span class="pre">a</span></code> is the repeat distance</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">D</span></code></p></td>
+<td><p>domain size (nm); peak width delta = 4/D</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">peak_shape</span></code>, <code class="docutils literal notranslate"><span class="pre">peak_par</span></code></p></td>
+<td><p>Lorentzian, Gaussian, mod. 1/2 Lorentzian, Pseudo-Voigt, Pearson VII, Gamma, anisotropic Gaussian; <code class="docutils literal notranslate"><span class="pre">peak_par</span></code> = eta (%) for Pseudo-Voigt, exponent for Pearson VII, nu for Gamma</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">broadening</span></code></p></td>
+<td><p>Debye-Scherrer (delta = 4/D) or paracrystal (delta = 4/D + (sigma_DW/d)^2 d q^2)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sigma_DW</span></code></p></td>
+<td><p>Debye-Waller sigma (nm); also the paracrystal distortion</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">hkl_max</span></code></p></td>
+<td><p>highest Miller index</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">orientation</span></code></p></td>
+<td><p>see below</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">u,</span> <span class="pre">v,</span> <span class="pre">w</span></code></p></td>
+<td><p>zone axis (oriented) or fibre axis (fibre about the field)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">psi_zone</span></code>, <code class="docutils literal notranslate"><span class="pre">D_psi</span></code></p></td>
+<td><p>oriented: rotation about the zone axis (deg); azimuthal domain size (nm) of the arcs</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">psi_H</span></code></p></td>
+<td><p>fibre about the field: direction of the field on the detector (deg)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">psi</span></code></p></td>
+<td><p>direction of q on the detector; <strong>set by the 2D map panel</strong>, leave 0 for 1D curves</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">npsi</span></code></p></td>
+<td><p>fibre: number of rotations for peak shapes other than Gaussian</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="orientations-and-frame">
+<h3>Orientations and frame<a class="headerlink" href="#orientations-and-frame" title="Link to this heading"></a></h3>
+<p>Frame of pySCAtter: beam along <strong>x</strong>, detector plane (y horizontal, z vertical); q = |q| (0, cos psi, sin psi).</p>
+<ul class="simple">
+<li><p><strong>isotropic (powder)</strong>: Debye-Scherrer rings, S(|q|); identical to pySCAtter “isotropic”.</p></li>
+<li><p><strong>oriented: zone axis along the beam</strong>: one domain with [uvw] along the beam, turned by <code class="docutils literal notranslate"><span class="pre">psi_zone</span></code> about it;
+reflections are azimuthal arcs of width 4/<code class="docutils literal notranslate"><span class="pre">D_psi</span></code>; S depends on psi.</p></li>
+<li><p><strong>fibre texture (rotation about the field axis)</strong>: [uvw] along the field axis (direction <code class="docutils literal notranslate"><span class="pre">psi_H</span></code> in the detector
+plane), random rotation about it, e.g. chains along a magnetic field packed hexagonally. Gaussian peaks are
+averaged analytically (exact); other shapes numerically (<code class="docutils literal notranslate"><span class="pre">npsi</span></code>). The peak form is that of the Crystal class, not
+the CrystalScatter form of the oriented option.</p></li>
+<li><p><strong>fiber pattern (rotation about the beam)</strong>: pySCAtter’s “fiber pattern”: the lattice, unrotated as in pySCAtter
+(cell c axis, rod axis, along the beam), averaged about the beam. Independent of psi, a pure S(q); only reflections
+with G along the beam ~ 0 reach the detector plane. u, v, w are ignored.</p></li>
+</ul>
+<p>Lamellae: the layer normal is the cell axis a. Zone axis [001] puts the normal in the detector plane. The powder
+average has Bragg orders at q = 2 pi n / a with 1/q^2 weighting.</p>
+</section>
+<section id="f3-3d-view-in-the-instrument-frame">
+<h3>F3: 3D view in the instrument frame<a class="headerlink" href="#f3-3d-view-in-the-instrument-frame" title="Link to this heading"></a></h3>
+<p>Press <strong>F3</strong> with the mouse over a picker button, or over the part of the model panel you want (form factor or size
+distribution group: the form factor’s picture; structure-factor group: the structure factor’s; elsewhere in the panel: the
+tab that is shown), or over an entry in the open menu. Without a mouse position F3 acts on the picker with the keyboard
+focus. The pictures use the <em>current</em> parameters, also the polyhedron picture of a form factor (sizes, Euler angles). The
+lattice view is a window like the one for polyhedra:</p>
+<ul class="simple">
+<li><p>left: the oriented crystal (unit cells with lattice points as spheres, rods or layers; a bicontinuous surface for
+Gyroid/OBDD/Plumber’s nightmare if scikit-image is installed), the beam (+x), the detector plane with y and z,
+the cell vectors a, b, c (red, green, blue), and the field axis for the fibre option;</p></li>
+<li><p>right: the reflections the plugin evaluates on the detector: spots of one domain, powder rings, fibre pairs about
+the field axis (G parallel along the axis, +-G perpendicular), or rings for the beam fibre;</p></li>
+<li><p>controls: cells per direction, <code class="docutils literal notranslate"><span class="pre">psi_zone</span></code>, <code class="docutils literal notranslate"><span class="pre">psi_H</span></code>, check boxes for particles / cell edges / detector plane / axes;
+the mouse rotates the 3D view.</p></li>
+</ul>
+<p><strong>Form factor in the picture.</strong> F3 on the structure-factor button also passes the form factor of the same contribution
+(name and current parameters). If the form factor has a picture it is drawn at every lattice point in its true size:
+polyhedra (libformfactor functions, e.g. <code class="docutils literal notranslate"><span class="pre">ff_py_ba_box_oriented</span></code>) with their Euler angles <code class="docutils literal notranslate"><span class="pre">alpha_deg,</span> <span class="pre">beta_deg,</span> <span class="pre">gamma_deg</span></code> as the F3 view of the form factor shows them, and spheres (<code class="docutils literal notranslate"><span class="pre">ff_py_sphere</span></code>, radius R). The frame is that of
+the lattice view: the polyhedra frame (beam z) is turned to beam = x. The particle orientation is that of the
+form-factor parameters in the laboratory frame, independent of the lattice (the studio treats both as independent in the
+decoupling approximation); non-oriented polyhedra are drawn with Euler angles 0. For other form factors, and for rods,
+layers and bicontinuous lattices (Lamellae, cylinders, Gyroid, …), the generic drawing is used: spheres of 0.3 of the
+nearest-neighbour distance, rods, layers or the surface.
+Python: <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">pysasfit.studio.lattice_view</span> <span class="pre">import</span> <span class="pre">show,</span> <span class="pre">draw</span></code>;
+<code class="docutils literal notranslate"><span class="pre">show(lattice=6,</span> <span class="pre">a=20.0,</span> <span class="pre">orientation=1,</span> <span class="pre">u=0,</span> <span class="pre">v=0,</span> <span class="pre">w=1)</span></code>; <code class="docutils literal notranslate"><span class="pre">draw(...)</span></code> returns a matplotlib figure for saving.</p>
+</section>
+<section id="python-use">
+<h3>Python use<a class="headerlink" href="#python-use" title="Link to this heading"></a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pysasfit.studio</span><span class="w"> </span><span class="kn">import</span> <span class="n">lattice_sq</span> <span class="k">as</span> <span class="n">ls</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mi">500</span><span class="p">)</span>
+<span class="n">S</span> <span class="o">=</span> <span class="n">ls</span><span class="o">.</span><span class="n">lattice_sq</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">lattice</span><span class="o">=</span><span class="n">ls</span><span class="o">.</span><span class="n">LATTICE_NAMES</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"FCC (Fm3m)"</span><span class="p">),</span> <span class="n">a</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">D</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>
+                  <span class="n">peak_shape</span><span class="o">=</span><span class="n">ls</span><span class="o">.</span><span class="n">PEAK_NAMES</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"Gaussian"</span><span class="p">),</span> <span class="n">orientation</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="limits">
+<h3>Limits<a class="headerlink" href="#limits" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>Index-valued parameters (lattice, peak shape, …) are not fitted; the fit check box is hidden for them.</p></li>
+<li><p>Peak shapes Gamma and anisotropic Gaussian use the Crystal class; for 1D/2D lattices some shapes cannot be normalised
+and raise an error.</p></li>
+<li><p>“Fibre about the beam” uses the lattice in pySCAtter’s own orientation (no zone-axis choice).</p></li>
+</ul>
+</section>
+</section>
+<section id="ferrofluid-hayter-pynn-msa-sq-hayter-pynn">
+<h2>Ferrofluid (Hayter-Pynn MSA): <code class="docutils literal notranslate"><span class="pre">sq_hayter_pynn</span></code><a class="headerlink" href="#ferrofluid-hayter-pynn-msa-sq-hayter-pynn" title="Link to this heading"></a></h2>
+<p>Structure factor of a <strong>magnetically saturated</strong> ferrofluid: hard spheres with a central point dipole, all moments
+parallel to the field (J. B. Hayter and R. Pynn, Phys. Rev. Lett. 49, 1103 (1982), mean spherical approximation).
+S = 1 + rho [h0 + h2 P2(cos phi)] depends on the angle phi between q and the field; chains along the field give a
+sharper, higher first peak for q parallel to H than perpendicular to it. Implementation: <code class="docutils literal notranslate"><span class="pre">studio/hayter_pynn.py</span></code>
+(Percus-Yevick hard spheres at the effective packing fractions eta_k = eta H_k, the dipolar coupling from the
+condition q2 - q1 = 16 eta mu*^2 (a1 - a2); see the module docstring). Checked against Fig. 1 of the paper.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">R</span></code></p></td>
+<td><p>hard-sphere radius (nm)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">eta</span></code></p></td>
+<td><p>volume fraction (0 &lt; eta &lt; 0.5)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mu2</span></code></p></td>
+<td><p>reduced dipole moment mu*^2 = mu^2 / (kT sigma^3), sigma = 2R; 0 gives Percus-Yevick hard spheres</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">psi</span></code>, <code class="docutils literal notranslate"><span class="pre">psi_H</span></code></p></td>
+<td><p>direction of q (set by the 2D map) and of the field on the detector; cos phi = cos(psi - psi_H)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">use_cos_phi</span></code>, <code class="docutils literal notranslate"><span class="pre">cos_phi</span></code></p></td>
+<td><p>for 1D curves: fixed cos of the angle (1 parallel, 0 perpendicular)</p></td>
+</tr>
+</tbody>
+</table>
+<p>Limits: fully aligned moments only (beta mu H &gt;&gt; 1); the MSA is unreliable for strong coupling (mu*^2 well above
+about 5), where a “no solution” error can occur at low eta; use for spheres only (decoupling approximation).
+No pseudo-crystalline order of real cobalt ferrofluids is described by this theory; for that use the lattice plugin.</p>
+</section>
+<section id="plugin-mechanism-for-developers">
+<h2>Plugin mechanism (for developers)<a class="headerlink" href="#plugin-mechanism-for-developers" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Plugin</span> <span class="pre">type</span> <span class="pre">...:</span> <span class="pre">sq</span></code> in the docstring decides the role (ff / sq / sd); file <code class="docutils literal notranslate"><span class="pre">sasstudio_&lt;name&gt;.py</span></code> becomes <code class="docutils literal notranslate"><span class="pre">sq_&lt;name&gt;</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GROUP</span> <span class="pre">=</span> <span class="pre">&quot;menu:Top/Sub&quot;</span></code> puts the entry into that menu path; without GROUP: “Python plugins”.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PARAMETERS</span></code>: tuples <code class="docutils literal notranslate"><span class="pre">(name,</span> <span class="pre">description,</span> <span class="pre">default,</span> <span class="pre">(lo,</span> <span class="pre">hi))</span></code>; a fifth element, a list of names, makes the
+parameter a choice (combo box, the value is the index).</p></li>
+<li><p>A parameter called <code class="docutils literal notranslate"><span class="pre">psi</span></code> / <code class="docutils literal notranslate"><span class="pre">psi_deg</span></code> marks the function as anisotropic for the 2D map; <code class="docutils literal notranslate"><span class="pre">vectorized</span> <span class="pre">=</span> <span class="pre">True</span></code> allows
+array evaluation.</p></li>
+<li><p>F3 pictures: <code class="docutils literal notranslate"><span class="pre">pysasfit.studio.previews.register(name,</span> <span class="pre">fn)</span></code>; <code class="docutils literal notranslate"><span class="pre">fn(vector)</span></code> or <code class="docutils literal notranslate"><span class="pre">fn(vector,</span> <span class="pre">context)</span></code> gets the current
+parameter vector and <code class="docutils literal notranslate"><span class="pre">context</span> <span class="pre">=</span> <span class="pre">{&quot;ff&quot;:</span> <span class="pre">(form-factor</span> <span class="pre">name,</span> <span class="pre">vector)}</span></code> of the same contribution. The lattice view is
+registered built in (cannot be replaced). Form-factor meshes: <code class="docutils literal notranslate"><span class="pre">lattice_view.particle_from_ff(name,</span> <span class="pre">vector)</span></code>.</p></li>
+</ul>
+</section>
+<section id="tests">
+<h2>Tests<a class="headerlink" href="#tests" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">tests/test_lattice_sq.py</span></code> (parity with the engine, peak positions, six spots, fibre average, lamellae),
+<code class="docutils literal notranslate"><span class="pre">tests/test_lattice_view.py</span></code> (all lattices and orientations draw; geometry), <code class="docutils literal notranslate"><span class="pre">tests/test_studio_plugin_menu.py</span></code>
+(menu paths, combo boxes, peak shape changes the curve, F3 with the current parameters and the form factor), <code class="docutils literal notranslate"><span class="pre">tests/test_hayter_pynn.py</span></code>.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="extending.html" class="btn btn-neutral float-left" title="Extending studio" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../studio.html" class="btn btn-neutral float-right" title="studio reference" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Paul Scherrer Institut.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

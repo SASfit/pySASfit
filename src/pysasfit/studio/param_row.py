@@ -40,6 +40,7 @@ class ParameterRow(QtWidgets.QWidget):
     fitToggled = QtCore.Signal(bool)
     boundsEdited = QtCore.Signal()
     STEPS = 1000
+    combo = None  # QComboBox of a discrete parameter (set_choices)
 
     def __init__(self, name, value, description="", bounds=(-math.inf, math.inf), sliders=False,
                  fittable=True, dummy=False, parent=None):  # fmt: skip
@@ -110,6 +111,8 @@ class ParameterRow(QtWidgets.QWidget):
         self.edit.setText(f"{v:.6g}")
         pos = round((v - self.a) / (self.b - self.a) * self.STEPS)
         self.slider.setValue(min(max(pos, 0), self.STEPS))
+        if self.combo is not None:
+            self.combo.setCurrentIndex(min(max(int(round(v)), 0), self.combo.count() - 1))
         self._silent = False
 
     def set_value(self, v, emit=True, recenter=True):
@@ -140,6 +143,23 @@ class ParameterRow(QtWidgets.QWidget):
         if v != self.value:
             self.set_value(v)  # typed values re-centre the slider range
 
+    def set_choices(self, choices):
+        """Discrete parameter: the value is the index of one of ``choices`` (names), chosen in a combo box."""
+        self.combo = QtWidgets.QComboBox()
+        self.combo.addItems([str(c) for c in choices])
+        self.combo.setToolTip(self._tip)
+        self.combo.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToContents)
+        self.combo.setMaximumWidth(260)
+        self._layout.insertWidget(self._layout.indexOf(self.edit), self.combo)
+        for w in (self.edit, self.slider, self.fit):
+            w.setVisible(False)
+        self._show(self.value)
+        self.combo.currentIndexChanged.connect(self._on_combo)
+
+    def _on_combo(self, i):
+        if not self._silent:
+            self.set_value(float(i))
+
     # ------------------------------------------------------------ fit, bounds
     def _on_fit(self, on):
         self.bounds_box.setVisible(bool(on))
@@ -164,7 +184,7 @@ class ParameterRow(QtWidgets.QWidget):
 
     # ------------------------------------------------------------ appearance
     def set_sliders(self, show):
-        self.slider.setVisible(bool(show))
+        self.slider.setVisible(bool(show) and self.combo is None)
 
     def is_fit(self):
         return self.fit.isChecked()
@@ -189,7 +209,7 @@ class ParameterRow(QtWidgets.QWidget):
         """Disable value, slider and fit box (parameter set by something else); the radio stays usable."""
         if self.dummy:
             editable, why = False, "not used by this function (dummy parameter)"
-        for w in (self.label, self.edit, self.slider, self.fit, self.bounds_box):
+        for w in (self.label, self.edit, self.slider, self.fit, self.bounds_box) + ((self.combo,) if self.combo is not None else ()):
             w.setEnabled(editable)
         tip = self._tip if editable else (why or self._tip)
         for w in (self.label, self.edit, self.slider):

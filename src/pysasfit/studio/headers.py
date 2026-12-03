@@ -101,6 +101,7 @@ class ParameterInfo:
     description: str = ""
     default: float = 0.0
     bounds: tuple = (float("-inf"), float("inf"))
+    choices: tuple = ()  # names of a discrete parameter: the value is the index (combo box in the model explorer)
 
     def __str__(self):
         return f"{self.name}: {self.description} [default {self.default:g}]"

@@ -28,6 +28,7 @@ complete description of every option is in the {doc}`reference <../studio>` and 
 - {doc}`results`: Result tab, correlations, Excel, CSV, summary figure, size distributions.
 - {doc}`scripting`: Python examples for functions, models, the fitting engine and the export.
 - {doc}`extending`: own functions, SasView adapter, where things are found.
+- {doc}`studio_lattice_and_ferrofluid`: the lattice (pySCAtter) structure-factor plugin, the ferrofluid Hayter–Pynn plugin and the F3 3D view.
 
 ```{toctree}
 :maxdepth: 2
@@ -42,6 +43,7 @@ python_ports
 results
 scripting
 extending
+studio_lattice_and_ferrofluid
 Reference <../studio>
 ```
 

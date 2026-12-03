@@ -58,6 +58,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../density/index.html">pyDENsity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../densitymulti/index.html">pyDENSSmulti</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sld/index.html">pySLDcalculator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../cad/index.html">pyCADsas</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../toolbox/index.html">pyTOOLbox</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../preferences.html">Preferences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../python_code.html">Copy Python code</a></li>
@@ -118,16 +119,16 @@
 <span class="sd">the flipped fraction f of the flipper and the depolarisation of the sample (P_f), exactly as in</span>
 <span class="sd">:mod:`pysasfit.sasred.polarisation`:</span>
 
-<span class="sd">=================  ==========================================  ==================</span>
-<span class="sd">quantity           data set                                    needs</span>
-<span class="sd">=================  ==========================================  ==================</span>
-<span class="sd">``unpolarised``    polariser out, or (I+ + I-)/2               --</span>
-<span class="sd">``off``            polariser in, flipper off (not corrected)   P (, P_f)</span>
-<span class="sd">``on``             polariser in, flipper on (not corrected)    P, f (, P_f)</span>
-<span class="sd">``plus``/``minus`` I+, I- corrected (pySASred SANSPOL output)   --</span>
-<span class="sd">``difference``     I- - I+ (corrected)                         --</span>
-<span class="sd">``pp`` ... ``mp``  four channels with analyser, corrected      --</span>
-<span class="sd">=================  ==========================================  ==================</span>
+<span class="sd">==================  ===========================================  ==================</span>
+<span class="sd">quantity            data set                                     needs</span>
+<span class="sd">==================  ===========================================  ==================</span>
+<span class="sd">``unpolarised``     polariser out, or (I+ + I-)/2                --</span>
+<span class="sd">``off``             polariser in, flipper off (not corrected)    P (, P_f)</span>
+<span class="sd">``on``              polariser in, flipper on (not corrected)     P, f (, P_f)</span>
+<span class="sd">``plus``/``minus``  I+, I- corrected (pySASred SANSPOL output)   --</span>
+<span class="sd">``difference``      I- - I+ (corrected)                          --</span>
+<span class="sd">``pp`` ... ``mp``   four channels with analyser, corrected       --</span>
+<span class="sd">==================  ===========================================  ==================</span>
 
 <span class="sd">``flipper_off_is_plus`` says which flipper state is + (spin parallel to the field). Non-magnetic contributions enter with the NN weight (1, or 0 in the spin-flip channels and the</span>
 <span class="sd">difference). A model gets the setting as ``ModelFunction.polarisation``; while it is evaluated the setting is</span>

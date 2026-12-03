@@ -68,6 +68,23 @@ def unregister_python_function(name):
     _PYTHON_FUNCTIONS.pop(name, None)
 
 
+def _plugin_parameters(pars):
+    """ParameterInfo list of a plugin's PARAMETERS: entries ``(name, description, default, (lo, hi), [choice names])``.
+    With choice names the parameter is discrete: its value is the index of the name (combo box in the model explorer)."""
+    out = []
+    for p in pars:
+        if not isinstance(p, (tuple, list)):
+            out.append(headers.ParameterInfo(str(p), "", 0.0))
+            continue
+        desc = p[1] if len(p) > 1 else ""
+        default = float(p[2]) if len(p) > 2 else 0.0
+        bounds = tuple(p[3]) if len(p) > 3 and p[3] else (float("-inf"), float("inf"))
+        info = headers.ParameterInfo(p[0], desc, default, bounds)
+        info.choices = tuple(p[4]) if len(p) > 4 and p[4] else ()
+        out.append(info)
+    return out
+
+
 def _load_python_plugin(name, short):
     for d in paths.python_plugin_dirs():
         for stem in (name, short):
@@ -88,7 +105,7 @@ def _load_python_plugin(name, short):
                     name=full,
                     label=getattr(mod, "LABEL", full),
                     collection=os.path.basename(fn),
-                    parameters=[headers.ParameterInfo(n, "", v) for n, v in zip(names, defs)],
+                    parameters=_plugin_parameters(pars),
                     header=fn,
                     group=getattr(mod, "GROUP", ""),
                 )
@@ -99,6 +116,44 @@ def _load_python_plugin(name, short):
                     get("volume"),
                 )
     return None
+
+
+def register_plugin_files():
+    """Register the Python plugin files ``sasstudio_<name>.py`` of the plugin folders
+    (:func:`pysasfit.studio.paths.python_plugin_dirs`) as run-time functions, so that the menus of the model explorer
+    list them. The role (ff / sq / sd) is read from the line ``Plugin type ...: sq`` of the file's docstring (a file
+    name already starting with ``ff_`` / ``sq_`` / ``sd_`` also names it). Functions that exist as compiled SASfit plugins
+    or were registered before are left alone. Returns the names registered."""
+    import glob
+    import re
+
+    done = []
+    try:
+        known = set(headers.catalogue())
+    except Exception:  # noqa: BLE001 -- no headers: only the Python functions
+        known = set()
+    for d in paths.python_plugin_dirs():
+        for fn in sorted(glob.glob(os.path.join(d, "sasstudio_*.py"))):
+            stem = os.path.basename(fn)[len("sasstudio_"):-3]
+            role = stem.split("_", 1)[0] if stem.split("_", 1)[0] in headers.PLUGIN_TYPES else None
+            if role is None:
+                try:
+                    with open(fn, encoding="utf-8") as fh:
+                        m = re.search(r"Plugin type[^\n]*:\s*(ff|sq|sd)\b", fh.read(4000))
+                except OSError:
+                    continue
+                role = m.group(1) if m else "ff"
+            name = stem if stem.split("_", 1)[0] in headers.PLUGIN_TYPES else f"{role}_{stem}"
+            if name in known or name in _PYTHON_FUNCTIONS:
+                continue
+            try:
+                impl = _load_python_plugin(name, stem)
+            except Exception:  # noqa: BLE001 -- a broken plugin must not break the menus
+                continue
+            if impl is not None and impl[1] is not None:
+                _PYTHON_FUNCTIONS[name] = impl
+                done.append(name)
+    return done
 
 
 class SASfitFunction:

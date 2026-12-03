@@ -1,5 +1,18 @@
-# pySLDcalculator
+# pySLDcalculator: Scattering Length Density calculator
 
+```{image} ../pySASfit-logo-bundle/logos/pySLDcalculator/svg/pySLDcalculator-light.svg
+:alt: pySLDcalculator
+:height: 70px
+:class: only-light
+```
+
+```{image} ../pySASfit-logo-bundle/logos/pySLDcalculator/svg/pySLDcalculator-dark.svg
+:alt: pySLDcalculator
+:height: 70px
+:class: only-dark
+```
+
+pySLDcalculator calculates for neutrons as well as x-rays scattering length densities.
 Scattering length densities of materials and biomolecules for neutrons and X-rays, with the quantities
 one needs around them: molecular volume, electron density, cross sections and transmissions, the
 contrast to a matrix, the **excess scattering length**, and the D₂O match point.
