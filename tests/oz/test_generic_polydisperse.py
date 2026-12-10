@@ -33,9 +33,17 @@ import numpy as np
 
 
 def _requires(name):
+    """A module of pysasfit.oz, or an external package such as jscatter; skip the test without it."""
+    import importlib
     try:
-        import importlib
         return importlib.import_module("pysasfit.oz." + name)
+    except ModuleNotFoundError as exc:
+        if exc.name != "pysasfit.oz." + name:                   # the oz module exists, a dependency is missing
+            raise unittest.SkipTest(f"{name} unavailable: {exc}")
+    except Exception as exc:                                  # pragma: no cover
+        raise unittest.SkipTest(f"{name} unavailable: {exc}")
+    try:
+        return importlib.import_module(name)                  # external package (jscatter)
     except Exception as exc:                                  # pragma: no cover
         raise unittest.SkipTest(f"{name} unavailable: {exc}")
 
@@ -500,7 +508,11 @@ class ExternalValidation(unittest.TestCase):
       * the identical-cores defect in setHardSpherePotential, found by
         mixscatter (5.2 %, linear in the size spread, NOT converging);
       * the narrow-well resolution trap, found by jscatter's analytic
-        adhesive-sphere solution (90 % error at the default grid).
+        adhesive-sphere solution (90 % error at the default grid);
+      * the half-cell grid offset of the default one-component solve
+        (type-4 transform, potential and q axis on the type-1 grid): 1.9 %
+        against exact PY, first order in delta_q; 6e-6 after the fix. It was
+        also what made the narrow-well trap so severe for one component.
 
     Each test skips rather than fails when its package is absent, so the suite
     still runs on a bare install. Install them with:
@@ -509,17 +521,47 @@ class ExternalValidation(unittest.TestCase):
     """
 
     def test_percus_yevick_against_jscatter(self):
-        """One-component PY against jscatter's analytic solution."""
+        """One-component PY against jscatter's analytic solution.
+
+        Compared at the solver's own q nodes (interpolating between nodes
+        0.077 apart would add ~6e-4 near the peak and hide grid errors).
+        """
         js = _requires("jscatter")
         sf = js.structurefactor
-        q = np.linspace(0.3, 20, 200)
         for eta in (0.2, 0.3):
             with self.subTest(eta=eta):
+                q, So = self._ourSqNodes("HardSphere", (), "doPYclosure", None, eta,
+                                         pps=400, N=16383)
                 Sj = np.asarray(sf.PercusYevick(q, 0.5, eta=eta).Y, float)
-                So = self._ourSq("HardSphere", (), "doPYclosure", None, eta, q,
-                                 pps=400, N=16383)
                 rel = np.max(np.abs(So - Sj))/np.max(np.abs(Sj))
-                self.assertLess(rel, 0.01, f"PY vs jscatter: {rel:.4f}")
+                self.assertLess(rel, 1e-4, f"PY vs jscatter: {rel:.2e}")
+
+    def test_one_component_grid_is_second_order(self):
+        """Halving delta_r at fixed r_max divides the error by 4 (type 4).
+
+        Against the exact PY solution built into oZsolver, so no external
+        package is needed. A potential or q axis on a grid other than the one
+        transformed (the bug fixed on 2026-12-05) makes this first order and
+        the error ~1e-2 instead of ~1e-4.
+        """
+        from pysasfit.oz.picardOZsolver import PicardOZsolver
+        err = []
+        for pps, N in ((25, 4096), (50, 8192), (100, 16384)):
+            s = PicardOZsolver(port=0, numberOfRadialSamplingPoints=N, hardSphereDiameterInPoints=pps)
+            s.setNumberOfIterations(8000)
+            s.setVolumeDensity(0.3)
+            s.setPotentialByName("HardSphere")
+            s.doPYclosure()
+            s.solve()
+            q = np.asarray(s.getqArray(), float)
+            self.assertAlmostEqual(q[0], 0.5*(q[1] - q[0]), places=12)      # type-4 q nodes
+            S = np.real(np.asarray(s.getSq(), float))
+            exact = np.asarray(s.calculateAnalyticalStructureFactorArrayForHS(), float)
+            m = (q > 0.3) & (q < 20)
+            err.append(np.max(np.abs(S[m] - exact[m]))/np.max(np.abs(exact[m])))
+        self.assertGreater(err[0]/err[1], 3.5, f"errors {err}")
+        self.assertGreater(err[1]/err[2], 3.5, f"errors {err}")
+        self.assertLess(err[2], 2e-4, f"errors {err}")
 
     def test_rmsa_against_jscatter(self):
         """RMSA against jscatter's Hayter-Penfold implementation.
@@ -538,10 +580,7 @@ class ExternalValidation(unittest.TestCase):
         for eta in (0.05, 0.15, 0.25):
             for scl, gam in ((2.0, 20.0), (10.0, 100.0)):
                 with self.subTest(eta=eta, scl=scl, gamma=gam):
-                    try:
-                        So = np.asarray(W.rmsa_compute(R, scl, gam, eta, q)[0], float)
-                    except Exception as exc:
-                        raise unittest.SkipTest(f"librmsa unavailable: {exc}")
+                    So = np.asarray(W.rmsa_compute(R, scl, gam, eta, q)[0], float)  # Python port by default
                     Sj = np.asarray(sf.RMSA(q, R, scl=scl, gamma=gam, eta=eta).Y, float)
                     rel = np.max(np.abs(So - Sj))/np.max(np.abs(Sj))
                     self.assertLess(rel, 1e-6, f"RMSA: {rel:.3e}")
@@ -558,14 +597,13 @@ class ExternalValidation(unittest.TestCase):
         for phi in (0.1, 0.2):
             for K1, Z1, K2, Z2 in ((1.0, 10.0, -0.5, 2.0),):
                 with self.subTest(phi=phi):
+                    q, So = self._ourSqNodes("HardSphereDoubleYukawa", (K1, Z1, K2, Z2),
+                                             "doMSAclosure", None, phi, pps=400, N=16383)
                     Sj = np.asarray(twoYukawa(q, 0.5, K1, K2, Z1, Z2, phi), float)
                     if Sj.size < 2:
                         raise unittest.SkipTest("jscatter twoYukawa did not solve")
-                    So = self._ourSq("HardSphereDoubleYukawa", (K1, Z1, K2, Z2),
-                                     "doMSAclosure", None, phi, q,
-                                     pps=400, N=16383)
                     rel = np.max(np.abs(So - Sj))/np.max(np.abs(Sj))
-                    self.assertLess(rel, 0.01, f"two-Yukawa: {rel:.4f}")
+                    self.assertLess(rel, 1e-4, f"two-Yukawa: {rel:.2e}")
 
     def test_mixture_py_against_mixscatter(self):
         """Multicomponent PY against the analytic Vrij mixture solution.
@@ -599,34 +637,46 @@ class ExternalValidation(unittest.TestCase):
                         "potentials, not the interpolation")
 
     def test_narrow_well_needs_a_fine_grid(self):
-        """The resolution requirement, asserted so it cannot be forgotten.
+        """Narrow wells: fine for one component (type 4), a trap for type 1.
 
-        Error is governed by points across the WELL, not across the diameter.
-        At the default 100 points per diameter a delta = 0.02 well spans two
-        points and S(q) is ~90 % wrong -- silently.
+        Error is governed by points across the WELL, not across the diameter,
+        on the first-order type-1 grid (mixtures): a delta = 0.02 well spans
+        two points at 100 points per diameter and S(q) is ~90 % wrong --
+        silently. The one-component default (type 4) resolves the same well
+        at 100 points per diameter; what remains (1.75 %, flat in the grid) is
+        the difference between the square-well model and jscatter's Baxter
+        adhesive-sphere limit, not a resolution error. (Until 2026-12-05 the
+        one-component solve also showed the ~90 %: its potential sat on the
+        type-1 grid while the type-4 transform ran.)
         """
         js = _requires("jscatter")
         sf = js.structurefactor
-        q = np.linspace(0.3, 20, 200)
         eta, tau, delta = 0.2, 0.2, 0.02
-        Sj = np.asarray(sf.adhesiveHardSphere(q, 0.5, tau, delta, eta=eta).Y, float)
-        coarse = self._ourSq("StickyHardSphere", (tau, delta), "doPYclosure",
-                             None, eta, q, pps=100, N=4095)
-        fine = self._ourSq("StickyHardSphere", (tau, delta), "doPYclosure",
-                           None, eta, q, pps=800, N=32767)
-        eC = np.max(np.abs(coarse - Sj))/np.max(np.abs(Sj))
-        eF = np.max(np.abs(fine - Sj))/np.max(np.abs(Sj))
-        self.assertGreater(eC, 0.3, "coarse grid unexpectedly accurate; the "
-                                    "resolution trap may have been fixed, so "
-                                    "update this test and the documentation")
-        self.assertLess(eF, 0.10, f"fine grid still poor: {eF:.4f}")
+
+        def err(pps, N, tType):
+            q, S = self._ourSqNodes("StickyHardSphere", (tau, delta), "doPYclosure", None, eta,
+                                    pps=pps, N=N, transformType=tType)
+            Sj = np.asarray(sf.adhesiveHardSphere(q, 0.5, tau, delta, eta=eta).Y, float)
+            return np.max(np.abs(S - Sj))/np.max(np.abs(Sj))
+
+        e4c, e4f = err(100, 4096, 4), err(800, 32768, 4)
+        self.assertLess(e4c, 0.03, f"type 4, coarse: {e4c:.4f}")
+        self.assertLess(abs(e4c - e4f), 1e-3, f"type 4 not grid-converged: {e4c:.4f} {e4f:.4f}")
+        e1c, e1f = err(100, 4095, 1), err(800, 32767, 1)
+        self.assertGreater(e1c, 0.3, "type-1 coarse grid unexpectedly accurate; the resolution trap "
+                                     "may have been fixed, so update this test and the documentation")
+        self.assertLess(e1f, 0.10, f"type 1, fine grid still poor: {e1f:.4f}")
 
     # ------------------------------------------------------------------
     @staticmethod
-    def _ourSq(potential, args, closure, param, phi, q, pps=400, N=16383):
+    def _ourSqNodes(potential, args, closure, param, phi, pps=400, N=16383, qmin=0.3, qmax=20.0,
+                    transformType=None):
+        """(q, S(q)) at the solver's own q nodes in [qmin, qmax]."""
         from pysasfit.oz.picardOZsolver import PicardOZsolver
         s = PicardOZsolver(port=0, numberOfRadialSamplingPoints=N,
                            hardSphereDiameterInPoints=pps)
+        if transformType is not None:
+            s.transformType = transformType
         s.setNumberOfIterations(8000)
         s.setVolumeDensity(phi)
         s.setPotentialByName(potential, *args)
@@ -634,7 +684,8 @@ class ExternalValidation(unittest.TestCase):
         s.solve()
         qs = np.asarray(s.getqArray(), float)
         Ss = np.real(np.asarray(s.getSq(), float))
-        return np.interp(q, qs, Ss, right=1.0)
+        m = (qs >= qmin) & (qs <= qmax)
+        return qs[m], Ss[m]
 
 
 if __name__ == "__main__":

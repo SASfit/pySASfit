@@ -1,42 +1,28 @@
 # -*- coding: utf-8 -*-
 '''
-Thin ctypes wrapper around SASfit's own Hayter-Penfold RMSA C library
-(src/plugins/RMSA/{rmsa.c,polyroots.c,rmsa_physical.c} in SASfitGit),
-compiled here as a standalone shared library (librmsa.so/.dll) with no
-SASfit-specific dependencies -- reuses that exact, already-validated
-implementation directly via ctypes, rather than reimplementing the
-quartic-root-selection/rescaling algorithm in Python (a substantial
-undertaking with real risk of reintroducing bugs that library's own
-extensive comments describe having already found and fixed: wrong-root
-selection, catastrophic small-K cancellation, ill-conditioned quartics).
+Hayter-Penfold RMSA (rescaled mean spherical approximation) for charged
+hard spheres, as an analytic reference for pyOZsolver.
 
-Requires librmsa.dll (Windows) or librmsa.so (Linux/WSL) to be built
-first from the sources in ./rmsa_c_source/ next to this file:
-  - Windows (MSYS2 MinGW64 shell, same toolchain already used for the
-    other C plugins in this project, e.g. robertus_shs):
-        cd rmsa_c_source
-        build_windows.bat
-    (or run its one gcc command directly -- see that file)
-  - Linux/WSL:
-        cd rmsa_c_source
-        gcc -shared -fPIC -O2 -o ../librmsa.so rmsa.c polyroots.c rmsa_physical.c \
-            -lgsl -lgslcblas -lm
+Two backends with the same results (see _clib.py for how to choose):
+  - "python" (default): rmsa_solve/rmsa_sq of pysasfit.studio.ports.sqliquid,
+    the Python port of SASfit's src/plugins/RMSA/rmsa.c. Needs no compiled
+    code, so it works on every platform.
+  - "c": librmsa, a stand-alone build of the same C sources
+    (extern/oz/rmsa_c_source of the repository), loaded with ctypes.
+    Build it with extern/oz/build_linux.sh, or on Windows (MSYS2 shell):
+        cd extern/oz/rmsa_c_source && build_windows.bat
+    It needs GSL (polyroots.c calls gsl_poly_complex_solve and
+    gsl_set_error_handler_off; link with -lgsl -lgslcblas -lm). The library
+    is looked for in PYSASFIT_OZ_LIB_DIR and next to this file.
+    libsasfit_RMSA.dll of a SASfit installation will not do: it is the SASfit
+    plugin, exports sasfit_sq_RMSA and needs SASfit's runtime.
 
-    The GSL flags are NOT optional and were missing from this line until
-    someone tried it: polyroots.c calls gsl_poly_complex_solve and
-    gsl_set_error_handler_off, so the link fails with four undefined
-    references without -lgsl. -lgslcblas is needed as well because GSL
-    requires a CBLAS at link time even where none of it is used. On MSYS2,
-    `pacman -S mingw-w64-x86_64-gsl` provides both.
+The two agree to 1e-11 and better for moderate coupling; at strong coupling
+with weak screening (kappa*sigma < 0.5, eta = 0.4) the closure coefficients
+are ill-conditioned and they differ by up to 4e-5 relative in S(q).
 
-    The library must be named librmsa.dll/.so/.dylib and sit NEXT TO THIS
-    FILE, not in the plugin's own lib/ directory. libsasfit_RMSA.dll from
-    there will not do: it is the SASfit plugin, exporting sasfit_sq_RMSA
-    and linked against SASfit's runtime, so ctypes loads it and then fails
-    to find the symbols this wrapper wants.
-
-The .c/.h files themselves are a simplified copy of SASfit's own RMSA
-plugin sources: the warm-start/caching optimization in
+The C files in extern/oz/rmsa_c_source are a simplified copy of SASfit's
+own RMSA plugin sources: the warm-start/caching optimization in
 rmsa_compute_cached() was dropped for a plain re-solve on every call,
 since that optimization only ever affects performance, never
 correctness -- the original always falls back to a full solve whenever
@@ -51,12 +37,14 @@ exact value in the Yukawa-free limit. Quantitative agreement at strong
 Yukawa coupling was not fully nailed down against the numerical OZ
 solver -- that regime is numerically hard for the finite Hankel-
 transform grid (long-range tail, limited resolution), not a known flaw
-in either implementation; treat this library, not the numerical OZ
-route, as authoritative for RMSA specifically.
+in either implementation; treat this analytic solution, not the
+numerical OZ route, as authoritative for RMSA specifically.
 '''
 import ctypes
-import os
+import math
 import numpy as np
+
+from . import _clib
 
 
 # RMSASolution struct layout, matching include/rmsa.h exactly (field
@@ -96,19 +84,7 @@ def _load_lib():
     global _lib, _lib_error
     if _lib is not None or _lib_error is not None:
         return
-    here = os.path.dirname(os.path.abspath(__file__))
-    candidates = [os.path.join(here, "librmsa.dll"), os.path.join(here, "librmsa.so"),
-                  os.path.join(here, "librmsa.dylib")]
-    for path in candidates:
-        if os.path.exists(path):
-            try:
-                _lib = ctypes.CDLL(path)
-                break
-            except OSError as e:
-                _lib_error = str(e)
-    if _lib is None and _lib_error is None:
-        _lib_error = ("librmsa.dll/.so/.dylib not found next to rmsaWrapper.py -- "
-                       "build it first from rmsa_c_source/, see this file's own docstring.")
+    _lib, _lib_error = _clib.load_library("rmsa")
     if _lib is not None:
         _lib.rmsa_compute.argtypes = [ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double,
                                        ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_double),
@@ -118,7 +94,13 @@ def _load_lib():
         _lib.rmsa_error_string.restype = ctypes.c_char_p
 
 
-def rmsa_compute(radius, screeningLength, chargeParameter, volumeFraction, q):
+def c_available():
+    """True when the C library librmsa can be loaded."""
+    _load_lib()
+    return _lib is not None
+
+
+def rmsa_compute(radius, screeningLength, chargeParameter, volumeFraction, q, backend=None):
     '''
     q: 1D array-like of scattering vectors (same length unit as
     1/radius). Returns (structureFactor: np.ndarray same shape as q,
@@ -152,7 +134,14 @@ def rmsa_compute(radius, screeningLength, chargeParameter, volumeFraction, q):
     sasmodels to 1e-12 across gamma = 3.7 to 816 and kappa*sigma = 1.5 to
     3.8, including the strongly coupled points where the Hayter-Penfold
     rescaling engages. See tools/rmsa_vs_sasmodels.py.
+
+    backend: "python", "c", "auto" or None (default of _clib, normally
+    "python"). With "python" the solution is an RMSAPySolution with the same
+    field names; fields the port does not compute are NaN. On an error
+    (status < 0) the structure factor is NaN with the Python backend.
     '''
+    if _clib.resolve(backend, c_available) == "python":
+        return _rmsa_compute_py(radius, screeningLength, chargeParameter, volumeFraction, q)
     _load_lib()
     if _lib is None:
         raise RuntimeError(_lib_error)
@@ -171,8 +160,59 @@ def rmsa_compute(radius, screeningLength, chargeParameter, volumeFraction, q):
     return out, status, solution
 
 
+_ERRORS = {
+    -1: "NEWTON ITERATION NON-CONVERGENT while searching for the rescaled volume fraction",
+    -2: "NEWTON ITERATION NON-CONVERGENT while solving for a single coefficient set",
+    -3: "CANNOT RESCALE TO G(1+) > 0.",
+    -4: "no physical root with G(r<1) close to 0 found",
+}
+
+
 def rmsa_error_string(status):
-    _load_lib()
-    if _lib is None:
-        raise RuntimeError(_lib_error)
-    return _lib.rmsa_error_string(ctypes.c_int(status)).decode("ascii")
+    """Message for a negative status (the same texts as rmsa_error_string of rmsa.c; needs no library)."""
+    return _ERRORS.get(int(status), "ok")
+
+
+class RMSAPySolution:
+    """The RMSASolution fields, filled from the Python port (NaN where the port has no counterpart)."""
+
+    def __init__(self, **kw):
+        for name, _ in RMSASolution._fields_:
+            setattr(self, name, 0 if name in ("rescaleIterations", "numCandidateRoots", "warnings") else math.nan)
+        for name, value in kw.items():
+            setattr(self, name, value)
+
+    def __repr__(self):
+        return "RMSAPySolution(" + ", ".join(f"{n}={getattr(self, n)!r}" for n, _ in RMSASolution._fields_) + ")"
+
+
+def _rmsa_compute_py(radius, screeningLength, chargeParameter, volumeFraction, q):
+    from pysasfit.studio.ports import sqliquid
+
+    radius = abs(radius)
+    if volumeFraction <= 0.0:
+        volumeFraction = 1e-10
+    screeningParam = 1e20 if screeningLength <= 0.0 else 2.0 * radius / screeningLength
+    screeningParam = min(screeningParam, 200.0)
+    contactPotential = chargeParameter * math.exp(-screeningParam)
+    q = np.asarray(q, dtype=np.float64)
+    solution = RMSAPySolution(
+        volumeFraction=volumeFraction, contactPotential=contactPotential, screeningParam=screeningParam,
+        couplingConstant=2.0 * np.cbrt(volumeFraction) * contactPotential
+        * math.exp(screeningParam - screeningParam / np.cbrt(volumeFraction)))
+    try:
+        sol = sqliquid.rmsa_solve(volumeFraction, contactPotential, screeningParam)
+    except sqliquid.RMSAError as exc:
+        solution.rescaleIterations = exc.code
+        return np.full(q.shape, np.nan), exc.code, solution
+    solution.rescaleIterations = sol["rescale_iterations"]
+    solution.closureConstantCoeff = sol["a"]
+    solution.closureLinearCoeff = sol["b"]
+    solution.closureSinhCoeff = sol["c"]
+    solution.closureCoshCoeff = sol["f"]
+    solution.rescaledVolumeFraction = sol["eta"]
+    solution.rescaledContactPotential = sol["gek"]
+    solution.rescaledScreeningParam = sol["ak"]
+    solution.rescalingFactor = sol["scal"]
+    solution.contactValue = sol.get("g1", math.nan)
+    return sqliquid.rmsa_sq(2.0 * radius * q, sol), solution.rescaleIterations, solution

@@ -94,9 +94,10 @@ Repository = "https://github.com/SASfit/pySASfit"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"pysasfit.oz" = ["*.dll", "*.so", "*.dylib"]
 "pysasfit.sasred.instruments.sinq" = ["*.yaml"]
-"pysasfit.studio" = ["headers/*.h", "templates/*", "sasfit_lib/*", "sasfit_lib/plugins/*", "sasfit_lib/plugins/FrolovPoints/*"]
+# no compiled code in the package: the SASfit binaries come from the user's SASfit installation (path set in the
+# menu, or copied into studio/sasfit_lib by `pysasfit-studio install-binaries`), and the OZ references use Python ports
+"pysasfit.studio" = ["headers/*.h", "templates/*"]
 
 # logos and icons of the logo bundle, copied by tools/sync_logos.py (release.py runs it before the build)
 "pysasfit.resources" = ["icons/*/*.svg", "icons/*/*.ico", "logos/*/svg/*.svg", "menu-icons/*/*.svg",

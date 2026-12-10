@@ -11,10 +11,11 @@ The modules keep their pyOZgui names, e.g.::
     from pysasfit.oz import ozLib
     res = ozLib.solve(potential="HardSphere", phi=0.3, closure="Percus-Yevick")
 
-Optional dependencies: ``pip install pysasfit[oz]``. The compiled helper
-libraries (librmsa, liboneyukawa, liborpa, librfa) are looked for next to the
-wrapper modules in this folder; their C sources are in ``extern/oz`` of the
-repository.
+Optional dependencies: ``pip install pysasfit[oz]``. The analytic references
+(rmsaWrapper, oneYukawaWrapper, rfaWrapper, orpaWrapper) use the Python ports
+of the SASfit plugins by default and need no compiled code. The stand-alone C
+libraries (librmsa, liboneyukawa, liborpa, librfa; sources in ``extern/oz`` of
+the repository) are an optional cross-check, see ``_clib.py``.
 """
 
 __version__ = "0.1.0"

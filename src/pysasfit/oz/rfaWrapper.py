@@ -1,9 +1,17 @@
 # -*- coding: utf-8 -*-
 '''
-Thin ctypes wrapper around SASfit's own Rational-Function Approximation
-(RFA) C library (src/plugins/RFA/rfa_piecewise.c in SASfitGit),
-compiled here as a standalone shared library with no SASfit-specific
-dependencies.
+Rational-Function Approximation (RFA) for fluids with piecewise-constant
+potentials (square wells and shoulders on a hard core), as an analytic
+reference for pyOZsolver.
+
+Two backends with the same results (see _clib.py for how to choose):
+  - "python" (default): rfa_solve/rfa_sq of pysasfit.studio.ports.sqliquid,
+    the Python port of SASfit's src/plugins/RFA/rfa_piecewise.c (MINPACK hybr
+    instead of GSL hybrids). Needs no compiled code; agrees with the C
+    library to 1e-11.
+  - "c": librfa, a stand-alone build of extern/oz/rfa_c_source of the
+    repository (extern/oz/build_linux.sh, or build_windows.bat there; needs
+    GSL), loaded with ctypes from PYSASFIT_OZ_LIB_DIR or next to this file.
 
 Theory: A. Santos, S.B. Yuste and M. Lopez de Haro, "Rational-function
 approximation for fluids interacting via piece-wise constant
@@ -11,25 +19,16 @@ potentials," Condens. Matter Phys. 15, 23602 (2012), and its n=2
 illustration in the same authors + M. Barcenas, P. Orea, J. Chem. Phys.
 139, 074505 (2013). Handles an ARBITRARY number of piecewise-constant
 steps (square wells and/or shoulders) on top of a hard core, so this
-one library validates this tool's SquareWell (n=1) AND
-PiecewiseConstantHS (n=3) potentials both -- reused directly via
-ctypes rather than reimplemented, same reasoning as rmsaWrapper.py/
-oneYukawaWrapper.py: the numerically-delicate q->0 series expansion
-(to avoid catastrophic cancellation) and the aliasing-safe warm-start
-logic are exactly the kind of already-debugged detail worth reusing,
-not risking a subtly different reimplementation of.
+one reference validates this tool's SquareWell (n=1) AND
+PiecewiseConstantHS (n=3) potentials both. Both backends use the q->0
+series expansion of rfa_piecewise.c (it avoids catastrophic cancellation).
 
-Two flavours (only RFA1 is wrapped here, RFA2 is available in the C
-library itself if needed later): RFA1 fixes the A_j coefficients at
-their exact zero-density values and solves only for B_j (n unknowns,
+Two flavours (only RFA1 is wrapped here; RFA2 is in the C library and
+in the port as sqliquid.rfa_solve(2, ...)): RFA1 fixes the A_j
+coefficients at their exact zero-density values and solves only for B_j (n unknowns,
 continuity of the cavity function y(r)); RFA2 additionally solves for
 A_j too (2n unknowns, continuity of y'(r) as well) -- more accurate
 but a larger nonlinear system.
-
-Requires librfa.dll (Windows) or librfa.so (Linux/WSL) to be built
-first from the sources in ./rfa_c_source/ next to this file:
-        cd rfa_c_source
-        gcc -shared -fPIC -O2 -o ../librfa.so rfa_piecewise.c -I. -lgsl -lgslcblas -lm
 
 Units: lengths in units of the hard-core diameter sigma=1 (so RADIUS=
 0.5*sigma in this convention); q is dimensionless (q*sigma); eta is
@@ -47,8 +46,9 @@ strong, independent cross-check of both the numerical potential and
 this port.
 '''
 import ctypes
-import os
 import numpy as np
+
+from . import _clib
 
 
 class PWPotential(ctypes.Structure):
@@ -97,19 +97,7 @@ def _load_lib():
     global _lib, _lib_error
     if _lib is not None or _lib_error is not None:
         return
-    here = os.path.dirname(os.path.abspath(__file__))
-    candidates = [os.path.join(here, "librfa.dll"), os.path.join(here, "librfa.so"),
-                  os.path.join(here, "librfa.dylib")]
-    for path in candidates:
-        if os.path.exists(path):
-            try:
-                _lib = ctypes.CDLL(path)
-                break
-            except OSError as e:
-                _lib_error = str(e)
-    if _lib is None and _lib_error is None:
-        _lib_error = ("librfa.dll/.so/.dylib not found next to rfaWrapper.py -- "
-                       "build it first from rfa_c_source/, see this file's own docstring.")
+    _lib, _lib_error = _clib.load_library("rfa")
     if _lib is not None:
         _lib.rfa_potential_init.argtypes = [ctypes.POINTER(PWPotential), ctypes.c_int, ctypes.c_double,
                                              ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_double)]
@@ -122,7 +110,13 @@ def _load_lib():
         _lib.rfa_structure_factor.restype = ctypes.c_double
 
 
-def rfa1_compute(eta, lambda_steps, beps_steps, q):
+def c_available():
+    """True when the C library librfa can be loaded."""
+    _load_lib()
+    return _lib is not None
+
+
+def rfa1_compute(eta, lambda_steps, beps_steps, q, backend=None):
     '''
     eta: packing fraction (volume fraction)
     lambda_steps: list of n increasing step outer-radii (>1, in units
@@ -142,7 +136,14 @@ def rfa1_compute(eta, lambda_steps, beps_steps, q):
     parameter regions (high density, deep/wide wells) where no
     solution of the RFA equations exists -- this is documented,
     expected behaviour of the underlying theory, not a bug.
+
+    backend: "python", "c", "auto" or None (default of _clib, normally
+    "python"). The Python backend returns S = NaN when it finds no solution
+    (the C library returns its unconverged estimate); it does not apply the
+    g(r) >= 0 test of the SASfit plugin, just as rfa1_solve does not.
     '''
+    if _clib.resolve(backend, c_available) == "python":
+        return _rfa1_compute_py(eta, lambda_steps, beps_steps, q)
     _load_lib()
     if _lib is None:
         raise RuntimeError(_lib_error)
@@ -165,3 +166,17 @@ def rfa1_compute(eta, lambda_steps, beps_steps, q):
     finally:
         _lib.rfa_solution_free(ctypes.byref(sol))
         _lib.rfa_potential_free(ctypes.byref(pot))
+
+
+def _rfa1_compute_py(eta, lambda_steps, beps_steps, q):
+    from pysasfit.studio.ports import sqliquid
+
+    lam = [float(x) for x in lambda_steps]
+    if any(b <= a for a, b in zip([1.0] + lam[:-1], lam)):
+        raise ValueError("rfa_potential_init: lambda_steps must be strictly increasing from 1")
+    q = np.asarray(q, dtype=np.float64)
+    try:
+        sol = sqliquid.rfa_solve(1, eta, lam, [-float(b) for b in beps_steps], check_gr=False)
+    except ValueError:
+        return np.full(q.shape, np.nan), False
+    return np.asarray(sqliquid.rfa_sq(sol, q), dtype=np.float64), True

@@ -64,20 +64,20 @@ def test_attraction_raises_low_q_structure_factor():
     assert S[0.5] > S[0.0] > S[-0.5]
 
 
-def test_rfa_and_orpa_use_the_same_sign():
-    """The C step-potential solvers take the same depth as setSquareWellPotential."""
+@pytest.mark.parametrize("backend", ["python", "c"])
+def test_rfa_and_orpa_use_the_same_sign(backend):
+    """The step-potential solvers (RFA, ORPA) take the same depth as setSquareWellPotential."""
     from pysasfit.oz import orpaWrapper, rfaWrapper
 
-    rfaWrapper._load_lib(); orpaWrapper._load_lib()
-    if rfaWrapper._lib is None or orpaWrapper._lib is None:
-        pytest.skip("RFA/ORPA libraries not built")
+    if backend == "c" and not (rfaWrapper.c_available() and orpaWrapper.c_available()):
+        pytest.skip("RFA/ORPA C libraries not built (the Python backend is tested)")
     phi, eps, d = 0.15, 0.5, 0.3
     res = ozLib.solve("SquareWell", phi=phi, potentialArgs=(eps, d), closure="Percus-Yevick", verify=False)
     q = np.linspace(0.5, 15, 60)
     Sn = np.interp(q, np.asarray(res.q), np.asarray(res.Sq))
-    Sr, ok = rfaWrapper.rfa1_compute(phi, [1 + d], [eps], q)
+    Sr, ok = rfaWrapper.rfa1_compute(phi, [1 + d], [eps], q, backend=backend)
     assert ok and np.max(abs(Sr - Sn)) < 0.05
-    So = orpaWrapper.orpa_compute(phi, 1 + d, eps, q)
+    So = orpaWrapper.orpa_compute(phi, 1 + d, eps, q, backend=backend)
     So = np.asarray(So[0] if isinstance(So, tuple) else So)
     assert np.max(abs(So - Sn)) < 0.1
 

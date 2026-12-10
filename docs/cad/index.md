@@ -23,4 +23,5 @@
 
 pycadsas
 pycadsas_bodies
+pycadsas_examples
 ```

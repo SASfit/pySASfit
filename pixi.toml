@@ -1,0 +1,164 @@
+# pixi workspace for pySASfit (https://pixi.sh)
+#
+#   pixi run gui              # the launcher with all tools, incl. OpenCASCADE for STEP files (default environment)
+#   pixi run -e dev test      # the test suite
+#   pixi run -e gpu gui       # + CuPy, so pyCADsas can compute on an NVIDIA GPU (Windows, Linux)
+#   pixi run -e docs docs     # build the documentation
+#   pixi shell                # a shell in the default environment
+#   pixi run pack-all         # distributable packs for Windows, Linux and macOS in dist/ (tools/pack.py)
+#
+# pySASfit itself is installed editable from this folder, so source changes take effect at once.
+# Compiled packages come from conda-forge; the few that exist only on PyPI are under pypi-dependencies.
+# No SASfit binaries are needed: pySASstudio uses its Python ports, or the SASfit installation whose path is
+# set in the menu (Settings), and the OZ references use Python ports (see src/pysasfit/oz/_clib.py).
+#
+# The extras of pyproject.toml map onto the features below; keep the two in step.
+
+[workspace]
+name = "pysasfit"
+channels = ["conda-forge"]
+# the plain platforms, and Windows/Linux with an NVIDIA driver for CUDA 13 (only the gpu environment uses those)
+platforms = [
+  "win-64", "linux-64", "osx-64", "osx-arm64",
+  { name = "win-64-cuda", subdir = "win-64", cuda = "13" },
+  { name = "linux-64-cuda", subdir = "linux-64", cuda = "13" },
+]
+
+[dependencies]
+python = "3.12.*"
+numpy = ">=2.0"
+scipy = ">=1.10"
+pip = "*"
+
+[pypi-dependencies]
+pysasfit = { path = ".", editable = true }
+
+[tasks]
+gui = "pysasfit-gui"
+sasred = "pysasfit-sasred"
+studio = "pysasfit-explorer"
+oz = "pysasfit-oz"
+# distributable packs (pixi-pack, one self-extracting file per platform in dist/; see tools/pack.py)
+pack-win = "python tools/pack.py win-64"
+pack-linux = "python tools/pack.py linux-64"
+pack-mac = "python tools/pack.py mac"
+pack-all = "python tools/pack.py all"
+pack-gpu = "python tools/pack.py gpu"
+
+# the environments other than gpu are solved for the plain platforms only
+[feature.cpu]
+platforms = ["win-64", "linux-64", "osx-64", "osx-arm64"]
+
+# ---- features (the extras of pyproject.toml) --------------------------------------------------------------------
+[feature.gui.dependencies]
+pyside6 = ">=6.5"
+matplotlib = ">=3.7"
+
+[feature.oz.dependencies]
+mpmath = "*"
+openpyxl = "*"
+
+[feature.oz.pypi-dependencies]
+sundials4py = "*"
+bumps = "*"
+mixscatter = "*"
+
+[feature.scatter.dependencies]
+mpmath = "*"
+
+[feature.fast.dependencies]
+numba = "*"
+
+[feature.sasred.dependencies]
+h5py = ">=3.8"
+pyyaml = ">=6"
+
+[feature.toolbox.dependencies]
+h5py = ">=3.8"
+openpyxl = "*"
+
+# pySASmorph, pyATsas, pyDENsity, pyDENSSmulti: 3D panels
+[feature.morph.dependencies]
+pyqtgraph = ">=0.13"
+pyopengl = "*"
+h5py = ">=3.8"
+tifffile = "*"
+scikit-image = "*"
+
+[feature.sld.dependencies]
+periodictable = ">=2.0"
+
+[feature.sld.pypi-dependencies]
+xraydb = ">=4.5"
+
+[feature.fit.dependencies]
+nlopt = "*"
+iminuit = "*"
+
+[feature.fit.pypi-dependencies]
+bumps = "*"
+cma = "*"
+dfo-ls = "*"
+
+[feature.export.dependencies]
+openpyxl = "*"
+matplotlib = ">=3.7"
+
+# pyCADsas with STEP: OCP (OpenCASCADE) is the conda-forge package of cadquery-ocp; in the default environment,
+# so STEP files are read in-process and the step2stl converter is not needed
+[feature.cad.dependencies]
+trimesh = ">=4"
+networkx = "*"
+ocp = "*"
+
+# separate PyVista/VTK window of pySASmorph
+[feature.pyvista.dependencies]
+pyvista = ">=0.46.5"
+pyvistaqt = "*"
+
+# SasView models in the studio (sasmodels compiles its kernels: needs a C compiler or tinycc)
+[feature.sasview.pypi-dependencies]
+sasmodels = "*"
+
+# pyCADsas on an NVIDIA GPU (cad/gpu.py; Settings -> Preferences -> pyCADsas -> compute backend = cupy or auto).
+# conda-forge ships the CUDA runtime with CuPy; only the NVIDIA driver must be installed (CUDA 13 capable).
+[feature.gpu]
+platforms = ["win-64-cuda", "linux-64-cuda"]
+
+[feature.gpu.dependencies]
+cupy = ">=14"
+cuda-version = "13.*"
+
+[feature.dev.dependencies]
+pytest = ">=7.0"
+
+[feature.dev.tasks]
+test = "pytest tests"
+test-oz = "pytest tests/oz tests/oz_gui"
+
+[feature.docs.dependencies]
+sphinx = ">=7"
+myst-parser = ">=2"
+pydata-sphinx-theme = ">=0.15"
+sphinx-design = "*"
+
+[feature.docs.tasks]
+docs = "python -m sphinx -b html docs docs/_build/html"
+
+# ---- environments -----------------------------------------------------------------------------------------------
+[environments.default]
+features = ["cpu", "gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld", "fit", "export", "cad"]
+solve-group = "main"
+
+[environments.dev]
+features = ["cpu", "gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld", "fit", "export", "cad", "dev"]
+solve-group = "main"
+
+[environments.gpu]
+features = ["gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld", "fit", "export", "cad", "gpu"]
+
+[environments.full]
+features = ["cpu", "gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld", "fit", "export", "cad", "pyvista", "sasview", "dev", "docs"]
+
+[environments.docs]
+features = ["cpu", "docs"]

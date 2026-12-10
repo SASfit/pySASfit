@@ -630,6 +630,9 @@ class SlicePanel(QtWidgets.QWidget):
         self.pix.setToolTip("pixels per side")
         self.outlines = QtWidgets.QCheckBox("outlines")
         self.outlines.setChecked(True)
+        self.matrix = QtWidgets.QCheckBox("solvent")
+        self.matrix.setChecked(True)
+        self.matrix.setToolTip("colour the region outside the particle with the solvent SLD (Bodies & SLDs panel)")
         self.show_plane = QtWidgets.QCheckBox("plane in 3D")
         self.show_plane.setChecked(True)
         self.show_plane.setToolTip("show the cutting plane in the Model panel")
@@ -642,6 +645,7 @@ class SlicePanel(QtWidgets.QWidget):
         bar2.addWidget(QtWidgets.QLabel("pixels"))
         bar2.addWidget(self.pix)
         bar2.addWidget(self.outlines)
+        bar2.addWidget(self.matrix)
         bar2.addWidget(self.show_plane)
         bar2.addStretch(1)
         self.panel = plot_panel(self.canvas, self, bars=(bar, bar2))
@@ -657,6 +661,7 @@ class SlicePanel(QtWidgets.QWidget):
             w.currentIndexChanged.connect(self.request) if isinstance(w, QtWidgets.QComboBox) else \
                 w.valueChanged.connect(self.request)
         self.outlines.toggled.connect(self.request)
+        self.matrix.toggled.connect(self.request)
         self.show_plane.toggled.connect(lambda _c: self.changed.emit())
         self.last = None
 
@@ -716,7 +721,8 @@ class SlicePanel(QtWidgets.QWidget):
         from matplotlib.collections import LineCollection
         from matplotlib.colors import ListedColormap, Normalize
         basis = self.basis()
-        sl = M.slice(offset=self.pos.value(), n=self.pix.value(), half=self._half(), basis=basis)
+        sl = M.slice(offset=self.pos.value(), n=self.pix.value(), half=self._half(), basis=basis,
+                     solvent=self.matrix.isChecked())
         self.last = sl
         cmap_name, lo, hi = self.win.sld_range()
         import matplotlib
@@ -738,19 +744,25 @@ class SlicePanel(QtWidgets.QWidget):
                 else:
                     ax.add_collection(LineCollection(seg, colors=[tuple(0.55 * np.asarray(cols[k]))],
                                                      linewidths=0.8, zorder=3))
+        if len(sl["gaps"]):                      # the cut passes through a hole of a surface: mark its ends
+            ax.plot(sl["gaps"][:, 0], sl["gaps"][:, 1], "x", color="red", ms=6, mew=1.5, zorder=5)
         names = {"x": ("y", "z"), "y": ("x", "z"), "z": ("x", "y"), "beam": ("detector x", "detector y")}
         key = self.axis.currentData()
         ax.set_xlabel(f"{names[key][0]} / nm")
         ax.set_ylabel(f"{names[key][1]} / nm")
         ax.set_aspect("equal")
         ax.set_title(("⟂ beam" if key == "beam" else f"{key}") + f" = {self.pos.value():.4g} nm", fontsize=10)
+        if sl["open_surfaces"]:
+            ax.set_xlabel(ax.get_xlabel() + "      red x: hole in the surface (not closed) – the fill there is unreliable",
+                          color="red", fontsize=8)
         rho, (u0, u1, v0, v1) = sl["rho"], sl["extent"]
 
         def fmt(x, y):
             n = rho.shape[0]
             i, j = int((y - v0) / (v1 - v0) * n), int((x - u0) / (u1 - u0) * n)
             if 0 <= i < n and 0 <= j < n and np.isfinite(rho[i, j]):
-                return f"{x:.3g}, {y:.3g} nm   SLD {rho[i, j]:.4g}"
+                where = "" if sl["inside"][i, j] else " (solvent)"
+                return f"{x:.3g}, {y:.3g} nm   SLD {rho[i, j]:.4g}{where}"
             return f"{x:.3g}, {y:.3g} nm   outside"
         ax.format_coord = fmt
         self.canvas.draw_idle()
@@ -758,7 +770,7 @@ class SlicePanel(QtWidgets.QWidget):
     # ---------------------------------------------------------------- session
     def state(self):
         return {"axis": self.axis.currentData(), "pos": self.pos.value(), "pix": self.pix.value(),
-                "outlines": self.outlines.isChecked(), "show_plane": self.show_plane.isChecked()}
+                "outlines": self.outlines.isChecked(), "solvent": self.matrix.isChecked(), "show_plane": self.show_plane.isChecked()}
 
     def apply_state(self, st):
         if not isinstance(st, dict):
@@ -772,6 +784,7 @@ class SlicePanel(QtWidgets.QWidget):
         except (TypeError, ValueError):
             pass
         self.outlines.setChecked(bool(st.get("outlines", True)))
+        self.matrix.setChecked(bool(st.get("solvent", True)))
         self.show_plane.setChecked(bool(st.get("show_plane", True)))
 
 
@@ -896,6 +909,11 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         f.addRow("STEP tolerance", self.deflection)
         self.angular = _spin(0.01, 1.0, 0.1, 0.01, 3, "STEP: largest angle between neighbouring facets (rad)")
         f.addRow("STEP angle / rad", self.angular)
+        self.repair = QtWidgets.QCheckBox("repair STEP (loose surfaces → solids)")
+        self.repair.setToolTip("Parts that the STEP file holds as loose surfaces (screws, nuts, ...) are sewn together, "
+                               "their holes closed with caps and made solids. Needs OCP (Python reader). The caps "
+                               "are approximations: check the model. Click Reload to apply.")
+        f.addRow(self.repair)
         self.reader_label = QtWidgets.QLabel()
         self.reader_label.setWordWrap(True)
         self.reader_label.setStyleSheet("color: gray;")
@@ -1186,6 +1204,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             return False
         kw = self._scale_args()
         kw.update(deflection=self.deflection.value(), angular=self.angular.value())
+        if self.repair.isChecked():
+            kw["repair"] = True
         is_step = os.path.splitext(path)[1].lower() in (".step", ".stp")
         if sld_state is None and self.P is not None and os.path.abspath(path) == os.path.abspath(self.path):
             sld_state = self.P.sld_state()                    # Reload keeps the SLDs
@@ -1457,29 +1477,41 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             return False
         return True
 
+    def _apply_backend(self):
+        """CPU or GPU (Preferences → pyCADsas → Calculation); a GPU that cannot be used falls back to the CPU."""
+        name = str(prefs.get("cad.compute.backend") or "auto")
+        prec = str(prefs.get("cad.compute.precision") or "double")
+        try:
+            ff.set_backend(name, prec)
+        except (RuntimeError, ValueError):
+            ff.set_backend("auto", prec)          # the GPU is not usable here: CPU, reported in the status line
+        return ff.backend_info()
+
     def calculate_iq(self):
         if not self._need_model(calc=True):
             return
+        where = self._apply_backend()
         P, phi, drho = self.P.snapshot(), self.phi.value(), 1.0      # the SLDs are in the model
         q = np.geomspace(self.qmin.value(), max(self.qmax.value(), self.qmin.value() * 1.01), self.nq.value())
         cap = self.max_order.value()
 
         def work(progress):
             import warnings
+            t0 = time.perf_counter()
             with warnings.catch_warnings(record=True) as w:
                 warnings.simplefilter("always")
                 form2 = ff.powder_average(P, q, max_order=cap, progress=progress)
-            return q, form2, ff.to_cm1(P, form2, phi, drho), _own_warnings(w)
+            return q, form2, ff.to_cm1(P, form2, phi, drho), _own_warnings(w), time.perf_counter() - t0
 
         def done(res):
-            q, form2, I, warns = res
+            q, form2, I, warns, dt = res
             self.curve = (q, form2, I)
             self.curve_f0, self.curve_rg = P.forward, P.rg
             self.curve_norm = float(sum(abs(c) * sf.volume for c, sf in zip(P.coefficients(), P.surfaces))) ** 2
             self.curve_sld = P.sld_state()
             self._draw_curve()
             self.docks["iq"].raise_()
-            self._idle(warns[0] if warns else "I(q) calculated")
+            self._idle(warns[0] if warns else f"I(q) calculated in {dt:.2f} s on {where}")
 
         self._run(work, done, "calculating I(q) …")
 
@@ -1489,8 +1521,10 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         P, phi, drho, R = self.P.snapshot(), self.phi.value(), 1.0, self._rotation()
         qmax, n = self.pqmax.value(), self.pix.value()
         euler = (self.alpha.value(), self.beta.value(), self.gamma.value())
+        where = self._apply_backend()
 
         def work(progress):
+            t0 = time.perf_counter()
             g = np.linspace(-qmax, qmax, n)
             qx, qy = np.meshgrid(g, g)
             img = np.empty_like(qx)
@@ -1500,13 +1534,13 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                     raise InterruptedError
                 img[r0:r0 + chunk] = ff.intensity_2d(P, qx[r0:r0 + chunk], qy[r0:r0 + chunk], rotation=R,
                                                      phi=phi, drho=drho)
-            return qmax, img, euler
+            return qmax, img, euler, time.perf_counter() - t0
 
         def done(res):
-            self.pattern = res
+            self.pattern = res[:3]
             self._draw_pattern()
             self.docks["pattern"].raise_()
-            self._idle("2D pattern calculated")
+            self._idle(f"2D pattern calculated in {res[3]:.2f} s on {where}")
 
         self._run(work, done, "calculating the 2D pattern …")
 
@@ -1551,6 +1585,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         load = dict(unit=kw["unit"], scale=kw["scale"])
         if os.path.splitext(self.path)[1].lower() in (".step", ".stp"):
             load.update(deflection=self.deflection.value(), angular=self.angular.value())
+            if self.repair.isChecked():
+                load["repair"] = True
             if self.reader_used:
                 load["reader"] = self.reader_used
         sc.add(pycode.call("P = cad.load_model", pycode.Code(pycode.path_lit(self.path)), **load))
@@ -1607,7 +1643,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
     def state(self):
         return {"file": self.path, "unit": self.unit.currentText(), "factor": self.factor.value(),
                 "deflection": self.deflection.value(), "angular": self.angular.value(),
-                "phi": self.phi.value(), "q_auto": self.q_auto.isChecked(),
+                "repair": self.repair.isChecked(), "phi": self.phi.value(), "q_auto": self.q_auto.isChecked(),
                 "qmin": self.qmin.value(), "qmax": self.qmax.value(), "nq": self.nq.value(),
                 "max_order": self.max_order.value(), "yscale": self.yscale.currentIndex(),
                 "euler": [self.alpha.value(), self.beta.value(), self.gamma.value()],
@@ -1636,6 +1672,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                     pass
         if st.get("unit") in UNITS:
             self.unit.setCurrentText(st["unit"])
+        self.repair.setChecked(bool(st.get("repair", False)))
         for w, k in ((self.factor, "factor"), (self.deflection, "deflection"), (self.angular, "angular"),
                      (self.phi, "phi"), (self.qmin, "qmin"), (self.qmax, "qmax"),
                      (self.pqmax, "pqmax"), (self.decades, "decades")):

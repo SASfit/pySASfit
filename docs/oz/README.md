@@ -9,9 +9,23 @@
   under Python 3).
 - **GUI**: the Tk GUI is ported to Qt (PySide6) in `pysasfit.oz.gui`. Start it with `pysasfit-oz`, or use the
   "pyOZsolver" tab of `pysasfit-gui`.
-- **C helper libraries**: `librmsa.dll` is included for Windows. The sources of librmsa, liboneyukawa, liborpa and
-  librfa are in `extern/oz`, with `build_windows.bat` per library (MSYS2/MinGW) and `build_linux.sh` for Linux/macOS
-  (needs GSL). The wrappers look for the libraries next to themselves in `src/pysasfit/oz`.
+- **Analytic references** (RMSA, one-Yukawa MSA, RFA, nonlinear ORPA; `rmsaWrapper`, `oneYukawaWrapper`,
+  `rfaWrapper`, `orpaWrapper`): by default they use the Python ports of the SASfit plugins in
+  `pysasfit.studio.ports.sqliquid`, so they need no compiled code and work on every platform. The stand-alone C
+  libraries librmsa, liboneyukawa, liborpa and librfa remain an optional cross-check: their sources are in
+  `extern/oz`, with `build_windows.bat` per library (MSYS2/MinGW) and `build_linux.sh` for Linux/macOS (needs GSL).
+  Select them per call with `backend="c"` (or `"auto"`: C if it loads, else Python), or for all calls with the
+  environment variable `PYSASFIT_OZ_BACKEND=c|auto|python`. The libraries are looked for in the folders of
+  `PYSASFIT_OZ_LIB_DIR` and next to the wrappers in `src/pysasfit/oz`; they are not part of the package.
+  `tests/oz/test_reference_backends.py` compares both backends (1e-9 or better) when the libraries are built.
+- **Grid consistency fix (2026-12-05)**: a one-component solve transforms on the type-4 (DST-IV) grid by default,
+  but `getrArray()`/`getqArray()` (and `setPolydispersePotential()` for a single class) followed only an explicitly
+  set `transformType`, so the potential was set on, and S(q) reported against, the type-1 grid. S(q_k) was really
+  S((k + 1/2) delta_q): 1.9 % against exact PY at 400 points per diameter, first order in delta_q. They now follow
+  `resolvedTransformType()`; the error is 6e-6 and second order in delta_r
+  (`test_one_component_grid_is_second_order`). One-component results change accordingly; mixtures (type 1) do not.
+  It also removes the narrow-well "resolution trap" for one component (90 % -> 1.75 %, the remaining difference
+  being the square-well model against jscatter's Baxter limit); mixtures on type 1 still need a fine grid.
 - **Tests**: `tests/oz` (library: `test_generic_polydisperse.py`, `test_multicomponent.py`, SAS/S(Q) validation) and
   `tests/oz_gui` (every tab, offscreen, with dialogs intercepted).
 

@@ -10,8 +10,10 @@ There are four ways to reach OpenCASCADE ("STEP readers"); ``reader="auto"`` tri
 ``ocp``        the module ``OCP`` in this Python: pip package ``cadquery-ocp``, conda-forge package ``ocp``
                (``conda install -c conda-forge cadquery ocp``); ``cadquery`` itself is not needed, it only uses OCP;
 ``converter``  the small program ``step2stl`` (``cpp/``), built against an installed OpenCASCADE, e.g. the MSYS2
-               package (``sh cpp/build_step2stl.sh`` in the UCRT64 shell); the OpenCASCADE DLLs next to the
-               Python of MSYS2 are put on the PATH of the converter, so it also runs from a Windows shortcut;
+               package (``sh cpp/build_step2stl.sh`` in the UCRT64 shell); the MinGW OpenCASCADE DLLs are put on
+               the PATH of the converter (the folder of this Python if it is MSYS2's, else C:\\msys64\\ucrt64\\bin and
+               the like, or ``PYCADSAS_STEP_DLL_PATH``), so it also runs from a shortcut or from a pixi/conda
+               Python; a missing DLL is reported as an error instead of a blocking Windows dialog;
 ``freecad``    FreeCAD's console program ``FreeCADCmd`` (any FreeCAD installation: the Windows installer, the
                MSYS2 package, conda, ...) -- it runs in FreeCAD's own Python, so its version does not matter;
 ``python``     another Python that has ``OCP`` (a conda environment with ``ocp``/cadquery, a python.org Python with
@@ -29,6 +31,7 @@ import itertools
 import os
 import shutil
 import sys
+import warnings
 
 import numpy as np
 
@@ -237,6 +240,62 @@ def _timeout():
 # ----------------------------------------------------------------------------------------------------------
 # the readers
 # ----------------------------------------------------------------------------------------------------------
+#: a file that marks a folder with the MinGW build of OpenCASCADE that step2stl is linked against (the MSVC builds
+#: of conda-forge are named TKernel.dll, without "lib", and do not fit a MinGW program)
+_MINGW_OCCT_MARK = "libTKernel.dll"
+_MSYS2_ROOTS = (r"C:\msys64", r"C:\msys2", os.path.join(os.path.expanduser("~"), "msys64"))
+_MSYS2_SUBSYSTEMS = ("ucrt64", "mingw64", "clang64")
+
+
+def _converter_dll_dirs(exe):
+    """Folders for the PATH of the step2stl converter, in order: its own folder, PYCADSAS_STEP_DLL_PATH, then every
+    folder that holds the MinGW OpenCASCADE DLLs: this Python's (MSYS2), MSYSTEM_PREFIX (an MSYS2 shell) and the
+    usual MSYS2 installations. The folder of a non-MSYS2 Python (pixi, conda, python.org) is not added: its DLLs
+    are MSVC builds, and mixing them in can load the wrong C++ runtime."""
+    dirs = [os.path.dirname(os.path.abspath(exe))]
+    dirs += [d.strip().strip('"') for d in os.environ.get("PYCADSAS_STEP_DLL_PATH", "").split(os.pathsep) if d.strip()]
+    candidates = [os.path.join(sys.base_prefix, "bin"), sys.base_prefix]
+    if os.environ.get("MSYSTEM_PREFIX"):
+        candidates.append(os.path.join(os.environ["MSYSTEM_PREFIX"], "bin"))
+    candidates += [os.path.join(root, sub, "bin") for root in _MSYS2_ROOTS for sub in _MSYS2_SUBSYSTEMS]
+    for d in candidates:
+        if os.path.isfile(os.path.join(d, _MINGW_OCCT_MARK)):
+            dirs.append(d)
+    out = []
+    for d in dirs:
+        if os.path.isdir(d) and os.path.normcase(os.path.abspath(d)) not in {os.path.normcase(os.path.abspath(x))
+                                                                            for x in out}:
+            out.append(d)
+    return out
+
+
+class _NoErrorDialogs:
+    """On Windows, keep a child process that cannot load a DLL from opening the modal "The code execution cannot
+    proceed" box: the child inherits the error mode, fails with 0xC0000135 and the next reader is tried."""
+    _FLAGS = 0x0001 | 0x0002 | 0x8000   # SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX
+
+    def __enter__(self):
+        self._old = None
+        if sys.platform == "win32":
+            try:
+                import ctypes
+                k32 = ctypes.windll.kernel32
+                self._old = k32.SetErrorMode(self._FLAGS)
+                k32.SetErrorMode(self._old | self._FLAGS)
+            except Exception:
+                self._old = None
+        return self
+
+    def __exit__(self, *exc):
+        if self._old is not None:
+            try:
+                import ctypes
+                ctypes.windll.kernel32.SetErrorMode(self._old)
+            except Exception:
+                pass
+        return False
+
+
 def _run_env(exe, own_dlls=False):
     """Environment of an external program. ``own_dlls`` (the step2stl converter): the folder of the program and the
     DLL folder of this Python (MSYS2: <prefix>/bin holds the OpenCASCADE DLLs it was linked against) in front of the
@@ -246,8 +305,7 @@ def _run_env(exe, own_dlls=False):
            if k.upper() not in ("PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP", "PYTHONEXECUTABLE", "VIRTUAL_ENV",
                                 "__PYVENV_LAUNCHER__")}
     if own_dlls:
-        dirs = [os.path.dirname(os.path.abspath(exe)), os.path.join(sys.base_prefix, "bin"), sys.base_prefix]
-        env["PATH"] = os.pathsep.join([d for d in dirs if os.path.isdir(d)] + [os.environ.get("PATH", "")])
+        env["PATH"] = os.pathsep.join(_converter_dll_dirs(exe) + [os.environ.get("PATH", "")])
     else:
         # a Python of a conda environment that is not activated: its DLLs (OpenCASCADE of the conda package 'ocp')
         # are in <env>/Library/bin, which only the activation puts on the PATH
@@ -266,7 +324,9 @@ def _run_env(exe, own_dlls=False):
 def _explain(code):
     c = code & 0xFFFFFFFF
     if c == 0xC0000135:
-        return " (a DLL was not found: the OpenCASCADE / MinGW DLLs are not on the PATH)"
+        return (" (a DLL was not found: the MinGW OpenCASCADE DLLs of MSYS2 are not on the PATH; set "
+                "PYCADSAS_STEP_DLL_PATH to their folder, e.g. C:\\msys64\\ucrt64\\bin, or use the OCP reader: "
+                "pixi run -e cad, pip install cadquery-ocp or conda install -c conda-forge ocp)")
     if c == 0xC0000139:
         return " (entry point not found: the program was built against other DLL versions)"
     if c == 0xC0000005:
@@ -307,7 +367,7 @@ def _join(meshes, names=None):
     return np.vstack(Vs), np.vstack(Ts), np.concatenate(ids), names
 
 
-def _convert_external(argv, path, deflection, angular, what, script=None, own_dlls=False, solids=True):
+def _convert_external(argv, path, deflection, angular, what, script=None, own_dlls=False, solids=True, repair=False):
     """Run ``argv + [step, stl, deflection, angular, 'solids']`` (or a generated ``script``) and read the STL file(s)
     it writes: one per solid (``model_000.stl``, ...) if the program supports it, else one."""
     import subprocess
@@ -323,9 +383,12 @@ def _convert_external(argv, path, deflection, angular, what, script=None, own_dl
             cmd = list(argv) + [str(path), out, repr(float(deflection)), repr(float(angular))]
             if solids:
                 cmd.append("solids")
+                if repair:
+                    cmd.append("repair")
         try:
-            r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               timeout=_timeout(), env=_run_env(argv[0], own_dlls), cwd=tmp)
+            with _NoErrorDialogs():
+                r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                   timeout=_timeout(), env=_run_env(argv[0], own_dlls), cwd=tmp)
         except FileNotFoundError as exc:
             raise RuntimeError(f"{what}: cannot be started ({exc})") from exc
         except subprocess.TimeoutExpired as exc:
@@ -339,10 +402,15 @@ def _convert_external(argv, path, deflection, angular, what, script=None, own_dl
         return _read_parts(out)
 
 
-def _read_step_ocp(path, deflection, angular):
+def _read_step_ocp(path, deflection, angular, repair=False):
     from . import step_to_stl as s2s
-    parts = s2s.solids_of(path)
-    s2s.mesh([sh for sh, _ in parts], deflection, angular)
+    del s2s.REPAIR_NOTES[:]
+    parts = s2s.solids_of(path, repair)
+    if repair:
+        warnings.warn(f"STEP repair: {len(s2s.REPAIR_NOTES)} solid(s) made of loose surfaces"
+                      + (" (" + "; ".join(s2s.REPAIR_NOTES[:6]) + (" ..." if len(s2s.REPAIR_NOTES) > 6 else "") + ")"
+                         if s2s.REPAIR_NOTES else "") + "; caps are approximations, check the model", RuntimeWarning)
+    s2s.mesh_parts(parts, deflection, angular)
     meshes = [s2s.triangles(sh) for sh, _ in parts]
     if not any(len(t) for _, t in meshes):
         raise ValueError("tessellation produced no triangles")
@@ -350,26 +418,89 @@ def _read_step_ocp(path, deflection, angular):
 
 
 def _freecad_script(src, dst, deflection, angular):
-    """Script for FreeCADCmd: STEP -> one STL per solid (in FreeCAD's own Python; ends the program itself)."""
+    """Script for FreeCADCmd: STEP -> one STL per solid plus their names (model.names.txt), in FreeCAD's own Python;
+    it ends the program itself.
+
+    The names come from the assembly structure (labels of the imported objects, placements of the sub-assemblies
+    applied). Shells that belong to no solid (screws etc. modelled as surfaces) become a part "<name> (surfaces)",
+    as with the OCP reader. If the named parts do not add up to the solids of the plain reader (e.g. instances
+    imported as links), the solids of the plain reader are used without names."""
     stem = os.path.splitext(dst)[0]
     return f'''# pyCADsas: STEP -> STL with FreeCAD
 import os, sys, traceback
+SRC, STEM, DEFL, ANG = {src!r}, {stem!r}, {deflection!r}, {angular!r}
+
+
+def loose_shells(shape):
+    inside = [sh for so in shape.Solids for sh in so.Shells]
+    return [sh for sh in shape.Shells if not any(sh.isSame(x) for x in inside)]
+
+
+def split(shape, name):
+    out = []
+    sol = list(shape.Solids)
+    for k, so in enumerate(sol):
+        out.append((so, name if len(sol) == 1 or not name else "%s %d" % (name, k + 1)))
+    loose = loose_shells(shape)
+    if loose:
+        import Part
+        out.append((Part.makeCompound(loose), (name + " (surfaces)") if name else ""))
+    return out
+
+
+def named_parts():
+    import FreeCAD, Import
+    p = FreeCAD.ParamGet("User parameter:BaseApp/Preferences/Mod/Import")
+    p.SetBool("UseLinkGroup", False)                  # plain objects, no links
+    p.SetBool("ReadShapeCompoundMode", False)          # one object per part, not one compound
+    p.SetInt("ImportMode", 0)                          # everything in one document
+    doc = FreeCAD.newDocument("pycadsas")
+    Import.insert(SRC, doc.Name)
+    feats = [o for o in doc.Objects if o.isDerivedFrom("Part::Feature") and not o.Shape.isNull()]
+    used = set(x.Name for o in feats for x in o.OutList)
+    out = []
+    for o in feats:
+        if o.Name in used:                             # input of another feature (e.g. of a compound)
+            continue
+        s = o.Shape.copy()
+        s.Placement = o.getGlobalPlacement()
+        name = (o.Label or "").strip()
+        if name.lower().startswith("open cascade step translator"):
+            name = ""
+        out += split(s, name)
+    return out
+
+
 try:
     import FreeCAD, Part
-    shape = Part.read({src!r})
-    diag = shape.BoundBox.DiagonalLength
-    lin = max({deflection!r} * diag, 1e-9)
-    parts = list(getattr(shape, "Solids", []) or []) or [shape]
-    for i, part in enumerate(parts):
-        out = {stem!r} + "_%03d.stl" % i
+    whole = Part.read(SRC)
+    parts = []
+    try:
+        parts = named_parts()
+        v_named = sum(s.Volume for s, _ in parts if s.Solids)
+        v_whole = sum(so.Volume for so in whole.Solids)
+        if not parts or abs(v_named - v_whole) > 1e-3 * max(abs(v_whole), 1e-30):
+            sys.stderr.write("pyCADsas: named parts (volume %g) differ from the solids (volume %g); "
+                             "using the solids without names\\n" % (v_named, v_whole))
+            parts = []
+    except Exception:
+        sys.stderr.write("pyCADsas: no names (" + traceback.format_exc().splitlines()[-1] + ")\\n")
+        parts = []
+    if not parts:
+        parts = split(whole, "") or [(whole, "")]
+    diag = max(whole.BoundBox.DiagonalLength, 1e-12)
+    lin = max(DEFL * diag, 1e-9)
+    for i, (part, _n) in enumerate(parts):
+        out = STEM + "_%03d.stl" % i
         try:
             import MeshPart
-            mesh = MeshPart.meshFromShape(Shape=part, LinearDeflection=lin, AngularDeflection={angular!r},
-                                          Relative=False)
+            mesh = MeshPart.meshFromShape(Shape=part, LinearDeflection=lin, AngularDeflection=ANG, Relative=False)
             mesh.write(out)
         except ImportError:
             part.tessellate(lin)
             part.exportStl(out)
+    with open(STEM + ".names.txt", "w", encoding="utf-8") as fh:
+        fh.write("\\n".join(n.replace("\\n", " ") for _p, n in parts) + "\\n")
     sys.stdout.flush()
     os._exit(0)
 except Exception:
@@ -393,12 +524,12 @@ def _read_step_freecad(path, deflection, angular):
     return _convert_external([fc], path, deflection, angular, f"FreeCAD ({fc})", script=_freecad_script)
 
 
-def _read_step_python(path, deflection, angular, python=None):
+def _read_step_python(path, deflection, angular, python=None, repair=False):
     py = python or _find_python()
     if not py:
         raise FileNotFoundError("no other Python with OCP found (set PYCADSAS_STEP_PYTHON or the preference)")
     script = os.path.join(_HERE, "step_to_stl.py")
-    return _convert_external([py, script], path, deflection, angular, f"Python ({py})")
+    return _convert_external([py, script], path, deflection, angular, f"Python ({py})", repair=repair)
 
 
 def _read_step_external(path, deflection, angular, python):
@@ -425,28 +556,38 @@ def read_step(path, deflection=1e-3, angular=0.1, reader=None):
     return read_step_bodies(path, deflection, angular, reader)[:2]
 
 
-def read_step_bodies(path, deflection=1e-3, angular=0.1, reader=None):
+def read_step_bodies(path, deflection=1e-3, angular=0.1, reader=None, repair=False):
     """Tessellate a STEP file, keeping its solids apart: (vertices, triangles, body id per triangle or None,
     names of the bodies or None). The converter step2stl built before this version gives only one body."""
     if not os.path.isfile(str(path)):
         raise FileNotFoundError(str(path))
     reader = (reader or _pref("cad.step.reader", "auto") or "auto").lower()
+    order = STEP_READERS
+    if repair:                                   # only the Python readers (OCP in this or another Python) can repair
+        order = tuple(n for n in STEP_READERS if n in ("ocp", "python"))
+        if reader not in ("auto", "ocp", "python"):
+            reader = "auto"
+
+    def call(name):
+        return _READERS[name](path, deflection, angular, repair=True) if repair else \
+            _READERS[name](path, deflection, angular)
+
     if reader != "auto":
         if reader not in _READERS:
             raise ValueError(f"unknown STEP reader {reader!r}; choose from auto, {', '.join(STEP_READERS)}")
         try:
-            out = _READERS[reader](path, deflection, angular)
+            out = call(reader)
             _set_last(reader)
             return out
         except (ImportError, FileNotFoundError) as exc:           # the chosen reader is not there
             raise ImportError(f"STEP reader '{reader}': {exc}\n\n{STEP_HELP}") from exc
     tried = []
-    for name in STEP_READERS:
+    for name in order:
         if name == "ocp" and not _have_ocp():
             tried.append("ocp: module OCP is not installed in this Python")
             continue
         try:
-            out = _READERS[name](path, deflection, angular)
+            out = call(name)
             _set_last(name)
             return out
         except OSError as exc:
@@ -460,16 +601,18 @@ def read_step_bodies(path, deflection=1e-3, angular=0.1, reader=None):
 
 
 def load_model(path, scale=None, unit=None, deflection=1e-3, angular=0.1, merge_coplanar=True, reader=None,
-               solvent=0.0, sld=None):
+               solvent=0.0, sld=None, repair=False):
     """Load an STL/STEP file as a :class:`~pysasfit.cad.bodies.Model`: several bodies with their own SLDs
     (STEP solids, ASCII-STL solid blocks; otherwise every separate closed solid). Lengths in nm.
-    ``sld``: SLDs of the bodies (list or dict, see :meth:`Model.set_sld`), default 1 for every body."""
+    ``sld``: SLDs of the bodies (list or dict, see :meth:`Model.set_sld`), default 1 for every body.
+    ``repair`` (STEP only, needs OCP): make solids of the parts that the file holds as loose surfaces (shells)
+    and close their holes with caps; see :func:`pysasfit.cad.step_to_stl.repair_loose`."""
     from .bodies import Model
     ext = os.path.splitext(str(path))[1].lower()
     if ext == '.stl':
         v, t, ids, names = read_stl_bodies(path)
     elif ext in ('.step', '.stp'):
-        v, t, ids, names = read_step_bodies(path, deflection, angular, reader)
+        v, t, ids, names = read_step_bodies(path, deflection, angular, reader, repair)
     else:
         raise ValueError(f"unsupported file type {ext!r} (use .stl, .step or .stp)")
     m = Model.from_mesh(v * _scale_from(scale, unit), t, body_ids=ids, names=names, merge_coplanar=merge_coplanar)
@@ -551,8 +694,9 @@ def _overlap_job(py, job):
     with tempfile.TemporaryDirectory() as tmp:
         jf, rf = os.path.join(tmp, "job.npz"), os.path.join(tmp, "result.npz")
         np.savez(jf, **job)
-        r = subprocess.run([py, script, jf, rf], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=_timeout(), env=_run_env(py), cwd=tmp)
+        with _NoErrorDialogs():
+            r = subprocess.run([py, script, jf, rf], capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", timeout=_timeout(), env=_run_env(py), cwd=tmp)
         if r.returncode != 0 or not os.path.isfile(rf):
             raise RuntimeError(f"overlap analysis with {py} failed (exit code {r.returncode}):\n"
                                + (r.stderr or r.stdout or "").strip()[-1500:])

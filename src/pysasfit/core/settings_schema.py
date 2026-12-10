@@ -505,6 +505,18 @@ register(T, TT, "Reading STEP files (OpenCASCADE)", [
       kind="file", placeholder=_cad_found("python")),
     S("cad.step.timeout", 600, "time limit of one conversion (s)", "", kind="int", lo=10, hi=86400),
 ])
+register(T, TT, "Calculation (CPU or GPU)", [
+    S("cad.compute.backend", "auto", "compute I(q) and 2D patterns on",
+      "GPU: needs CuPy (pixi run -e gpu, or conda install -c conda-forge cupy) and an NVIDIA GPU; it is checked "
+      "once with a self-test, and if it cannot be used the CPU computes and the status line says why. "
+      "'python -m pysasfit.cad.gpu' compares CPU and GPU on this computer.",
+      kind="choice", choices=[("auto", "GPU if usable, for large calculations"), ("cpu", "CPU (numba, all cores)"),
+                              ("cupy", "GPU (CuPy)")]),
+    S("cad.compute.precision", "double", "GPU precision",
+      "single: the edge terms in float32 (faster on GeForce cards, which compute double precision 32-64 times "
+      "slower), deviations about 1e-6 of the maximum intensity", kind="choice",
+      choices=[("double", "double"), ("single", "single (float32 edge terms)")]),
+])
 
 # ---------------------------------------------------------------------------
 # Appearance of the windows (all tools)

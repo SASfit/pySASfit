@@ -69,6 +69,7 @@
 <li class="toctree-l3 current"><a class="reference internal" href="index.html#overlapping-bodies-artefact-or-real-priorities">Overlapping bodies: artefact or real, priorities</a><ul class="current">
 <li class="toctree-l4 current"><a class="current reference internal" href="#">pyCADsas: small-angle scattering from CAD models</a></li>
 <li class="toctree-l4"><a class="reference internal" href="pycadsas_bodies.html">pyCADsas: bodies, scattering length densities and overlaps</a></li>
+<li class="toctree-l4"><a class="reference internal" href="pycadsas_examples.html">pyCADsas: examples with pictures</a></li>
 </ul>
 </li>
 </ul>
@@ -142,9 +143,9 @@ polygon and polyhedron”). The result is exact for the polyhedron; curved CAD s
 </tr>
 </tbody>
 </table>
-<p>Needs, besides pySASfit: <code class="docutils literal notranslate"><span class="pre">trimesh</span></code> and <code class="docutils literal notranslate"><span class="pre">networkx</span></code>. Optional: <code class="docutils literal notranslate"><span class="pre">numba</span></code> (much faster, runs in parallel over the q vectors; without
+<p>Needs, besides pySASfit: <code class="docutils literal notranslate"><span class="pre">trimesh</span></code> and <code class="docutils literal notranslate"><span class="pre">networkx</span></code>. Optional: <code class="docutils literal notranslate"><span class="pre">manifold3d</span></code> (overlaps of STL bodies), <code class="docutils literal notranslate"><span class="pre">numba</span></code> (much faster, runs in parallel over the q vectors; without
 it a vectorised numpy version is used; <code class="docutils literal notranslate"><span class="pre">PYCADSAS_NO_NUMBA=1</span></code> switches numba off) and, for STEP files, OpenCASCADE (see
-<a class="reference internal" href="#step-files">STEP files</a>). Examples: <code class="docutils literal notranslate"><span class="pre">examples/plate_with_hole.stl</span></code> (nm), <code class="docutils literal notranslate"><span class="pre">examples/box_with_pin.step</span></code> (mm).</p>
+<a class="reference internal" href="#step-files">STEP files</a>). Examples: <code class="docutils literal notranslate"><span class="pre">examples/plate_with_hole.stl</span></code> (nm), <code class="docutils literal notranslate"><span class="pre">examples/box_with_pin.step</span></code> (mm); a tour with pictures: <a class="reference internal" href="pycadsas_examples.html"><span class="std std-doc">examples</span></a>.</p>
 </section>
 <section id="units-read-this-first">
 <h2>Units: read this first<a class="headerlink" href="#units-read-this-first" title="Link to this heading"></a></h2>
@@ -160,48 +161,41 @@ STEP file drawn in mm needs the unit <strong>mm</strong>. <code class="docutils 
 </section>
 <section id="the-window">
 <h2>The window<a class="headerlink" href="#the-window" title="Link to this heading"></a></h2>
-<p>Left: controls. Right: tabs <strong>Model</strong>, <strong>I(q)</strong>, <strong>2D pattern</strong>. Drop a file on the window or use File ▸ Open. Nothing
-is calculated before a Calculate button is pressed; calculations run in the background and can be cancelled (the Cancel
-button of the status bar). The last session (file and all settings) is restored at the next start unless a file is given.</p>
-<p><strong>Model</strong></p>
+<p>The window is made of docks that you can move, tab together, float and hide (menu <strong>View</strong>); the layout is remembered.
+Pictures and a step-by-step tour: <a class="reference internal" href="pycadsas_examples.html"><span class="std std-doc">examples</span></a>.</p>
 <table class="docutils align-default">
 <thead>
-<tr class="row-odd"><th class="head"><p>Control</p></th>
-<th class="head"><p>Meaning</p></th>
+<tr class="row-odd"><th class="head"><p>Dock</p></th>
+<th class="head"><p>Contents</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Open…, Reload</p></td>
-<td><p>read a file; read it again with the settings below</p></td>
+<tr class="row-even"><td><p><strong>Input</strong></p></td>
+<td><p><em>Model</em>: Open…, Reload (F5), units, ×factor, STEP tolerance and angle, the STEP reader in use. <em>Concentration</em>: volume fraction φ. <em>I(q)</em>: q range (automatic from the size of the particle, or fixed), points, quadrature cap, Calculate I(q). <em>2D pattern</em>: orientation α, β, γ, q range, pixels, decades, Calculate 2D pattern</p></td>
 </tr>
-<tr class="row-odd"><td><p>Coordinates in, × factor</p></td>
-<td><p><a class="reference internal" href="#units-read-this-first">units</a></p></td>
+<tr class="row-odd"><td><p><strong>Model</strong></p></td>
+<td><p>shaded 3D view (drag = rotate, wheel = zoom, click = select a body, <code class="docutils literal notranslate"><span class="pre">r</span></code> or <em>Reset view</em> = reset). <em>Display</em> (all opaque, selection opaque and the others transparent, selection only, all transparent), <em>outline</em> of the selection, <em>SLD colours</em> (colour map). Tick <em>Show model in this orientation</em> (Input) to see the particle as in the 2D pattern, beam along z</p></td>
 </tr>
-<tr class="row-even"><td><p>STEP tolerance</p></td>
-<td><p>tessellation tolerance of curved faces, relative to the bounding-box diagonal (default 10⁻³)</p></td>
+<tr class="row-even"><td><p><strong>Bodies &amp; SLDs</strong></p></td>
+<td><p>bodies and voids with their SLD, priority and volume, the solvent SLD, the overlap check. <a class="reference internal" href="pycadsas_bodies.html"><span class="std std-doc">Details</span></a></p></td>
 </tr>
-<tr class="row-odd"><td><p>STEP angle / rad</p></td>
-<td><p>largest angle between neighbouring facets (default 0.1)</p></td>
+<tr class="row-odd"><td><p><strong>Model info</strong></p></td>
+<td><p>the summary: bodies, voids, volume, F(0), R<sub>g</sub>, bounding box, warnings, corrections of the orientation</p></td>
 </tr>
-<tr class="row-even"><td><p>text field</p></td>
-<td><p>summary: vertices, triangles → planar faces, boundary edges; V, surface, R<sub>g</sub>, bounding box; warnings (not watertight, several bodies)</p></td>
+<tr class="row-even"><td><p><strong>Slice</strong></p></td>
+<td><p>cross section of the model with the SLD of the calculation; shows cavities and inner bodies. <a class="reference internal" href="pycadsas_bodies.html#the-slice"><span class="std std-ref">Details</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>I(q)</strong> and <strong>2D pattern</strong></p></td>
+<td><p>the results; the I(q) tab can show I(q) in cm⁻¹ or P(q)</p></td>
 </tr>
 </tbody>
 </table>
-<p><strong>Contrast</strong>: volume fraction φ (window default 0.01) and contrast Δρ in 10⁻⁶ Å⁻² (default 1). They only scale the
-absolute intensity: I = φ Δρ² ⟨|F|²⟩/V (see <a class="reference internal" href="#method-and-conventions">Method</a>).</p>
-<p><strong>I(q), orientation average</strong>: “range from the size of the particle” sets q<sub>min</sub> = 0.05/r<sub>max</sub> and
-q<sub>max</sub> = 30/r<sub>max</sub> (r<sub>max</sub> = largest distance of a vertex from the centre of mass), otherwise
-q min / q max (nm⁻¹) are free; “points” log-spaced values; “max. quadrature order” is the cap of the orientation
-quadrature (default 300; a warning appears if it limits q, see <a class="reference internal" href="#method-and-conventions">Method</a>); “plot” chooses
-I(q) in cm⁻¹ or P(q) = ⟨|F|²⟩/V². <strong>Calculate I(q)</strong>.</p>
-<p><strong>2D pattern (one orientation)</strong>: angles α (about z), β (about y), γ (about x); the rotation is R = R<sub>z</sub>(α)
-R<sub>y</sub>(β) R<sub>x</sub>(γ), γ applied first. “Show model in this orientation” turns the particle in the Model view; the
-colour triad is the laboratory frame with the <strong>beam along z</strong>. q max (auto: 12/r<sub>max</sub>), pixels and the colour
-range in decades are the detector settings. <strong>Calculate 2D pattern</strong>.</p>
-<p><strong>Model view</strong>: drag = rotate, wheel = zoom, key <code class="docutils literal notranslate"><span class="pre">r</span></code> = reset the view. It is a small software renderer (no OpenGL).</p>
-<p><strong>File menu</strong>: Save I(q) as text (columns q [nm⁻¹], I [cm⁻¹], P(q); the header has φ, Δρ, V, R<sub>g</sub>), Save figure of the
-visible tab (PNG, PDF, SVG), and <strong>Copy Python code</strong>, a script that repeats the calculation with the current settings.</p>
+<p>Nothing is calculated before a <em>Calculate</em> button is pressed; a long calculation runs in the background and can be
+cancelled. <strong>File → Copy Python code</strong> writes a script that repeats exactly what the window does (file, units, SLDs,
+priorities, overlap check, q range, orientation). <strong>Settings → Preferences → pyCADsas</strong> and <strong>Settings → STEP
+readers…</strong> set and test the STEP readers.</p>
+<p>The contrast is not entered as one number: every body has its own SLD in <strong>Bodies &amp; SLDs</strong> (in units of 10⁻⁶ Å⁻²), and
+so has the solvent. A file with one body and solvent SLD 0 behaves like the old “Δρ” box: its SLD is Δρ.</p>
 </section>
 <section id="command-line">
 <h2>Command line<a class="headerlink" href="#command-line" title="Link to this heading"></a></h2>
@@ -247,32 +241,38 @@ visible tab (PNG, PDF, SVG), and <strong>Copy Python code</strong>, a script tha
 <td><p>all</p></td>
 <td><p>STEP tessellation: relative tolerance (1e-3), angle in rad (0.1)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--qmin</span></code>, <code class="docutils literal notranslate"><span class="pre">--qmax</span></code>, <code class="docutils literal notranslate"><span class="pre">--nq</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--step-reader</span> <span class="pre">{auto,ocp,converter,freecad,python}</span></code></p></td>
+<td><p>all</p></td>
+<td><p>how a STEP file is read (auto)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--qmin</span></code>, <code class="docutils literal notranslate"><span class="pre">--qmax</span></code>, <code class="docutils literal notranslate"><span class="pre">--nq</span></code></p></td>
 <td><p>calc</p></td>
 <td><p>nm⁻¹; 0 = automatic 0.05/r<sub>max</sub> and 30/r<sub>max</sub>; points (200)</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--phi</span></code>, <code class="docutils literal notranslate"><span class="pre">--drho</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--phi</span></code>, <code class="docutils literal notranslate"><span class="pre">--drho</span></code></p></td>
 <td><p>calc, pattern</p></td>
 <td><p>volume fraction (<strong>1</strong>; the window starts at 0.01), contrast in 10⁻⁶ Å⁻² (1)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--max-order</span> <span class="pre">N</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--max-order</span> <span class="pre">N</span></code></p></td>
 <td><p>calc</p></td>
 <td><p>cap of the quadrature order (300)</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--out</span> <span class="pre">FILE</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--out</span> <span class="pre">FILE</span></code></p></td>
 <td><p>calc</p></td>
 <td><p>write q, I(q), P(q) as text</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--save</span> <span class="pre">FILE</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-plot</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--save</span> <span class="pre">FILE</span></code>, <code class="docutils literal notranslate"><span class="pre">--no-plot</span></code></p></td>
 <td><p>calc</p></td>
 <td><p>save the report figure (png/pdf/svg); no window</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--qmax</span></code>, <code class="docutils literal notranslate"><span class="pre">--n</span></code>, <code class="docutils literal notranslate"><span class="pre">--euler</span> <span class="pre">A</span> <span class="pre">B</span> <span class="pre">G</span></code>, <code class="docutils literal notranslate"><span class="pre">--save</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--qmax</span></code>, <code class="docutils literal notranslate"><span class="pre">--n</span></code>, <code class="docutils literal notranslate"><span class="pre">--euler</span> <span class="pre">A</span> <span class="pre">B</span> <span class="pre">G</span></code>, <code class="docutils literal notranslate"><span class="pre">--save</span></code></p></td>
 <td><p>pattern</p></td>
 <td><p>half width (0 = 12/r<sub>max</sub>), pixels (256), angles in degrees, file</p></td>
 </tr>
 </tbody>
 </table>
+<p>The command line treats the file as <strong>one homogeneous particle</strong> (<code class="docutils literal notranslate"><span class="pre">--drho</span></code> is its contrast); bodies with their own SLDs,
+void SLDs, priorities and slices are in the window and in Python (<code class="docutils literal notranslate"><span class="pre">cad.load_model</span></code>).</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">pysasfit</span><span class="o">.</span><span class="n">cad</span> <span class="n">calc</span> <span class="o">--</span><span class="n">unit</span> <span class="n">mm</span> <span class="n">examples</span><span class="o">/</span><span class="n">box_with_pin</span><span class="o">.</span><span class="n">step</span> <span class="o">--</span><span class="n">phi</span> <span class="mf">0.01</span> <span class="o">--</span><span class="n">out</span> <span class="n">iq</span><span class="o">.</span><span class="n">txt</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">plot</span>
 <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">pysasfit</span><span class="o">.</span><span class="n">cad</span> <span class="n">pattern</span> <span class="n">examples</span><span class="o">/</span><span class="n">plate_with_hole</span><span class="o">.</span><span class="n">stl</span> <span class="o">--</span><span class="n">euler</span> <span class="mi">0</span> <span class="mi">20</span> <span class="mi">0</span> <span class="o">--</span><span class="n">save</span> <span class="n">pattern</span><span class="o">.</span><span class="n">png</span>
 </pre></div>
@@ -283,35 +283,50 @@ visible tab (PNG, PDF, SVG), and <strong>Copy Python code</strong>, a script tha
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pysasfit.cad</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cad</span>
 
-<span class="n">P</span> <span class="o">=</span> <span class="n">cad</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"part.stl"</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">"mm"</span><span class="p">)</span>                    <span class="c1"># Polyhedron, lengths in nm</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">P</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>                                     <span class="c1"># P.volume, P.surface, P.rg, P.rmax, P.n_faces, ...</span>
+<span class="n">M</span> <span class="o">=</span> <span class="n">cad</span><span class="o">.</span><span class="n">load_model</span><span class="p">(</span><span class="s2">"part.stl"</span><span class="p">,</span> <span class="n">unit</span><span class="o">=</span><span class="s2">"mm"</span><span class="p">)</span>              <span class="c1"># Model: bodies with their own SLDs, lengths in nm</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">M</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>                                     <span class="c1"># bodies, voids, volume, F(0), Rg, warnings</span>
+<span class="n">M</span><span class="o">.</span><span class="n">solvent</span> <span class="o">=</span> <span class="mf">0.0</span>                                        <span class="c1"># SLDs in 1e-6 A^-2</span>
+<span class="n">M</span><span class="o">.</span><span class="n">set_sld</span><span class="p">([</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">])</span>                                  <span class="c1"># list in body order, or {"core": 5.0}</span>
+<span class="n">M</span><span class="o">.</span><span class="n">set_void_sld</span><span class="p">([</span><span class="kc">None</span><span class="p">])</span>                                 <span class="c1"># None = the void is filled with solvent</span>
 
-<span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">geomspace</span><span class="p">(</span><span class="mf">0.05</span> <span class="o">/</span> <span class="n">P</span><span class="o">.</span><span class="n">rmax</span><span class="p">,</span> <span class="mi">30</span> <span class="o">/</span> <span class="n">P</span><span class="o">.</span><span class="n">rmax</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>      <span class="c1"># 1/nm</span>
-<span class="n">I</span> <span class="o">=</span> <span class="n">cad</span><span class="o">.</span><span class="n">intensity_1d</span><span class="p">(</span><span class="n">P</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">phi</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">drho</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>         <span class="c1"># 1/cm; also max_order=, use_numba=, progress=</span>
-<span class="n">P_q</span> <span class="o">=</span> <span class="n">cad</span><span class="o">.</span><span class="n">powder_average</span><span class="p">(</span><span class="n">P</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span> <span class="o">/</span> <span class="n">P</span><span class="o">.</span><span class="n">volume</span><span class="o">**</span><span class="mi">2</span>           <span class="c1"># form factor P(q), P(0) = 1</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">geomspace</span><span class="p">(</span><span class="mf">0.05</span> <span class="o">/</span> <span class="n">M</span><span class="o">.</span><span class="n">rmax</span><span class="p">,</span> <span class="mi">30</span> <span class="o">/</span> <span class="n">M</span><span class="o">.</span><span class="n">rmax</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>      <span class="c1"># 1/nm</span>
+<span class="n">I</span> <span class="o">=</span> <span class="n">cad</span><span class="o">.</span><span class="n">intensity_1d</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">phi</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">drho</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>         <span class="c1"># 1/cm; also max_order=, use_numba=, progress=</span>
+<span class="n">P_q</span> <span class="o">=</span> <span class="n">cad</span><span class="o">.</span><span class="n">powder_average</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span> <span class="o">/</span> <span class="n">M</span><span class="o">.</span><span class="n">forward</span><span class="o">**</span><span class="mi">2</span>          <span class="c1"># P(q), P(0) = 1 (F(0) = sum of SLD x volume)</span>
 
 <span class="n">R</span> <span class="o">=</span> <span class="n">cad</span><span class="o">.</span><span class="n">rotation_matrix</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>                      <span class="c1"># Rz(alpha) Ry(beta) Rx(gamma), degrees</span>
 <span class="n">g</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mi">256</span><span class="p">)</span>
 <span class="n">qx</span><span class="p">,</span> <span class="n">qy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">meshgrid</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">g</span><span class="p">)</span>
-<span class="n">I2</span> <span class="o">=</span> <span class="n">cad</span><span class="o">.</span><span class="n">intensity_2d</span><span class="p">(</span><span class="n">P</span><span class="p">,</span> <span class="n">qx</span><span class="p">,</span> <span class="n">qy</span><span class="p">,</span> <span class="n">rotation</span><span class="o">=</span><span class="n">R</span><span class="p">)</span>           <span class="c1"># 1/cm, beam along z</span>
+<span class="n">I2</span> <span class="o">=</span> <span class="n">cad</span><span class="o">.</span><span class="n">intensity_2d</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="n">qx</span><span class="p">,</span> <span class="n">qy</span><span class="p">,</span> <span class="n">rotation</span><span class="o">=</span><span class="n">R</span><span class="p">)</span>           <span class="c1"># 1/cm, beam along z</span>
 
-<span class="n">F</span> <span class="o">=</span> <span class="n">cad</span><span class="o">.</span><span class="n">amplitude</span><span class="p">(</span><span class="n">P</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]]))</span>      <span class="c1"># complex F(q) in nm^3 for q vectors (N, 3)</span>
+<span class="n">s</span> <span class="o">=</span> <span class="n">M</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="n">normal</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">offset</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>       <span class="c1"># SLD in a plane: s["rho"], s["extent"], s["segments"]</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">cad.load(path,</span> <span class="pre">scale=None,</span> <span class="pre">unit=None,</span> <span class="pre">deflection=1e-3,</span> <span class="pre">angular=0.1,</span> <span class="pre">merge_coplanar=True)</span></code> accepts <code class="docutils literal notranslate"><span class="pre">.stl</span></code>, <code class="docutils literal notranslate"><span class="pre">.step</span></code>, <code class="docutils literal notranslate"><span class="pre">.stp</span></code>.
-<code class="docutils literal notranslate"><span class="pre">Polyhedron.from_mesh(vertices,</span> <span class="pre">triangles)</span></code> builds one from any triangle mesh (vertices in nm). <code class="docutils literal notranslate"><span class="pre">powder_average(...,</span> <span class="pre">progress=cb)</span></code> calls <code class="docutils literal notranslate"><span class="pre">cb(i,</span> <span class="pre">n)</span></code> before each q value and stops with <code class="docutils literal notranslate"><span class="pre">InterruptedError</span></code> if it returns False.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">drho</span></code> multiplies the SLDs of the model, so leave it at 1 (the default) when the SLDs are set per body.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cad.load(path,</span> <span class="pre">...)</span></code> returns one homogeneous <code class="docutils literal notranslate"><span class="pre">Polyhedron</span></code> instead (one SLD, <code class="docutils literal notranslate"><span class="pre">drho</span></code> is its contrast): the
+simplest case and what the command line uses. <code class="docutils literal notranslate"><span class="pre">Polyhedron.from_mesh(vertices,</span> <span class="pre">triangles)</span></code> builds one from any
+triangle mesh (vertices in nm).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cad.io.find_overlaps(M,</span> <span class="pre">path)</span></code>, <code class="docutils literal notranslate"><span class="pre">M.set_priority([0,</span> <span class="pre">1])</span></code>, <code class="docutils literal notranslate"><span class="pre">M.set_visible([True,</span> <span class="pre">False])</span></code>: see
+<a class="reference internal" href="pycadsas_bodies.html#python"><span class="std std-ref">Bodies, SLDs and overlaps</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cad.amplitude(M,</span> <span class="pre">q)</span></code> is the complex F(q) in nm³ × 10⁻⁶ Å⁻² for q vectors (N, 3).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">powder_average(...,</span> <span class="pre">progress=cb)</span></code> calls <code class="docutils literal notranslate"><span class="pre">cb(i,</span> <span class="pre">n)</span></code> before each q value and stops with <code class="docutils literal notranslate"><span class="pre">InterruptedError</span></code> if it
+returns False.</p></li>
+</ul>
 </section>
 <section id="preparing-a-model">
 <h2>Preparing a model<a class="headerlink" href="#preparing-a-model" title="Link to this heading"></a></h2>
 <ul class="simple">
-<li><p>The surface must be <strong>closed</strong> (watertight) with consistent orientation; small holes are filled and normals fixed
-automatically, but a mesh that is still open gives a warning and wrong results. The summary shows “WARNING: mesh is not
-watertight”.</p></li>
-<li><p><strong>One file = one particle with one scattering length density.</strong> Several separate solids are summed with the same
-contrast; where they overlap the volume counts <strong>twice</strong>, and a solid inside another one adds to it, it does not replace
-it. A warning is shown for a file with more than one body. Model hollow particles as one solid with a cavity (inner surface with inward normals; the summary reports
-“N cavity(ies)”), parts that only touch are fine. Do not fuse parts that are meant to have different SLDs. Details and how to check for overlaps:
-<a class="reference internal" href="pycadsas_bodies.html"><span class="std std-doc">Bodies, SLDs and overlaps</span></a>. Per-body SLDs and an assembly hierarchy are planned (not implemented).</p></li>
+<li><p>The surface must be <strong>closed</strong> (watertight). Small holes are filled automatically, but a mesh that is still open
+gives a warning and wrong results (“WARNING: mesh is not watertight”).</p></li>
+<li><p><strong>Hollow particles</strong>: draw the cavity as an inner surface. Its orientation is taken from the file (STEP solids and
+STL from CAD programs carry it right); the window lists it as a <em>void</em> of the body and subtracts it. A file written
+inside out, or with the opposite convention throughout (outer surface pointing inwards, voids outwards), is
+corrected and reported in <em>Model info</em>.</p></li>
+<li><p><strong>Several materials</strong>: keep the parts as separate bodies (separate STEP solids, <code class="docutils literal notranslate"><span class="pre">solid</span> <span class="pre">name</span> <span class="pre">…</span> <span class="pre">endsolid</span></code> blocks of an
+ASCII STL, or separate closed surfaces of a binary STL) and give each its SLD. A body inside another <strong>replaces</strong>
+the SLD of its container; bodies that touch keep their own SLDs. Do not fuse parts that are meant to have different
+SLDs. Partly overlapping bodies are detected; resolve them with priorities. All of it in
+<a class="reference internal" href="pycadsas_bodies.html"><span class="std std-doc">Bodies, SLDs and overlaps</span></a>.</p></li>
 <li><p>STL has no units and no curved surfaces: export with a fine enough tessellation for the smallest feature you need
 (the scattering sees the polyhedron, it does not know the original curve).</p></li>
 <li><p>A particle’s position in the file does not matter (everything is taken relative to its centre of mass); its orientation
@@ -324,21 +339,20 @@ does for the 2D pattern.</p></li>
 (relative to the bounding-box diagonal, default 10⁻³) and angle (0.1 rad) control how well curves are approximated; reduce
 them for round particles at high q and look at the face and edge counts in the summary. Tessellation error is a
 geometry error (a sphere becomes an inscribed polyhedron), not a calculation error.</p>
-<p>Three ways to read STEP, tried in this order:</p>
-<ol class="arabic">
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">cadquery-ocp</span></code></strong> in the same Python (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">cadquery-ocp</span></code>). No wheel exists for MSYS2/MinGW Python.</p></li>
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">step2stl</span></code></strong>, a small stand-alone program (<code class="docutils literal notranslate"><span class="pre">pysasfit/cad/cpp/step2stl.cpp</span></code>) built against the installed
-OpenCASCADE. In an MSYS2 UCRT64 shell:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">pacman</span> <span class="o">-</span><span class="n">S</span> <span class="n">mingw</span><span class="o">-</span><span class="n">w64</span><span class="o">-</span><span class="n">ucrt</span><span class="o">-</span><span class="n">x86_64</span><span class="o">-</span><span class="n">opencascade</span> <span class="n">mingw</span><span class="o">-</span><span class="n">w64</span><span class="o">-</span><span class="n">ucrt</span><span class="o">-</span><span class="n">x86_64</span><span class="o">-</span><span class="n">gcc</span>
-<span class="n">cd</span> <span class="n">src</span><span class="o">/</span><span class="n">pysasfit</span><span class="o">/</span><span class="n">cad</span><span class="o">/</span><span class="n">cpp</span> <span class="o">&amp;&amp;</span> <span class="n">sh</span> <span class="n">build_step2stl</span><span class="o">.</span><span class="n">sh</span>        <span class="c1"># writes ../step2stl.exe</span>
-</pre></div>
-</div>
-<p>It is found automatically (next to <code class="docutils literal notranslate"><span class="pre">io.py</span></code>, in <code class="docutils literal notranslate"><span class="pre">cpp/</span></code>, or on the PATH); <code class="docutils literal notranslate"><span class="pre">PYCADSAS_STEP_CONVERTER</span></code> names another path.</p>
-</li>
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">PYCADSAS_STEP_PYTHON</span></code></strong>: the path of a Python interpreter that has <code class="docutils literal notranslate"><span class="pre">cadquery-ocp</span></code>; <code class="docutils literal notranslate"><span class="pre">step_to_stl.py</span></code> then converts the
-file in that interpreter (<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">step_to_stl.py</span> <span class="pre">in.step</span> <span class="pre">out.stl</span> <span class="pre">[deflection</span> <span class="pre">[angular]]</span></code> also works on its own).</p></li>
+<p>Four ways to read STEP (Settings → Preferences → pyCADsas chooses; <em>automatic</em> tries them in this order):</p>
+<ol class="arabic simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">ocp</span></code></strong>: OpenCASCADE in the same Python (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">cadquery-ocp</span></code>, or conda-forge <code class="docutils literal notranslate"><span class="pre">ocp</span></code>). No wheel exists for
+MSYS2/MinGW Python.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">converter</span></code></strong>: the small program <code class="docutils literal notranslate"><span class="pre">step2stl</span></code> (<code class="docutils literal notranslate"><span class="pre">pysasfit/cad/cpp/step2stl.cpp</span></code>) built against the installed
+OpenCASCADE: in an MSYS2 UCRT64 shell <code class="docutils literal notranslate"><span class="pre">pacman</span> <span class="pre">-S</span> <span class="pre">mingw-w64-ucrt-x86_64-opencascade</span> <span class="pre">mingw-w64-ucrt-x86_64-gcc</span></code>, then
+<code class="docutils literal notranslate"><span class="pre">cd</span> <span class="pre">src/pysasfit/cad/cpp</span> <span class="pre">&amp;&amp;</span> <span class="pre">sh</span> <span class="pre">build_step2stl.sh</span></code>. <code class="docutils literal notranslate"><span class="pre">PYCADSAS_STEP_CONVERTER</span></code> names another path.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">freecad</span></code></strong>: any FreeCAD installation (<code class="docutils literal notranslate"><span class="pre">FreeCADCmd</span></code> is looked for in the usual places;
+<code class="docutils literal notranslate"><span class="pre">PYCADSAS_FREECAD</span></code> names another).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">python</span></code></strong>: another Python with OCP, e.g. a conda environment (<code class="docutils literal notranslate"><span class="pre">PYCADSAS_STEP_PYTHON</span></code>); conda environments in the
+home folder are found automatically.</p></li>
 </ol>
-<p>Or convert to STL yourself (FreeCAD, CAD Assistant, …). <code class="docutils literal notranslate"><span class="pre">step2stl</span></code> and <code class="docutils literal notranslate"><span class="pre">step_to_stl.py</span></code> write millimetres.</p>
+<p><em>Settings → STEP readers…</em> shows what is found and tests each reader on the current file; the complete description
+is in the README. Or convert to STL yourself (FreeCAD, CAD Assistant, …). STEP coordinates come out in mm.</p>
 </section>
 <section id="method-and-conventions">
 <h2>Method and conventions<a class="headerlink" href="#method-and-conventions" title="Link to this heading"></a></h2>
@@ -411,7 +425,8 @@ the usual cos/sin pair is turned by LLVM into a call of <code class="docutils li
 <section id="limits">
 <h2>Limits<a class="headerlink" href="#limits" title="Link to this heading"></a></h2>
 <ul class="simple">
-<li><p>Closed, homogeneous, single-SLD particle; overlaps count twice (see above). No core–shell or multi-material models yet.</p></li>
+<li><p>Every body is homogeneous (one SLD); radial or continuous SLD profiles are modelled with several bodies. Partly
+overlapping bodies need the overlap check and priorities (up to four bodies in a common part).</p></li>
 <li><p>Dilute, identical particles; no interference between particles, no polydispersity (use the studio’s tools).</p></li>
 <li><p>The orientation average assumes randomly oriented particles; oriented ensembles are not covered (the 2D pattern is
 one orientation only).</p></li>
@@ -438,19 +453,22 @@ tessellation or the q range for very detailed models; the calculation can be can
 <tr class="row-even"><td><p>“mesh is not watertight”</p></td>
 <td><p>open or self-intersecting STL: repair it in the CAD/mesh program</p></td>
 </tr>
-<tr class="row-odd"><td><p>“N separate bodies are treated as ONE particle”</p></td>
-<td><p>see <a class="reference internal" href="#preparing-a-model">Preparing a model</a></p></td>
+<tr class="row-odd"><td><p>“seem to overlap partly” in <em>Model info</em></p></td>
+<td><p>run <em>Check overlaps</em>; see <a class="reference internal" href="pycadsas_bodies.html#overlapping-bodies"><span class="std std-ref">Bodies, SLDs and overlaps</span></a></p></td>
 </tr>
-<tr class="row-even"><td><p>“orientation quadrature capped …”</p></td>
+<tr class="row-even"><td><p>“No body is shown”</p></td>
+<td><p>all check boxes in <em>Bodies &amp; SLDs</em> are off (hidden bodies do not scatter)</p></td>
+</tr>
+<tr class="row-odd"><td><p>“orientation quadrature capped …”</p></td>
 <td><p>raise “max. quadrature order” or lower q max</p></td>
 </tr>
-<tr class="row-odd"><td><p>crash of Qt windows during a calculation (older versions)</p></td>
+<tr class="row-even"><td><p>crash of Qt windows during a calculation (older versions)</p></td>
 <td><p>fixed: the Python garbage collector is paused while a worker runs</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LLVM</span> <span class="pre">ERROR:</span> <span class="pre">Symbol</span> <span class="pre">not</span> <span class="pre">found:</span> <span class="pre">sincos</span></code> (MSYS2)</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LLVM</span> <span class="pre">ERROR:</span> <span class="pre">Symbol</span> <span class="pre">not</span> <span class="pre">found:</span> <span class="pre">sincos</span></code> (MSYS2)</p></td>
 <td><p>fixed in the numba kernels (see Implementation); update <code class="docutils literal notranslate"><span class="pre">formfactor.py</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>build error <code class="docutils literal notranslate"><span class="pre">M_PI</span></code> for <code class="docutils literal notranslate"><span class="pre">step2stl</span></code></p></td>
+<tr class="row-even"><td><p>build error <code class="docutils literal notranslate"><span class="pre">M_PI</span></code> for <code class="docutils literal notranslate"><span class="pre">step2stl</span></code></p></td>
 <td><p>the build script sets <code class="docutils literal notranslate"><span class="pre">-std=gnu++17</span> <span class="pre">-D_USE_MATH_DEFINES</span></code>; use <code class="docutils literal notranslate"><span class="pre">build_step2stl.sh</span></code></p></td>
 </tr>
 </tbody>
@@ -460,16 +478,17 @@ tessellation or the q range for very detailed models; the calculation can be can
 <h2>Files and tests<a class="headerlink" href="#files-and-tests" title="Link to this heading"></a></h2>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">src</span><span class="o">/</span><span class="n">pysasfit</span><span class="o">/</span><span class="n">cad</span><span class="o">/</span>  <span class="fm">__init__</span><span class="o">.</span><span class="n">py</span>     <span class="n">public</span> <span class="n">API</span> <span class="p">(</span><span class="n">load</span><span class="p">,</span> <span class="n">Polyhedron</span><span class="p">,</span> <span class="n">amplitude</span><span class="p">,</span> <span class="n">powder_average</span><span class="p">,</span> <span class="n">intensity_1d</span><span class="o">/</span><span class="mi">2</span><span class="n">d</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
                    <span class="n">io</span><span class="o">.</span><span class="n">py</span>           <span class="n">STL</span><span class="o">/</span><span class="n">STEP</span> <span class="n">reading</span><span class="p">,</span> <span class="n">units</span><span class="p">,</span> <span class="n">converter</span> <span class="n">lookup</span>
-                   <span class="n">polyhedron</span><span class="o">.</span><span class="n">py</span>   <span class="n">mesh</span> <span class="o">-&gt;</span> <span class="n">planar</span> <span class="n">faces</span><span class="p">,</span> <span class="n">boundary</span> <span class="n">edges</span><span class="p">,</span> <span class="n">moments</span>
+                   <span class="n">polyhedron</span><span class="o">.</span><span class="n">py</span>   <span class="n">mesh</span> <span class="o">-&gt;</span> <span class="n">planar</span> <span class="n">faces</span><span class="p">,</span> <span class="n">boundary</span> <span class="n">edges</span><span class="p">,</span> <span class="n">moments</span><span class="p">,</span> <span class="n">orientation</span> <span class="n">of</span> <span class="n">the</span> <span class="n">surfaces</span>
+                   <span class="n">bodies</span><span class="o">.</span><span class="n">py</span>       <span class="n">Model</span><span class="p">:</span> <span class="n">bodies</span><span class="p">,</span> <span class="n">voids</span><span class="p">,</span> <span class="n">SLDs</span><span class="p">,</span> <span class="n">priorities</span><span class="p">,</span> <span class="n">overlaps</span><span class="p">,</span> <span class="n">slices</span>
+                   <span class="n">overlaps</span><span class="o">.</span><span class="n">py</span>     <span class="n">common</span> <span class="n">parts</span> <span class="n">of</span> <span class="n">overlapping</span> <span class="n">bodies</span> <span class="p">(</span><span class="n">OpenCASCADE</span> <span class="ow">or</span> <span class="n">manifold3d</span><span class="p">)</span>
                    <span class="n">formfactor</span><span class="o">.</span><span class="n">py</span>   <span class="n">Wuttke</span> <span class="n">form</span> <span class="n">factor</span><span class="p">,</span> <span class="n">orientation</span> <span class="n">quadrature</span><span class="p">,</span> <span class="n">absolute</span> <span class="n">scale</span>
                    <span class="n">viewer</span><span class="o">.</span><span class="n">py</span>       <span class="n">software</span><span class="o">-</span><span class="n">rendered</span> <span class="mi">3</span><span class="n">D</span> <span class="n">view</span><span class="p">,</span> <span class="n">I</span><span class="p">(</span><span class="n">q</span><span class="p">)</span> <span class="ow">and</span> <span class="n">pattern</span> <span class="n">plots</span>
                    <span class="n">cli</span><span class="o">.</span><span class="n">py</span><span class="p">,</span> <span class="n">__main__</span><span class="o">.</span><span class="n">py</span>   <span class="n">command</span> <span class="n">line</span>        <span class="n">gui</span><span class="o">.</span><span class="n">py</span>   <span class="n">the</span> <span class="n">window</span> <span class="o">/</span> <span class="n">launcher</span> <span class="n">tab</span>
                    <span class="n">step_to_stl</span><span class="o">.</span><span class="n">py</span><span class="p">,</span> <span class="n">cpp</span><span class="o">/</span><span class="n">step2stl</span><span class="o">.</span><span class="n">cpp</span><span class="p">,</span> <span class="n">cpp</span><span class="o">/</span><span class="n">build_step2stl</span><span class="o">.</span><span class="n">sh</span>   <span class="n">STEP</span> <span class="n">converters</span>
 <span class="n">tests</span><span class="o">/</span><span class="n">test_cad</span><span class="o">.</span><span class="n">py</span><span class="p">,</span> <span class="n">tests</span><span class="o">/</span><span class="n">test_cad_gui</span><span class="o">.</span><span class="n">py</span>     <span class="n">examples</span><span class="o">/</span>   <span class="n">plate_with_hole</span><span class="o">.</span><span class="n">stl</span><span class="p">,</span> <span class="n">box_with_pin</span><span class="o">.</span><span class="n">step</span>
+<span class="n">tools</span><span class="o">/</span><span class="n">cad_screenshots</span><span class="o">.</span><span class="n">py</span>                     <span class="n">renews</span> <span class="n">the</span> <span class="n">pictures</span> <span class="n">of</span> <span class="n">these</span> <span class="n">pages</span>
 </pre></div>
 </div>
-<p>Planned: assemblies with per-body SLDs (nested bodies replace the SLD of their container; partial overlaps by priority
-with a boolean cut), see <a class="reference internal" href="pycadsas_bodies.html"><span class="std std-doc">Bodies, SLDs and overlaps</span></a>.</p>
 </section>
 </section>
 

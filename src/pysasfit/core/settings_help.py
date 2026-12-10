@@ -776,6 +776,22 @@ HELP = {
     "cad.step.timeout":
         "Longest time one STEP conversion by an external program (converter, FreeCAD, other Python) may take "
         "before it is stopped. Large assemblies with fine tessellation can take minutes.",
+    "cad.compute.backend":
+        "Where the form factor of the polyhedra is evaluated for I(q) and the 2D pattern. CPU: numba on all "
+        "cores (numpy without numba). GPU (CuPy): one GPU thread per q vector, the same algorithm and expansions; "
+        "needs an NVIDIA GPU, its driver and CuPy (pixi run -e gpu, or conda install -c conda-forge cupy, which "
+        "brings the CUDA runtime). 'GPU if usable' (the default) uses the GPU for calculations with many q vectors "
+        "and the CPU otherwise; whether a GPU is usable is checked once, on first use, by compiling the kernel and "
+        "comparing a test body with numpy, and a GPU calculation that fails switches to the CPU for the rest of "
+        "the session with a warning. 'GPU' insists on it (an error if it cannot be used). The status line "
+        "after a calculation names the device and the time. 'python -m pysasfit.cad.gpu' compares the backends "
+        "on this computer for a test body.",
+    "cad.compute.precision":
+        "Precision of the edge sums on the GPU. double: identical to the CPU to rounding. single: sin, cos and "
+        "the products of the edge terms in float32, accumulated in double, phases relative to the face centre; "
+        "at small q r_max the sums stay in double. Deviations about 1e-6 of the maximum intensity. Worth it on "
+        "GeForce / RTX cards, which compute double precision 32 to 64 times slower than single; data-centre "
+        "GPUs (A100, H100) are fast in double.",
     # =================================================================== appearance
     "appearance.panel_title.mode":
         "Title bars of the docked panels coloured like window title bars under Windows. 'active panel in "

@@ -174,8 +174,8 @@ src/pysasfit/
                         fitting.py (engine, optimisers, bumps), export.py (csv/xlsx/figure),
                         explorer.py + param_row.py + fit_panel.py + contribution_panel.py (Qt GUI),
                         headers/ (93 plugin headers), templates/, sasfit_lib/ (installed binaries, not in git)
-    oz/                 pyOZgui library modules (ozLib, solvers, closures, polydisperse SAS, fitting, wrappers,
-                        librmsa.dll); oz/gui/ Qt GUI (main_window, oz_solver_tab, the polydisperse tabs, qtkit)
+    oz/                 pyOZgui library modules (ozLib, solvers, closures, polydisperse SAS, fitting, analytic
+                        references); oz/gui/ Qt GUI (main_window, oz_solver_tab, the polydisperse tabs, qtkit)
     density/            core.py (running DENSS, MRC maps, isosurfaces), gui.py (pyDENsity)
     densitymulti/       core.py (contrasts, components, the multi-contrast iteration, averaging, files), gui.py (pyDENSSmulti)
     sld/                core.py (Material, Probe, contrast, scans), bio.py (sequences), entries.py, cli.py, gui.py (pySLDcalculator)
@@ -185,7 +185,8 @@ src/pysasfit/
     sasbox/             old name of toolbox (forwards to it)
 tests/                  sldprofile/, inversion/ (+ data/), studio/ (+ mock SASfit C sources), oz/, oz_gui/, gui/,
                         core/, sasred/, toolbox/, morph/
-extern/oz/              C sources of the OZ helper libraries (build_windows.bat, build_linux.sh)
+extern/oz/              C sources of the optional OZ reference libraries (build_windows.bat, build_linux.sh);
+                        by default the Python ports in studio/ports/sqliquid.py are used
 examples/sldprofile/    demo_hansen2016.py and test data
 examples/studio/        01_evaluate_functions.py ... 05_open_explorer.py (included in the studio manual),
                         example_script.py, oz_example.py, data/ (SASstudio / FitBenchmarking data sets)

@@ -21,6 +21,9 @@
 #include <STEPControl_Reader.hxx>
 #include <StlAPI_Writer.hxx>
 #include <TopExp_Explorer.hxx>
+#include <BRep_Builder.hxx>
+#include <TopoDS_Compound.hxx>
+#include <TopAbs_ShapeEnum.hxx>
 #include <TopoDS_Shape.hxx>
 #include <cstdio>
 #include <string>
@@ -68,7 +71,26 @@ int main(int argc, char** argv) {
         return 1;
       }
     }
-    if (n > 0) return 0;               // no solids: the whole shape below
+    // shells that belong to no solid and faces that belong to no shell (parts modelled as surfaces: screws, nuts ...)
+    BRep_Builder builder;
+    TopoDS_Compound loose;
+    builder.MakeCompound(loose);
+    int nloose = 0;
+    for (TopExp_Explorer ex(shape, TopAbs_SHELL, TopAbs_SOLID); ex.More(); ex.Next(), ++nloose)
+      builder.Add(loose, ex.Current());
+    for (TopExp_Explorer ex(shape, TopAbs_FACE, TopAbs_SHELL); ex.More(); ex.Next(), ++nloose)
+      builder.Add(loose, ex.Current());
+    if (nloose > 0) {
+      char num[16];
+      std::snprintf(num, sizeof num, "_%03d.stl", n);
+      const std::string out = stem + num;
+      if (!writer.Write(loose, out.c_str())) {
+        std::cerr << "step2stl: cannot write " << out << "\n";
+        return 1;
+      }
+      ++n;
+    }
+    if (n > 0) return 0;               // no solids and no surfaces: the whole shape below
   }
   if (!writer.Write(shape, argv[2])) {
     std::cerr << "step2stl: cannot write " << argv[2] << "\n";

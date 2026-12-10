@@ -1,25 +1,26 @@
 # -*- coding: utf-8 -*-
 '''
-Thin ctypes wrapper around SASfit's own square-well ORPA (Optimized
-Random Phase Approximation) C library
-(src/plugins/hs_plus_shoulder_or_well/{sasfit_sq_squarewell_nonlinear_orpa.c,
-squarewell_common.c} in SASfitGit), compiled here as a standalone
-shared library with no SASfit-specific dependencies.
+Nonlinear ORPA (optimized random phase approximation) for the square-well
+fluid, as an analytic reference for pyOZsolver.
+
+Two backends with the same results (see _clib.py for how to choose):
+  - "python" (default): orpa_solve/orpa_sq of pysasfit.studio.ports.sqliquid,
+    the Python port of SASfit's
+    src/plugins/hs_plus_shoulder_or_well/sasfit_sq_squarewell_nonlinear_orpa.c
+    (MINPACK hybr instead of GSL hybrids). Needs no compiled code; agrees with
+    the C library to 1e-11.
+  - "c": liborpa, a stand-alone build of extern/oz/orpa_c_source of the
+    repository (extern/oz/build_linux.sh, or build_windows.bat there; needs
+    GSL), loaded with ctypes from PYSASFIT_OZ_LIB_DIR or next to this file.
 
 Theory: Pini, Parola & Reatto, "A simple approximation for fluids
 with narrow attractive potentials," Molecular Physics 100, 1507
 (2002); arXiv:cond-mat/0109311. Solves the paper's self-consistency
 condition via a projected polynomial correction and GSL's derivative-
-free multiroot solver, with continuation in the well depth for
+free multiroot solver (MINPACK in the port), with continuation in the well depth for
 robustness -- a genuinely different theory from RFA (below) or the
 Sharma-Sharma first-order perturbative square-well formula already in
 oZsolver.py, giving an independent third square-well benchmark.
-
-Requires liborpa.dll (Windows) or liborpa.so (Linux/WSL) to be built
-first from the sources in ./orpa_c_source/ next to this file:
-        cd orpa_c_source
-        gcc -shared -fPIC -O2 -o ../liborpa.so \
-            sw_nonlinear_orpa_core.c squarewell_common.c -I. -lgsl -lgslcblas -lm
 
 IMPORTANT (per the original header's own documented validation): a
 converged solve does not guarantee a PHYSICAL one -- always check
@@ -40,8 +41,9 @@ consistent with ORPA being a genuinely non-perturbative, self-
 consistent theory rather than a first-order expansion.
 '''
 import ctypes
-import os
 import numpy as np
+
+from . import _clib
 
 _lib = None
 _lib_error = None
@@ -51,19 +53,7 @@ def _load_lib():
     global _lib, _lib_error
     if _lib is not None or _lib_error is not None:
         return
-    here = os.path.dirname(os.path.abspath(__file__))
-    candidates = [os.path.join(here, "liborpa.dll"), os.path.join(here, "liborpa.so"),
-                  os.path.join(here, "liborpa.dylib")]
-    for path in candidates:
-        if os.path.exists(path):
-            try:
-                _lib = ctypes.CDLL(path)
-                break
-            except OSError as e:
-                _lib_error = str(e)
-    if _lib is None and _lib_error is None:
-        _lib_error = ("liborpa.dll/.so/.dylib not found next to orpaWrapper.py -- "
-                       "build it first from orpa_c_source/, see this file's own docstring.")
+    _lib, _lib_error = _clib.load_library("orpa")
     if _lib is not None:
         _lib.sw_nonlinear_orpa_create.argtypes = [ctypes.c_double, ctypes.c_double,
                                                    ctypes.c_double, ctypes.c_int]
@@ -76,8 +66,14 @@ def _load_lib():
         _lib.sw_nonlinear_orpa_S.restype = ctypes.c_double
 
 
+def c_available():
+    """True when the C library liborpa can be loaded."""
+    _load_lib()
+    return _lib is not None
+
+
 def orpa_compute(phi, lam, eps_kT, q, k_max=60.0, n_k=6000,
-                  n_continuation_steps=15, eps_kT_start=0.05):
+                  n_continuation_steps=15, eps_kT_start=0.05, backend=None):
     '''
     phi: volume fraction
     lam: well outer range in units of sigma (well width = (lam-1)*sigma)
@@ -95,7 +91,16 @@ def orpa_compute(phi, lam, eps_kT, q, k_max=60.0, n_k=6000,
     Does NOT check S(Q)>=0 itself -- see this module's own docstring
     for why a converged-but-unphysical result is a real, expected
     possibility with this theory, not a bug; check the sign yourself.
+
+    backend: "python", "c", "auto" or None (default of _clib, normally
+    "python"). Both backends evaluate S from the last converged
+    continuation step when the solve fails (ok = False).
     '''
+    if _clib.resolve(backend, c_available) == "python":
+        from pysasfit.studio.ports import sqliquid
+        u, ok = sqliquid.orpa_solve(phi, lam, eps_kT, k_max, n_k, n_continuation_steps, eps_kT_start)
+        q = np.asarray(q, dtype=np.float64)
+        return sqliquid.orpa_sq(q, phi, lam, eps_kT, u), bool(ok)
     _load_lib()
     if _lib is None:
         raise RuntimeError(_lib_error)

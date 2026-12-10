@@ -879,11 +879,16 @@ class OZfixpointOperator:
       #iteration count, or needs about eleven times fewer radial points for a
       #given accuracy.
       #
-      #It is NOT yet the default because switching moves the q grid (offset
-      #by half a spacing, and delta_q = pi/(N delta_r) rather than
-      #pi/((N+1) delta_r)), which shifts every recorded regression value and
-      #every accuracy figure in the documentation. Set transformType = 4 to
-      #try it; see docs/NEXT_SESSION.md for the staged plan.
+      #Type 4 is the default for ONE component (resolvedTransformType()); a
+      #mixture stays on type 1. The q grid moves with it (offset by half a
+      #spacing, delta_q = pi/(N delta_r) rather than pi/((N+1) delta_r)), and
+      #getrArray()/getqArray() must follow resolvedTransformType() too.
+      #Until 2026-12-05 they followed only an EXPLICIT transformType, so a
+      #default one-component solve transformed on the type-4 grid but set the
+      #potential on, and reported S(q) against, the type-1 grid: S(q_k) was
+      #really S((k + 1/2) delta_q) of the type-4 grid, an error of first order
+      #in delta_q (1.9 per cent against exact PY at 400 points per diameter
+      #and N = 16383, 6e-6 after the fix).
       numberOfSamplingPoints = f.shape[-1]
       tType = self.resolvedTransformType()
       if tType == 4:
@@ -1193,7 +1198,11 @@ class OZfixpointOperator:
         self.componentDensities = self.particleDensity*x
 
         N = self.numberOfRadialSamplingPoints
-        r = self.Delta_r*(np.arange(N).astype('float') + 1.0)
+        #the grid of the transform in use: type 4 for a single class, type 1
+        #for a mixture unless set explicitly (was hard-wired to type 1, which
+        #put a single class on a different grid from the one transformed)
+        self._rArrayOverride = None
+        r = self.getrArray()
         EN = np.zeros((p, p, N)); U = np.zeros((p, p, N))
         REP = np.zeros((p, p, N)); ATT = np.zeros((p, p, N))
         setter = getattr(self, setterName)
@@ -2321,8 +2330,10 @@ class OZfixpointOperator:
       if getattr(self, '_rArrayOverride', None) is not None:
           return self._rArrayOverride
       #Offsets must match hankelTransform()'s lr exactly, or the potential is
-      #evaluated on a different grid from the one the transform assumes.
-      if getattr(self, 'transformType', 1) == 4:
+      #evaluated on a different grid from the one the transform assumes --
+      #so this follows resolvedTransformType() (the default 4 for one
+      #component), not only an explicit self.transformType.
+      if self.resolvedTransformType() == 4:
           return self.Delta_r*(np.arange(self.numberOfRadialSamplingPoints).astype('float') + 0.5)
       return self.Delta_r*(np.arange(self.numberOfRadialSamplingPoints).astype('float') + 1.0)
 
@@ -2339,8 +2350,9 @@ class OZfixpointOperator:
       #just expressed in q vs r, so a CSV/ASCII export can safely put
       #both as separate columns of the same table.
       #Must match hankelTransform()'s delta_q and lr exactly, or S(Q) is
-      #plotted and exported against the wrong reciprocal axis.
-      if getattr(self, 'transformType', 1) == 4:
+      #plotted and exported against the wrong reciprocal axis (follows
+      #resolvedTransformType(), see getrArray()).
+      if self.resolvedTransformType() == 4:
           delta_q = np.pi/(self.numberOfRadialSamplingPoints*self.Delta_r)
           return delta_q*(np.arange(self.numberOfRadialSamplingPoints).astype('float') + 0.5)
       delta_q = np.pi/((self.numberOfRadialSamplingPoints + 1.0)*self.Delta_r)

@@ -1,196 +1,150 @@
 # pyCADsas: bodies, scattering length densities and overlaps
 
-> **Status.** Today pyCADsas treats **everything in a file as one particle with one scattering length density (SLD)**.
-> Sections 1 to 3 describe what happens now and how to get several SLDs *today* with a short Python recipe (checked
-> against analytic results, see [tests](#tests)). Sections 4 to 6 are the **planned** per-body SLDs, priorities and the
-> window for them: a specification, **not implemented yet**. Back to the [user guide](pycadsas.md).
+A CAD file can hold more than one material: a core in a shell, a hollow particle, a pin in a plate. pyCADsas
+treats the file as a set of **bodies**, each with its own scattering length density (SLD), in a solvent. This page
+explains what a body is, how the SLDs combine, what happens where bodies overlap, and how to see the result.
+Worked examples with pictures: [examples](pycadsas_examples.md). Back to the [user guide](pycadsas.md).
 
-Contents: [1 Quantities](#1-the-quantities) · [2 What happens now](#2-what-happens-now) · [3 Several SLDs today (Python)](#3-several-slds-today-python-recipe) ·
-[4 Planned: bodies and priorities](#4-planned-bodies-slds-and-priorities) · [5 Planned: the window](#5-planned-the-window) ·
-[6 Planned: overlaps and tolerances](#6-planned-overlaps-touching-slivers-and-reports) · [7 Preparing the CAD model](#7-preparing-the-cad-model)
+## What is a body
 
-## 1 The quantities
+The model consists of **closed surfaces**. Each encloses a volume and is one of:
 
-* A **body** is one closed solid (one connected, watertight surface). A STEP file can hold many; an STL file is one mesh,
-  which may consist of several disconnected bodies (the summary says "N separate bodies"). A closed inner surface whose
-  normals point into the void is a **cavity**, not a body (the summary says "N cavity(ies)").
-* Every body b has a scattering length density ρ<sub>b</sub> (unit 10⁻⁶ Å⁻²; tools to compute it from composition are in
-  the pySASfit SLD tools) and the surrounding **solvent** has ρ<sub>s</sub>. Only the **contrast** matters:
-  Δρ<sub>b</sub> = ρ<sub>b</sub> − ρ<sub>s</sub>. A hole filled with solvent has Δρ = 0.
-* The amplitude of the particle is F(q) = Σ<sub>b</sub> Δρ<sub>b</sub> F(R<sub>b</sub>)(q), where R<sub>b</sub> is the region of space that
-  belongs to body b and F(R) = ∫<sub>R</sub> e<sup>i q·r</sup> dV is the polyhedron form factor of that region. Regions must not
-  overlap: every point has exactly one SLD. The intensity is I = (φ/V<sub>p</sub>) ⟨|F|²⟩ with V<sub>p</sub> the total volume of the
-  bodies, in the units of the [guide](pycadsas.md#method-and-conventions).
+* the outside of a **solid**, normals pointing out of the material;
+* the wall of a **void** (cavity), normals pointing into the void.
 
-The whole difficulty of overlapping CAD solids is to decide **which SLD a point belongs to** where two solids cover it.
+Surfaces are nested: the *parent* of a surface is the smallest surface that encloses it. A **body** is a solid with the
+voids that belong to it. Where the bodies come from:
 
-## 2 What happens now
-
-All surfaces of the file are summed with **one** Δρ: F = Δρ Σ<sub>b</sub> F(V<sub>b</sub>), the V<sub>b</sub> being the bodies as drawn.
-
-| Situation in the CAD file | Result today |
+| File | Bodies |
 |---|---|
-| single solid (also with holes, voids, concave) | correct |
-| solids that only touch (shared or coincident faces) | correct: volumes add, nothing twice |
-| solid with a **cavity**: inner closed surface with normals pointing into the void | correct: volume = outer − cavity, no warning |
-| inner surface with **outward** normals (a core drawn inside) | counted as a second body, see the next row |
-| solid B **inside** solid A (core in a full solid) | B's volume is **added** to A's: density 2 inside B, not "B instead of A" |
-| partial overlap of A and B | the overlap region counts **twice** |
-| bodies meant to have different SLDs | not possible (one Δρ) |
+| STEP | every solid of the file, named from the assembly or product, with the assembly placements applied |
+| ASCII STL | every `solid name … endsolid` block |
+| binary STL, or an ASCII STL with a single block | every separate closed solid surface; bodies that touch along a face cannot be told apart, because the file does not keep them apart |
 
-**Several surfaces in one body** (for example a large sphere with several small spheres inside): the orientation of
-each closed surface is judged relative to the outermost surface of its nest. If the outermost surface has inward
-normals, the whole file uses the opposite convention and all its surfaces are turned around first. After that an inner
-surface with inward normals is a cavity and one with outward normals is a second body that adds its volume. Checked for
-a sphere with five inner spheres in both conventions, as cavities and as inclusions (`test_sphere_with_several_inner_spheres`,
-volume and amplitude).
+The orientation of each surface is taken from the file where it is consistent, and corrected otherwise (a file written
+inside out, or with the opposite convention throughout, a body written inside out, an inconsistently wound
+surface). Corrections are reported in *Model info*. A cavity in the file therefore stays a cavity: the **box with
+a cavity** of the examples has volume 20³ − 8³ = 7488 nm³ and "1 voids".
 
-The orientation of each closed surface is taken from the file: an inner surface with inward normals is a cavity, one
-with outward normals is a body. Inside-out solids elsewhere are turned around automatically. The summary under the model
-and the status line warn when a file contains more than one body; they cannot tell touching bodies from overlapping
-ones. (Before this was handled, a cavity was wrongly turned outward and counted as extra material.)
+## Scattering length densities
 
-## 3 Several SLDs today: Python recipe
+SLDs are in 10⁻⁶ Å⁻². Every body has one, every void has one (empty = filled with solvent), and the solvent has one.
+Double-click an SLD in **Bodies & SLDs** to edit it, or select rows and use *Set SLD of selection*.
 
-For a handful of bodies that do **not overlap** (a core and a shell that only touch, or a shell with a real cavity that
-is filled by the core body) the amplitudes simply add. Load each body from its own file in the same CAD coordinates, give
-it its contrast, and sum with the phase of the body's position:
+The amplitude is a sum over the surfaces k, each weighted with the **change of SLD** across it:
+
+    F(q) = Σ_k ( ρ_inside(k) − ρ_outside(k) ) · F_k(q) · e^{i q·d_k}
+
+where F_k is Wuttke's form factor of the volume the surface encloses and d_k its position. This needs no boolean
+operation, and it gives the rules you would expect:
+
+* **A body inside another body replaces the SLD of its container there.** A core of 5 drawn inside a matrix of 2 is
+  5 inside the core and 2 around it, not 7. (The example *core in box* has F(0) = 2·7488 + 5·512 = 17536.)
+* **A body in a void** sits in the solvent, or in the SLD given to the void (air, a filling).
+* **Touching bodies** keep their own SLDs. A core that fills the cavity of a shell is the usual core–shell particle.
+* **Hidden bodies take no part.** Unchecking a body removes it from the view and from the calculation, as if the file
+  held only the shown bodies; a body inside a hidden container then sits in the region around the container.
+
+From these, I(q) = φ/V ⟨|F|²⟩ with V the material volume of the bodies that are shown; the window also reports
+F(0) = Σ SLD·volume and P(q) = ⟨|F|²⟩/F(0)², and R<sub>g</sub> of the excess SLD (undefined at the match point where F(0)
+= 0). With solvent SLD 0 the SLD of a body is its contrast.
+
+## The Bodies & SLDs panel
+
+* **Table**: one row per body (check box = shown, name, colour, SLD, priority, volume of its material), its voids
+  below it with their volumes. Names can be edited.
+* **Solvent SLD** above the table.
+* **Colours** come from the SLD through the colour map of the Model panel: equal SLDs, equal colours, and a legend
+  shows name and SLD. Click a body in the 3D view and the table follows (and the other way round).
+* **Display** in the Model panel: *all opaque*, *selection opaque, others transparent* (shows where an inner part
+  sits), *selection only*, *all transparent*; *outline* draws the selection in magenta on top of everything.
+* After a change of SLDs nothing is recalculated until you press *Calculate*; the status line says so.
+
+## Overlapping bodies
+
+Two bodies that overlap partly (neither lies inside the other) have a common part that would count for both: with the
+SLDs added, the overlap would scatter with ρ₁ + ρ₂ instead of one of them. When a file is loaded the panel says that
+bodies *seem to overlap* (a sample of points); **Check overlaps** computes the common parts, and lists each one with
+its volume, its mean thickness 2V/A, a verdict and the SLD that applies there.
+
+### Artefact or real?
+
+* **STEP, exact (OpenCASCADE):** the common part of the CAD solids themselves is computed. Solids that only touch
+  (a ball in a spherical pocket of the same radius) have common volume 0; the overlap of their *meshes* then comes only
+  from tessellating curved faces separately: *touching (B-rep volume 0)*, an artefact.
+* **STL (manifold3d):** tessellation slivers show up as very thin common parts. Anything thinner than *artefact if thinner
+  than* is an artefact (default 2 × STEP tolerance × size of the model; editable).
+* **Sampling:** if no engine is available you get penetration depths only; nothing can be resolved.
+
+Artefacts are not resolved by default; their effect on I(q) is negligible for a thickness much smaller than 1/q<sub>max</sub>.
+The check box in the overlap table resolves one anyway, or leaves a real one unresolved (then the SLDs add up there).
+
+### Priorities
+
+The **priority** column holds an integer (default 0). In a common part:
+
+* the body with the highest priority sets the SLD;
+* bodies with equal highest priority share the mean of their SLDs, also for three or more bodies.
+
+The example *overlap* has two boxes A (SLD 2) and B (SLD 5) that overlap in 720 nm³:
+
+| setting | SLD in the common part | material volume | F(0) |
+|---|---|---|---|
+| overlap not resolved | 2 + 5 = 7 (adds up) | 3456 nm³ (counted twice) | 12096 |
+| resolved, equal priority | 3.5 | 2736 nm³ | 9576 |
+| resolved, priority B higher | 5 | 2736 nm³ | 10656 |
+
+Exactly: with e(T) the excess SLD wanted in the region covered by exactly the bodies T,
+
+    F = Σ_b e_b F_b + Σ_{|S|≥2} g(S) F_{∩S},   g(S) = Σ_{T⊆S} (−1)^{|S|−|T|} e(T)
+
+(inclusion–exclusion over the common parts, up to four bodies). The material volume then counts every region once.
+
+### Engines
+
+*Automatic* takes the first that works: **B-rep** (OCP in this Python, STEP files only), **manifold3d** (`pip install
+manifold3d`; wheels exist for python.org and conda Pythons, not for MSYS2), **other Python** (the Python of
+Preferences → pyCADsas, running `overlaps.py` there), **sampling**.
+
+## The slice
+
+The **Slice** dock shows a cross section with the SLD exactly as the calculation uses it (solvent + Σ c_k χ_k), so
+voids, nested bodies, priorities and hidden bodies all show up:
+
+* normal x, y or z of the model, or *⟂ beam* (the detector plane of the 2D-pattern orientation);
+* position by slider or in nm; the plane is drawn as an amber frame in the Model panel (*plane in 3D*);
+* same colour scale as the 3D view; the region outside the particle is drawn with the *solvent SLD* of the Bodies & SLDs
+  panel (default 0), so matrix, voids filled with solvent and the surroundings share one colour. Untick *solvent* to
+  leave the outside white; outlines of the bodies, the selection in magenta;
+* the pointer readout gives the SLD under the cursor ("(solvent)" outside the particle).
+
+A cavity cannot be seen from outside; the slice is the way to check that it is where you meant it to be.
+
+## Python
 
 ```python
-import numpy as np
 import pysasfit.cad as cad
-from pysasfit.cad import formfactor as ff
 
-# (file, contrast in 1e-6 A^-2); all files in the same coordinate system and unit
-parts = [("shell.stl", 4.0), ("core.stl", 1.5)]
-bodies = [(cad.load(f, unit="nm"), d) for f, d in parts]
+M = cad.load_model("part.step", unit="mm")
+M.solvent = 0.0
+M.set_sld([2.0, 5.0])                         # list in body order, or {"shell": 2.0, "core": 5.0}
+M.set_void_sld([None])                        # voids in the order of M.voids(); None = solvent
+M.set_visible([True, True])
+engine, notes = cad.io.find_overlaps(M, "part.step", engine="auto")   # fills M.overlaps
+M.set_priority([0, 1])
+M.overlaps[0].include = True                  # resolve this overlap
 
-def amplitude(q, R=None):
-    """F(q) = sum_b drho_b exp(i q.r_b) F_b(q); r_b = centre of mass of body b in the common frame (P.offset)."""
-    F = 0
-    for P, drho in bodies:
-        off = P.offset if R is None else R @ P.offset          # R: orientation (3x3), None = as drawn
-        F = F + drho * np.exp(1j * (q @ off)) * ff.amplitude(P, q, rotation=R)
-    return F
-
-# orientation average at |q| = 0.4 nm^-1 with the quadrature of the module (order L)
-qm, L = 0.4, 60
-dirs, w = ff._sphere_rule(L)
-F2 = np.dot(w, np.abs(amplitude(qm * dirs)) ** 2)               # <|F|^2> in nm^6 (10^-6 A^-2)^2 -> see below
-V = sum(P.volume for P, _ in bodies)
-I = 1e7 * 0.01 * (1e-4) ** 2 * F2 / V                           # cm^-1 for phi = 0.01, drho in 1e-6 A^-2
+I = cad.intensity_1d(M, q, phi=0.01)          # drho = 1: the SLDs are the contrasts
+s = M.slice(normal=(0, 0, 1), offset=0.0)     # plt.imshow(s["rho"], origin="lower", extent=s["extent"])
 ```
 
-Notes:
-* `P.offset` is the position of the body's centre of mass in the file; a `Polyhedron` stores its vertices relative to it.
-  The phase factor e<sup>i q·offset</sup> puts the bodies back to their relative positions. Forgetting it gives wrong interference.
-* **Nested bodies without cutting.** If body B lies completely inside body A (A is a full solid, no cavity), use the
-  difference of contrasts: F = ρ<sub>A</sub>' F<sub>A</sub> + (ρ<sub>B</sub>' − ρ<sub>A</sub>') F<sub>B</sub>, with ρ' the contrasts to the solvent. Check
-  that B is really inside A; this is the planned container rule (4.2) done by hand.
-* This is orientation averaging of the whole assembly: use the **same** q directions for all bodies (as above).
-* The window, `calc` and `pattern` commands do not do this yet; only the Python route does.
+*File → Copy Python code* writes this for the current state of the window.
 
-## 4 Planned: bodies, SLDs and priorities
+## Checklist for a CAD model
 
-### 4.1 Rules
-
-1. Every body has a name, an SLD (or a contrast), a **priority** (an integer; the list order) and an *included* flag.
-2. A point covered by several bodies belongs to the one with the **highest priority**. Region of body b:
-   R<sub>b</sub> = V<sub>b</sub> minus the union of all bodies with higher priority.
-3. F = Σ<sub>b</sub> (ρ<sub>b</sub> − ρ<sub>s</sub>) F(R<sub>b</sub>). A body with ρ<sub>b</sub> = ρ<sub>s</sub> acts as a *void*: it cuts a hole and adds nothing.
-4. Bodies that only touch need no cut.
-
-### 4.2 Fully nested bodies: no geometry operation
-
-If body B lies completely inside body A, give B the higher priority; then R<sub>A</sub> = V<sub>A</sub> − V<sub>B</sub>, R<sub>B</sub> = V<sub>B</sub> and
-
-    F = (ρ_A − ρ_s) F(V_A) + (ρ_B − ρ_A) F(V_B)
-
-so the inner body *replaces* the SLD of its container and only the two original polyhedra are needed. This is exact and
-the default for core–shell and onion-like models (also for chains of nesting, each body relative to its container). The
-program decides "completely inside" by a point test of the vertices of B and a check that no face of B crosses a face of A.
-
-### 4.3 Partial overlaps: a Boolean cut
-
-If A and B overlap only partly, the user marks which one wins (priority). The loser's region is V<sub>A</sub> minus V<sub>B</sub>, a new
-closed polyhedron computed with a mesh Boolean (manifold3d, or OpenCASCADE for STEP); then
-
-    F = (ρ_A − ρ_s) F(V_A \ V_B) + (ρ_B − ρ_s) F(V_B)
-
-The cut result has planar faces wherever the inputs had them, so the form factor stays exact; curved parts are the
-tessellation of the STEP model as before. With three or more bodies the cuts are applied in priority order.
-
-### 4.4 Solvent and what is "inside"
-
-The solvent is everything outside all bodies and is the reference (Δρ = 0). A cavity inside a body that is not filled by
-another body is solvent-filled; a cavity that is *not* open to the solvent but contains another medium is modelled as a
-body with that medium's SLD and the higher priority.
-
-### 4.5 Output
-
-I(q) = (φ/V<sub>p</sub>) ⟨|F|²⟩ with V<sub>p</sub> = Σ<sub>b</sub> V(R<sub>b</sub>), the volume of all particle regions (not of the solvent). The
-report lists V(R<sub>b</sub>) for every body so that the user can check the partition: Σ V(R<sub>b</sub>) must equal the volume of the union.
-
-## 5 Planned: the window
-
-A **Bodies** group replaces the single contrast box; the model view colours the bodies.
-
-```
- Bodies                                        Solvent SLD  [ 9.4 ] 1e-6 A^-2
- ┌────┬─────┬───────────┬────────┬─────────┬──────────┬────────────────────┐
- │ ✓  │  #  │ name      │ SLD    │ contrast│ volume   │ status             │
- ├────┼─────┼───────────┼────────┼─────────┼──────────┼────────────────────┤
- │ ✓  │  1  │ core      │  3.0   │ −6.4    │ 2.1e3 nm³│ inside shell       │
- │ ✓  │  2  │ shell     │  1.5   │ −7.9    │ 8.4e3 nm³│ overlaps core ⚠    │
- │ ☐  │  3  │ cap       │  6.0   │ −3.4    │ 0.3e3 nm³│ excluded           │
- └────┴─────┴───────────┴────────┴─────────┴──────────┴────────────────────┘
-   [↑] [↓] priority    [Merge bodies with equal SLD]    [Overlap report…]
-```
-
-* Columns: include checkbox, priority (move with ↑ ↓ or drag; row 1 has the highest priority), name (from the STEP
-  product tree or "body k"), SLD (editable), contrast to the solvent (calculated), volume V(R<sub>b</sub>) after cutting, status.
-* Selecting a row highlights the body in the **Model** view; each body has its own colour, an *Opacity* slider makes
-  the container transparent so that inner bodies are visible, "explode" shows the bodies apart.
-* **Status** values: *ok*, *touching*, *inside X* (container rule), *overlaps X* (needs a cut: the priority decides),
-  *negligible overlap* (below the tolerance, treated as touching), *failed* (cut failed, see 6).
-* **Merge bodies with equal SLD** fuses touching or overlapping bodies of equal SLD into one (reduces the face count).
-* "Contrast (dilute, homogeneous particles)" keeps φ; Δρ is replaced by the table. With one body the window behaves as
-  today (one SLD, Δρ = ρ − ρ<sub>s</sub>).
-* **Overlap report…** opens the list of all pairs: intersection volume, relative to the smaller body, and what the program did.
-* Sessions, *Copy Python code* and the `info` / `calc` command line get the same table (`--body NAME=SLD`,
-  `--priority NAME,NAME,…`, `--solvent SLD`).
-
-## 6 Planned: overlaps, touching, slivers and reports
-
-* **Tolerance.** A pair whose intersection volume is below an adjustable fraction of the smaller body (default 10⁻⁶) is
-  treated as touching: no cut, no warning. An overlap of volume δV changes the amplitude by at most |Δρ| δV at every q, so
-  a thin sliver is irrelevant as long as its thickness t ≪ 1/q<sub>max</sub> (t ≈ 10⁻³ nm is harmless up to a few nm⁻¹; 0.5 nm is not).
-* **Coincident faces.** Boolean cuts are the numerically delicate step when faces coincide. Touching bodies are never
-  cut, only added, which is why the rule above skips them. A failed cut leaves the pair marked *failed*; the calculation
-  does not start until the pair is resolved (priority change, tolerance, or a repaired model).
-* **Unresolved partial overlaps** are reported and can be rejected; the program never silently counts a volume twice.
-* **Curved surfaces** are tessellated (STEP tolerance and angle); coincident curved faces of two STEP bodies tessellate
-  differently and produce slivers: raise the tolerance of the overlap test slightly or model the interface once.
-
-## 7 Preparing the CAD model
-
-Valid today and with the planned bodies:
-
-* Model each material as its **own closed solid**. Do not fuse parts that are meant to have different SLDs.
-* Prefer **touching** to overlapping: a shell with a real cavity and a core that exactly fills it, instead of a core drawn
-  into a full solid. Touching needs no cut.
-* If an inner body must lie in a container, make it **completely inside** (not poking out): the container rule is exact
-  and fast.
-* Use the CAD program's interference check to find overlaps before export: CATIA clash analysis, AutoCAD `INTERFERE`,
-  FreeCAD Part ▸ Boolean ▸ *Common*, Fusion 360 *Interference*.
-* Give the parts meaningful names in the CAD file; STEP keeps them for the body list.
-* Export every body in the **same coordinate system and unit**; position matters for the interference between bodies.
-
-## Tests
-
-Cavities, inside-out surfaces and an island inside a cavity are checked in `tests/test_cad.py` (`test_cavity_is_a_void`,
-`test_core_with_outward_normals_adds`, `test_inside_out_bodies_are_turned_around`, `test_island_in_a_cavity`).
-
-The Python recipe of section 3 is checked in `tests/test_cad.py::test_assembly_recipe`: two touching boxes with equal
-contrast reproduce the single merged box (also rotated), and a box core in a box shell reproduces the analytic
-amplitude ρ<sub>A</sub>(F<sub>A</sub> − F<sub>B</sub>) + ρ<sub>B</sub> F<sub>B</sub>, both to 10⁻¹⁵ relative.
+1. Export bodies **separately** if they have different SLDs (STEP solids, STL blocks); do not fuse them.
+2. Make a cavity an inner surface; check *Model info* for "voids" and the volume.
+3. Load, set the units, read volume and bounding box in *Model info*.
+4. Set the SLDs; look at the *Slice* in two directions.
+5. If *Model info* warns about overlaps: *Check overlaps*, then priorities for the real ones.
+6. Calculate.

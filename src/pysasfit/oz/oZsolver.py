@@ -1392,10 +1392,8 @@ class OZsolver(OZfixpointOperator):
           return
      
       numberOfRadialSamplingPoints = self.getNumberOfRadialSamplingPoints()
-      delta_r = self.getDelta_r()
-      delta_q = np.pi/((numberOfRadialSamplingPoints + 1.0)*delta_r)
-      #we start qArray at delta_q, not zero, as in fix point operator
-      qArray = delta_q*(np.arange(numberOfRadialSamplingPoints).astype('float') + 1.0)
+      #the q grid of the transform in use (type 1 or 4), the same as getSq()'s
+      qArray = self.getqArray()
       Sq = np.zeros(numberOfRadialSamplingPoints).astype('float')
       for qIndex in range(numberOfRadialSamplingPoints):
           Sq[qIndex] = self.calculateAnalyticalStructureFactorForHS(qArray[qIndex])

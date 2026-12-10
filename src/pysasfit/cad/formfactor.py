@@ -14,8 +14,8 @@ Numerically unstable limits are replaced by their Taylor expansions
 J. Wuttke, J. Appl. Cryst. 54 (2021), "Numerically stable form factor of any polygon and polyhedron".
 The expansions are exact to the order given below, so the result is smooth everywhere.
 
-Overlapping bodies: all surfaces of a model are summed, i.e. the model is ONE particle with ONE contrast and a
-region covered by two bodies counts twice.  Model overlap-free (see README_pyCADsas.md, "Overlapping bodies").
+Several bodies with their own SLDs, voids and overlaps: see :mod:`pysasfit.cad.bodies` and docs/cad/pycadsas_bodies.md.
+A single Polyhedron is one homogeneous body.
 """
 from __future__ import annotations
 
@@ -137,6 +137,65 @@ def _args(P):
     return (P.gn, P.gc, P.gA, P.gJ, P.gR, P.goff, P.em, P.ev, P.volume, P.Q, P.rmax)
 
 
+# ----------------------------------------------------------------------
+# backend: CPU (numba, else numpy) or GPU (CuPy, see :mod:`pysasfit.cad.gpu`)
+# ----------------------------------------------------------------------
+BACKENDS = ("cpu", "cupy", "auto")
+GPU_MIN_Q = 4096     # with "auto", fewer q vectors than this are computed on the CPU (launch and transfer overhead)
+_backend = {"name": (os.environ.get("PYCADSAS_BACKEND") or "auto").lower(), "precision": "double"}
+
+
+def set_backend(name="auto", precision=None):
+    """Where amplitudes are computed: "auto" (the default: the GPU if CuPy finds a usable one -- see
+    :func:`pysasfit.cad.gpu.available` -- for calculations of at least :data:`GPU_MIN_Q` q vectors, else the CPU;
+    a GPU calculation that fails falls back to the CPU with a RuntimeWarning), "cpu" (numba if installed, else
+    numpy) or "cupy" (the GPU; an error if CuPy cannot use one). ``precision``: "double" (default) or "single" for
+    the GPU edge sums. The environment variable PYCADSAS_BACKEND sets the start value."""
+    name = str(name or "auto").lower()
+    if name not in BACKENDS:
+        raise ValueError(f"unknown backend {name!r}; choose from {', '.join(BACKENDS)}")
+    if name == "cupy":
+        from . import gpu
+        ok, info = gpu.available()
+        if not ok:
+            raise RuntimeError(info)
+    _backend["name"] = name
+    if precision is not None:
+        if precision not in ("double", "single"):
+            raise ValueError("precision must be 'double' or 'single'")
+        _backend["precision"] = precision
+
+
+def get_backend():
+    """(backend name as set, GPU precision)."""
+    return _backend["name"], _backend["precision"]
+
+
+def _use_gpu(n):
+    name = _backend["name"]
+    if name == "cpu":
+        return False
+    from . import gpu
+    if not gpu.available()[0]:
+        if name == "cupy":
+            raise RuntimeError(gpu.available()[1])
+        return False
+    return name == "cupy" or n >= GPU_MIN_Q
+
+
+def backend_info():
+    """One line: which backend computes, for the window's status line."""
+    name, prec = get_backend()
+    cpu = "numba" if HAVE_NUMBA else "numpy"
+    if name == "cpu":
+        return f"CPU ({cpu})"
+    from . import gpu
+    ok, info = gpu.available()
+    if not ok:
+        return f"CPU ({cpu}); GPU not usable: {info}"
+    return f"GPU ({info}; {prec} precision)" + (f", CPU ({cpu}) for small calculations" if name == "auto" else "")
+
+
 def amplitude(P, q, rotation=None, use_numba=True):
     """Complex form factor F(q) [nm^3] for q vectors (N,3) in nm^-1.
 
@@ -148,6 +207,17 @@ def amplitude(P, q, rotation=None, use_numba=True):
     q = np.atleast_2d(np.asarray(q, float))
     if rotation is not None:
         q = q @ np.asarray(rotation, float)          # F_rot(q) = F(R^T q)
+    if use_numba and _use_gpu(len(q)):
+        from . import gpu
+        try:
+            return gpu.amplitude(P, q, _backend["precision"])
+        except Exception as exc:
+            if _backend["name"] != "auto":
+                raise
+            import warnings
+            reason = f"GPU calculation failed ({type(exc).__name__}: {exc}); computing on the CPU from now on"
+            gpu.disable(reason)
+            warnings.warn(reason, RuntimeWarning)
     if use_numba and HAVE_NUMBA:
         return _amplitude_nb(np.ascontiguousarray(q), *_args(P))
     return _amplitude_numpy(P, q)
@@ -196,12 +266,34 @@ def powder_average(P, q, oversampling=1.0, max_order=300, use_numba=True, progre
                       f"{(max_order - 8) / (2 * oversampling * P.rmax):.3g} nm^-1; "
                       "increase max_order for converged results", RuntimeWarning)
     out = np.empty_like(q)
+    if use_numba and _use_gpu(GPU_MIN_Q):             # GPU: the directions of many |q| per launch
+        return _powder_average_batched(P, q, L, use_numba, progress, out)
     for i, (qm, order) in enumerate(zip(q, L)):
         if progress is not None and progress(i, len(q)) is False:
             raise InterruptedError("cancelled")
         dirs, wt = _sphere_rule(int(order))
         F = amplitude(P, qm * dirs, use_numba=use_numba)
         out[i] = np.dot(wt, F.real ** 2 + F.imag ** 2)
+    return out
+
+
+def _powder_average_batched(P, q, L, use_numba, progress, out, batch=262144):
+    """powder_average with the directions of several |q| values in one call (GPU: few, large launches)."""
+    i, n = 0, len(q)
+    while i < n:
+        if progress is not None and progress(i, n) is False:
+            raise InterruptedError("cancelled")
+        idx, vecs, size = [], [], 0
+        while i < n and (not idx or size + len(_sphere_rule(int(L[i]))[1]) <= batch):
+            dirs, wt = _sphere_rule(int(L[i]))
+            idx.append((i, size, len(wt), wt))
+            vecs.append(q[i] * dirs)
+            size += len(wt)
+            i += 1
+        F = amplitude(P, np.vstack(vecs), use_numba=use_numba)
+        F2 = F.real ** 2 + F.imag ** 2
+        for j, s, m, wt in idx:
+            out[j] = np.dot(wt, F2[s:s + m])
     return out
 
 

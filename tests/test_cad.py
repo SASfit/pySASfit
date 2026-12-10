@@ -655,3 +655,20 @@ def test_hidden_bodies_equal_model_without_them():
     assert N.forward == pytest.approx((3.0 - 0.5) * 64) and N.volume == pytest.approx(64)
     sl = N.slice((0, 0, 1), 0.0, n=60)
     assert np.nanmax(sl["rho"]) == pytest.approx(3.0) and np.isnan(sl["rho"][0, 0])
+
+
+def test_hole_in_surface_is_closed_and_slice_does_not_leak(tmp_path):
+    """A triangle missing in a hollow box: the hole is capped (volume 1000 - 216), the slice fill stays inside."""
+    outer, inner = trimesh.creation.box((10, 10, 10)), trimesh.creation.box((6, 6, 6))
+    inner.invert()
+    m = trimesh.util.concatenate([outer, inner])
+    tri = m.vertices[m.faces]
+    k = next(i for i in range(len(tri)) if np.allclose(tri[i][:, 1], 5) and tri[i][:, 0].min() < 0 < tri[i][:, 0].max())
+    keep = np.arange(len(tri)) != k
+    path = tmp_path / "open.stl"
+    trimesh.Trimesh(tri[keep].reshape(-1, 3), np.arange(3 * keep.sum()).reshape(-1, 3), process=False).export(path)
+    M = pc.io.load_model(str(path))
+    assert any("hole" in w for w in M.warnings)
+    assert M.volume == pytest.approx(784.0)
+    s = M.slice(normal=(1, 0, 0), n=40, solvent=True)
+    assert (s["rho"] > 0.5).sum() * (2 * 1.02 * M.rmax / 40) ** 2 == pytest.approx(100 - 36, rel=0.15)

@@ -355,14 +355,19 @@ def test_physicality_screen_always_on():
     with pytest.warns(RuntimeWarning, match="min S\\(Q\\)"):
         r = ozLib.solve("LennardJones", solver="scipy Newton-Krylov", **kw)
     assert r.converged and not r.physical and r.minSq < 0
-    # scipy Anderson lands on an unphysical root here too (min S = -13.7), KIN_FP on the physical one
+    # MDIIS lands on an unphysical root here too (min S = -14.2); the fixed-point solvers (scipy Anderson,
+    # Picard, Biggs-Andrews, KIN_FP) on the physical one, min S = 0.2106. (Before the grid fix of 2026-12-05
+    # scipy Anderson also went unphysical and the physical root had min S = 0.2168: the type-4 transform was
+    # run with the potential on the type-1 grid.)
     with pytest.warns(RuntimeWarning, match="min S\\(Q\\)"):
-        r = ozLib.solve("LennardJones", solver="scipy Anderson", **kw)
+        r = ozLib.solve("LennardJones", solver="MDIIS", **kw)
     assert not r.physical
+    r = ozLib.solve("LennardJones", solver="scipy Anderson", **kw)
+    assert r.physical and abs(r.minSq - 0.2106) < 1e-3
     kin = "sundials4py: Fixed-Point (Anderson)"
     if kin in ozLib.SOLVER_CLASSES:
         r = ozLib.solve("LennardJones", solver=kin, **kw)
-        assert r.physical and abs(r.minSq - 0.2168) < 1e-3
+        assert r.physical and abs(r.minSq - 0.2106) < 1e-3
 
 
 def test_residual_check_overrides_solver_claim():

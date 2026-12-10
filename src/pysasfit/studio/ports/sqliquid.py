@@ -448,14 +448,18 @@ def _sw_phat(j, k):
 _ORPA_CACHE = {}
 
 
-def _orpa_solve(phi, lam, eps):
-    key = (phi, lam, eps)
+def _orpa_solve(phi, lam, eps, k_max=60.0, n_k=6000, nsteps=15, eps_start=0.05):
+    """(u, ok) of sw_nonlinear_orpa_solve: continuation in the well depth from eps_start to eps in nsteps steps.
+
+    On failure u holds the last converged step, as in C (whose sw_nonlinear_orpa_S then still evaluates S)."""
+    nsteps = max(int(nsteps), 2)
+    key = (phi, lam, eps, k_max, n_k, nsteps, eps_start)
     if key in _ORPA_CACHE:
         return _ORPA_CACHE[key]
     from scipy import optimize
 
     rho = 6.0 * phi / math.pi
-    k = 1e-4 + (60.0 - 1e-4) * np.arange(6000) / 5999
+    k = 1e-4 + (k_max - 1e-4) * np.arange(n_k) / (n_k - 1)
     chs = _sw_c0_hat(k, phi)
     P = np.array([_sw_phat(j, k) for j in range(4)])
     w = np.empty_like(k)  # trapezoid weights
@@ -464,8 +468,8 @@ def _orpa_solve(phi, lam, eps):
     w[1:-1] = (dk[:-1] + dk[1:]) / 2
     u = np.zeros(4)
     ok = True
-    for i in range(15):
-        e = 0.05 + (eps - 0.05) * i / 14
+    for i in range(nsteps):
+        e = eps_start + (eps - eps_start) * i / (nsteps - 1)
         x = math.expm1(e)
         base = chs + _sw_fhat_mayer(k, x, lam)
 
@@ -494,7 +498,17 @@ def _sq_sw_orpa(q, p, psi=None):
     u, ok = _orpa_solve(phi, lam, eps)
     if not ok:
         raise ValueError("nonlinear ORPA did not converge")
-    k = np.asarray(q, float) * 2 * R
+    return orpa_sq(np.asarray(q, float) * 2 * R, phi, lam, eps, u)
+
+
+def orpa_solve(phi, lam, eps, k_max=60.0, n_k=6000, nsteps=15, eps_start=0.05):
+    """Public form of the ORPA solve (used by pysasfit.oz.orpaWrapper): returns (u, ok)."""
+    return _orpa_solve(phi, lam, eps, k_max, n_k, nsteps, eps_start)
+
+
+def orpa_sq(k, phi, lam, eps, u):
+    """S(k) of sw_nonlinear_orpa_S, k = q sigma, for the basis coefficients u of orpa_solve."""
+    k = np.asarray(k, float)
     c = _sw_c0_hat(k, phi) + _sw_fhat_mayer(k, math.expm1(eps), lam) + sum(u[j] * _sw_phat(j, k) for j in range(4))
     return 1.0 / (1.0 - 6.0 * phi / math.pi * c)
 
@@ -704,19 +718,31 @@ def _rmsa_sqfun(mode, eta_t, eta, gek0, ak0):
     return 0, res, sol
 
 
+class RMSAError(ValueError):
+    """Failure of rmsa_solve; ``code`` is the negative status of rmsa.c (see rmsa_error_string there)."""
+
+    def __init__(self, message, code):
+        super().__init__(message)
+        self.code = code
+
+
 def rmsa_solve(eta, gek, ak):
-    """rmsa_solve of rmsa.c: MSA, rescaled (Hansen-Hayter) when the contact value g(1+) comes out negative."""
+    """rmsa_solve of rmsa.c: MSA, rescaled (Hansen-Hayter) when the contact value g(1+) comes out negative.
+
+    The returned dict also carries ``rescale_iterations`` (0 without rescaling) and ``g1`` (the contact value at
+    the final, possibly rescaled, volume fraction), like the status and contactValue of the C RMSASolution."""
     st, res, sol = _rmsa_sqfun("full", eta, eta, gek, ak)
     if st == -4:
-        raise ValueError("RMSA: no physical root of the quartic")
+        raise RMSAError("RMSA: no physical root of the quartic", -4)
     if sol["g1"] >= 0.0:
+        sol["rescale_iterations"] = 0
         return sol
     et = min(eta, 0.2)
     it = 0
     while True:
         it += 1
         if it > 80:
-            raise ValueError("RMSA: rescaling did not converge")
+            raise RMSAError("RMSA: rescaling did not converge", -1)
         if et <= 0.0:
             et = eta / it
         if et > 0.6:
@@ -731,7 +757,9 @@ def rmsa_solve(eta, gek, ak):
             break
     _, res, sol = _rmsa_sqfun("final", new, eta, gek, ak)
     if new > 0.64 or new < eta:
-        raise ValueError("RMSA: rescaled volume fraction out of range")
+        raise RMSAError("RMSA: rescaled volume fraction out of range", -3)
+    sol["rescale_iterations"] = it
+    sol["g1"] = res
     return sol
 
 
@@ -934,6 +962,22 @@ def _y_solve(Z, K, phi):
         if tot < best:
             best, sel = tot, j
     return sols[sel]
+
+
+def one_yukawa_solve(Z, K, phi):
+    """(a, b, c, d) of Y_SolveEquations (2Y_OneYukawa.c); raises ValueError without a real root.
+
+    Use with sq_one_yukawa_coeffs(q sigma, Z, K, phi, a, b, c, d) (used by pysasfit.oz.oneYukawaWrapper)."""
+    return _y_solve(Z, K, phi)
+
+
+def one_yukawa_equations(Z, K, phi, a, b, c, d):
+    """Residuals of the three linear and the nonlinear equation (Y_LinearEquation_1..3, Y_NonlinearEquation)."""
+    e = math.exp(-Z)
+    return (b - 12 * phi * (-a / 8.0 - b / 6.0 + d / Z**2 + c * (1 / Z**2 - e * (0.5 + (1 + Z) / Z**2))),
+            1 - a - 12 * phi * (-a / 3.0 - b / 2.0 + d / Z + c * (1 / Z - (1 + Z) * e / Z)),
+            K / e - Z * d * (1 - 12 * phi * _y_q(Z, Z, a, b, c, d)),
+            c + d - 12 * phi * ((c + d) * _y_sigma(Z, Z, a, b, c, d) - c * e * _y_tau(Z, Z, a, b, c)))
 
 
 def _yukawa_phi(R, phi, molarity):
@@ -1486,19 +1530,22 @@ def _rfa_residual(n, eta, lam, beps, A, B, d, with40):
     return r39 + r40
 
 
-def _rfa_solve(variant, eta, lam_steps, beps_steps):
+def _rfa_solve(variant, eta, lam_steps, beps_steps, check_gr=True):
+    """Solve RFA1/RFA2; beps_steps are the step energies beta u_j (> 0 shoulder, < 0 well) as in rfa_piecewise.c.
+
+    check_gr: also require g(r) >= 0 in the first shell, as the SASfit plugin does (rfa1_solve itself does not)."""
     try:
-        return _rfa_solve1(variant, eta, lam_steps, beps_steps)
+        return _rfa_solve1(variant, eta, lam_steps, beps_steps, check_gr=check_gr)
     except ValueError:
         pass
     # continuation in the well depths (the C plugin warm-starts from the previous parameters)
     x = None
     for f in np.linspace(0.1, 1.0, 10):
         x = _rfa_solve1(variant, eta, lam_steps, [f * b for b in beps_steps], x0_in=x, raw=True)
-    return _rfa_solve1(variant, eta, lam_steps, beps_steps, x0_in=x)
+    return _rfa_solve1(variant, eta, lam_steps, beps_steps, x0_in=x, check_gr=check_gr)
 
 
-def _rfa_solve1(variant, eta, lam_steps, beps_steps, x0_in=None, raw=False):
+def _rfa_solve1(variant, eta, lam_steps, beps_steps, x0_in=None, raw=False, check_gr=True):
     from scipy import optimize
 
     n = len(lam_steps)
@@ -1540,9 +1587,10 @@ def _rfa_solve1(variant, eta, lam_steps, beps_steps, x0_in=None, raw=False):
     A[0], B[0] = d["A0"], d["B0"]
     res = {"n": n, "eta": eta, "lam": lam, "A": A, "B": B, "d": d}
     # physical check of the C plugin: g(r) >= 0 in the first coordination shell
-    for r in np.arange(1.0, 2.0, 0.005):
-        if _rfa_rdf(res, r) < 0.0:
-            raise ValueError("RFA: converged, but g(r) < 0 in the first shell (no physical solution)")
+    if check_gr:
+        for r in np.arange(1.0, 2.0, 0.005):
+            if _rfa_rdf(res, r) < 0.0:
+                raise ValueError("RFA: converged, but g(r) < 0 in the first shell (no physical solution)")
     return res
 
 
@@ -1632,6 +1680,16 @@ def _sq_rfa_pw(variant, nsteps):
         return _rfa_sq(_RFA_CACHE[key], np.asarray(q, float) * 2.0 * R)
 
     return f
+
+
+def rfa_solve(variant, eta, lam_steps, beps_steps, check_gr=True):
+    """Public form of the RFA solve (used by pysasfit.oz.rfaWrapper); raises ValueError without a solution."""
+    return _rfa_solve(variant, eta, lam_steps, beps_steps, check_gr=check_gr)
+
+
+def rfa_sq(sol, k):
+    """S(k) of rfa_structure_factor, k = q sigma, for a solution of rfa_solve."""
+    return _rfa_sq(sol, k)
 
 
 _RFAS = "plugins/RFA/sasfit_sq_"

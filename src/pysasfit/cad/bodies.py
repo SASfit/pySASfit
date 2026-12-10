@@ -32,9 +32,190 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .polyhedron import Polyhedron, _cancel_coincident, _closed, orient_surfaces, winding_number
+from .polyhedron import Polyhedron, _cancel_coincident, _closed, _edges, orient_surfaces, winding_number
 
 __all__ = ["Surface", "Body", "Overlap", "Model"]
+
+
+#: containers with more triangles than this are tested with rays (trimesh) instead of the winding number
+BIG_CONTAINER = 20000
+
+
+def _contains(j, tris, cache):
+    """Function points -> bool array (inside surface j): parity of the crossings of a ray along +z, with the
+    triangles pre-selected by their bounding boxes in x, y (cached). Cheap for surfaces with very many facets."""
+    if j not in cache:
+        V, T = tris[j]
+        tri = V[T]                                                # n x 3 x 3
+        xy_lo, xy_hi = tri[:, :, :2].min(1), tri[:, :, :2].max(1)
+        eps = 1e-7 * float(np.ptp(V, axis=0).max())
+        shift = eps * np.array([0.7234, 0.3141])                  # a ray through an edge or vertex is a rare accident
+
+        def contains(P):
+            out = np.zeros(len(P), bool)
+            for m, p in enumerate(np.asarray(P, float)):
+                q = p[:2] + shift
+                c = np.nonzero(np.all((xy_lo <= q) & (xy_hi >= q), axis=1))[0]
+                if len(c) == 0:
+                    continue
+                t = tri[c]
+                a, b2, c2 = t[:, 0, :2], t[:, 1, :2], t[:, 2, :2]
+                d = (b2[:, 1] - c2[:, 1]) * (a[:, 0] - c2[:, 0]) + (c2[:, 0] - b2[:, 0]) * (a[:, 1] - c2[:, 1])
+                ok = np.abs(d) > 1e-300
+                l1 = ((b2[:, 1] - c2[:, 1]) * (q[0] - c2[:, 0]) + (c2[:, 0] - b2[:, 0]) * (q[1] - c2[:, 1])) / np.where(ok, d, 1)
+                l2 = ((c2[:, 1] - a[:, 1]) * (q[0] - c2[:, 0]) + (a[:, 0] - c2[:, 0]) * (q[1] - c2[:, 1])) / np.where(ok, d, 1)
+                l3 = 1.0 - l1 - l2
+                hit = ok & (l1 > 0) & (l2 > 0) & (l3 > 0)
+                z = l1 * t[:, 0, 2] + l2 * t[:, 1, 2] + l3 * t[:, 2, 2]
+                out[m] = int(np.count_nonzero(hit & (z > p[2]))) % 2 == 1
+            return out
+
+        cache[j] = contains
+    return cache[j]
+
+
+def _weld(V, T):
+    """Merge vertices closer than 1e-6 x the size of the model (rounding differences of the faces of a tessellated
+    STEP solid at their common edges); returns the new vertices and triangles (degenerate ones are still in)."""
+    from scipy.spatial import cKDTree
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    V = np.asarray(V, float)
+    tol = 1e-6 * float(np.linalg.norm(V.max(0) - V.min(0))) if len(V) else 0.0
+    pairs = cKDTree(V).query_pairs(tol, output_type="ndarray") if tol > 0 else np.zeros((0, 2), int)
+    if len(pairs):
+        g = coo_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), shape=(len(V), len(V)))
+        _, lab = connected_components(g, directed=False)
+    else:
+        lab = np.arange(len(V))
+    keep, first = np.unique(lab, return_index=True)
+    Vn = V[first]
+    return Vn, lab[np.asarray(T, int)]
+
+
+def _boundary_loops(T):
+    """The boundary of a triangle surface (edges used more often in one direction than in the other) arranged in
+    loops: lists of vertex indices in the direction of the boundary edges."""
+    from collections import Counter, defaultdict
+    cnt = Counter()
+    for a, b, c in np.asarray(T, int).tolist():
+        cnt[(a, b)] += 1
+        cnt[(b, c)] += 1
+        cnt[(c, a)] += 1
+    nxt = defaultdict(list)
+    for (a, b), n in cnt.items():
+        for _ in range(max(n - cnt.get((b, a), 0), 0)):
+            nxt[a].append(b)
+    loops = []
+    while nxt:
+        a0 = next(iter(nxt))
+        loop, a = [a0], a0
+        while True:
+            b = nxt[a].pop()
+            if not nxt[a]:
+                del nxt[a]
+            if b == a0:
+                break
+            loop.append(b)
+            a = b
+            if a not in nxt:                                     # a broken chain: leave it
+                break
+        if len(loop) >= 3:
+            loops.append(loop)
+    return loops
+
+
+def _ear_fill(V, loop):
+    """Triangles that close a boundary loop: ear clipping, the shortest diagonal first, so that a thin slit is zipped
+    up from its narrow side and a planar loop is capped by a plane."""
+    import heapq
+    P = loop[::-1]                                               # the cap runs against the boundary edges
+    n = len(P)
+    prv, nxt = [(i - 1) % n for i in range(n)], [(i + 1) % n for i in range(n)]
+    alive, ver = [True] * n, [0] * n
+    cost = lambda i: float(np.linalg.norm(V[P[prv[i]]] - V[P[nxt[i]]]))
+    heap = [(cost(i), i, 0) for i in range(n)]
+    heapq.heapify(heap)
+    tris, left = [], n
+    while left > 3 and heap:
+        _, i, v = heapq.heappop(heap)
+        if not alive[i] or v != ver[i]:
+            continue
+        p, q = prv[i], nxt[i]
+        tris.append((P[p], P[i], P[q]))
+        alive[i] = False
+        left -= 1
+        nxt[p], prv[q] = q, p
+        for j in (p, q):
+            ver[j] += 1
+            heapq.heappush(heap, (cost(j), j, ver[j]))
+    rest = [P[i] for i in range(n) if alive[i]]
+    if len(rest) == 3:
+        tris.append(tuple(rest))
+    return tris
+
+
+def _close_holes(V, T):
+    """Close the holes of a triangle surface: the boundary loops (edges used by one triangle only) are capped.
+    Returns (triangles, text describing what was closed or '' if nothing could be done)."""
+    import trimesh
+    T = np.asarray(T, int)
+    area = lambda F: 0.5 * np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1).sum()
+    m = trimesh.Trimesh(V, T, process=False)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            trimesh.repair.fix_winding(m)
+    except Exception:
+        pass
+    W = np.asarray(m.faces, int)                                 # consistently wound
+    loops = _boundary_loops(W)
+    if not loops:
+        return T, "", 0.0
+    caps = [t for loop in loops for t in _ear_fill(V, loop)]
+    F = np.vstack([W, np.array(caps, int)]) if caps else W
+    if not caps or not _closed(F):
+        return T, "", 0.0
+    frac = area(np.array(caps, int)) / area(W)
+    return F, (f"{len(loops)} hole(s) in the surface closed with caps (cap area {area(np.array(caps, int)):.4g} nm², "
+               f"{100 * frac:.2g} % of the surface); check the CAD model"), frac
+
+
+def _signed_volume(V, T):
+    T = np.asarray(T, int)
+    return float(np.einsum("ij,ij->", V[T[:, 0]], np.cross(V[T[:, 1]], V[T[:, 2]])) / 6.0)
+
+
+def _convex_hull(V, T):
+    """Outward oriented triangles of the convex hull of the vertices used by T (indices into V)."""
+    from scipy.spatial import ConvexHull
+    idx = np.unique(np.asarray(T, int))
+    hull = ConvexHull(V[idx])
+    F = idx[hull.simplices]
+    centre = V[idx].mean(0)
+    n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    flip = np.einsum("ij,ij->i", n, V[F[:, 0]] - centre) < 0
+    F[flip] = F[flip][:, ::-1]
+    return F
+
+
+def _nholes(T):
+    """Number of boundary loops (edges used an odd number of times)."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    a, b = _edges(T)
+    lo, hi = np.minimum(a, b), np.maximum(a, b)
+    key = lo.astype(np.int64) * (int(hi.max()) + 1) + hi
+    u, inv, cnt = np.unique(key, return_inverse=True, return_counts=True)
+    odd = u[cnt % 2 == 1]
+    if len(odd) == 0:
+        return 0
+    n = int(hi.max()) + 1
+    e0, e1 = odd // n, odd % n
+    g = coo_matrix((np.ones(len(odd)), (e0, e1)), shape=(n, n))
+    nc, lab = connected_components(g, directed=False)
+    return len(set(lab[np.concatenate([e0, e1])].tolist()))
+
 
 
 @dataclass
@@ -118,6 +299,10 @@ class Model:
         s = Surface(P, "solid", 0, np.zeros(3), name=name)
         return cls([s], [Body(name, [0], sld)], centre=P.offset, watertight=P.watertight)
 
+    #: a body whose holes had to be closed with caps of more than this fraction of its surface is replaced by its
+    #: convex hull (the caps are then not a repair but a guess)
+    HULL_FRACTION = 0.10
+
     @classmethod
     def from_mesh(cls, vertices, triangles, body_ids=None, names=None, merge_coplanar=True):
         """Model from a triangle mesh; ``body_ids`` (one per triangle) groups the triangles into bodies (STEP solids,
@@ -127,14 +312,11 @@ class Model:
         V0 = np.asarray(vertices, float)
         T0 = np.asarray(triangles, int)
         ids = np.zeros(len(T0), int) if body_ids is None else np.asarray(body_ids, int)
-        m = trimesh.Trimesh(V0, T0, process=False)
-        m.merge_vertices()
-        V = np.array(m.vertices, float)
-        T = np.array(m.faces, int)
+        V, T = _weld(V0, T0)
         ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])
         T, ids = T[ok], ids[ok]
         rng = np.random.default_rng(0)
-        warns, watertight, flipped = [], True, 0
+        warns, watertight, flipped, hulled, gvol = [], True, 0, [], []
         raw = []                           # (oriented filled triangles, kind, group, polyhedron)
         groups = list(dict.fromkeys(ids.tolist()))
         for g in groups:
@@ -142,14 +324,27 @@ class Model:
             Tg = Tg[_cancel_coincident(Tg)]
             if len(Tg) == 0:
                 continue
-            label = names[g] if names is not None and g < len(names) else f"body {g + 1}"
+            label = names[g] if names is not None and g < len(names) and names[g] else f"body {g + 1}"
             if not _closed(Tg):
-                watertight = False
-                warns.append(f"{label}: surface not closed, results may be wrong")
+                Tclosed, note, frac = _close_holes(V, Tg)
+                if note:
+                    warns.append(f"{label}: {note}")
+                if note and frac > cls.HULL_FRACTION:        # most of the surface is missing: the caps are nonsense
+                    try:
+                        Th = _convex_hull(V, Tg)
+                        hulled.append((label, abs(_signed_volume(V, Tclosed)), abs(_signed_volume(V, Th)), len(warns)))
+                        Tclosed = Th
+                    except Exception:                        # noqa: BLE001 -- degenerate: keep the closed surface
+                        pass
+                Tg = Tclosed
+                if not _closed(Tg):
+                    watertight = False
+                    warns.append(f"{label}: surface not closed, results may be wrong")
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 To, info = orient_surfaces(trimesh.Trimesh(V, Tg, process=False))
             flipped += info["flipped"]
+            gvol.append(abs(_signed_volume(V, To)))
             lab, solid = info["labels"], info["solid"]
             for k in range(len(solid)):
                 Tk = To[lab == k]
@@ -164,6 +359,13 @@ class Model:
                         warns.append(f"{label}: a surface was skipped ({exc})")
                         continue
                 raw.append((kind, g, P))
+        total = float(sum(gvol)) or 1.0
+        for label, v_closed, v_hull, pos in reversed(hulled):
+            warns[pos - 1] = (f"{label}: {warns[pos - 1].split(': ', 1)[1]}; MORE THAN {100 * cls.HULL_FRACTION:.0f} % "
+                              f"of the surface is missing in the CAD model, so the body is replaced by its convex hull "
+                              f"(volume {v_hull:.4g} nm³ instead of {v_closed:.4g} nm³ with the caps; the hull "
+                              f"overestimates, the volume of the whole model is uncertain by up to "
+                              f"{100 * abs(v_hull - v_closed) / total:.2g} %)")
         if not raw:
             raise ValueError("the model contains no closed surface")
 
@@ -177,13 +379,28 @@ class Model:
         probes = [_probes(s.poly, 9, rng) + s.d for s in surfaces]
         inside = np.zeros((n, n), bool)
         vols = np.array([s.volume for s in surfaces])
+        cache = {}
+        lo = [tv[0].min(0) for tv in tris]
+        hi = [tv[0].max(0) for tv in tris]
         for i in range(n):
             for j in range(n):
                 if i == j or vols[j] <= vols[i] * (1 + 1e-9):
                     continue
-                w = np.array([abs(winding_number(p, *tris[j])) for p in probes[i]])
-                inn, out = int((w > 0.75).sum()), int((w < 0.25).sum())
-                inside[i, j] = inn > 0 and out == 0           # a single point outside: not enclosed
+                if np.any(probes[i] < lo[j] - 1e-9) or np.any(probes[i] > hi[j] + 1e-9):
+                    continue                                     # a probe outside the bounding box: not enclosed
+                if len(tris[j][1]) > BIG_CONTAINER:           # many facets: parity of a ray count is much cheaper
+                    cont = _contains(j, tris, cache)
+                    if cont is not None:
+                        inside[i, j] = bool(np.all(cont(probes[i])))
+                        continue
+                inn = 0
+                for p in probes[i]:                           # a single point outside: not enclosed, stop there
+                    w = abs(winding_number(p, *tris[j]))
+                    if w < 0.25:
+                        inn = -1
+                        break
+                    inn += w > 0.75
+                inside[i, j] = inn > 0
         for i in range(n):
             cont = [j for j in range(n) if inside[i, j]]
             surfaces[i].parent = min(cont, key=lambda j: vols[j]) if cont else -1
@@ -236,6 +453,9 @@ class Model:
             return
         pts = {k: _probes(self.surfaces[k].poly, 40, rng) + self.surfaces[k].d for k in sol}
         tris = {k: (self.surfaces[k].poly.vertices + self.surfaces[k].d, self.surfaces[k].poly.triangles) for k in sol}
+        lo = {k: tris[k][0].min(0) - 1e-9 for k in sol}
+        hi = {k: tris[k][0].max(0) + 1e-9 for k in sol}
+        cache = {}
         for a in sol:
             for b in sol:
                 if a >= b or self.surfaces[a].body == self.surfaces[b].body:
@@ -243,8 +463,15 @@ class Model:
                 for i, j in ((a, b), (b, a)):
                     if self._encloses(j, i) or self._encloses(i, j):
                         continue
-                    w = np.array([abs(winding_number(p, *tris[j])) for p in pts[i]])
-                    if (w > 0.75).any():
+                    near = pts[i][np.all((pts[i] >= lo[j]) & (pts[i] <= hi[j]), axis=1)]     # only these can be inside
+                    if len(near) == 0:
+                        continue
+                    cont = _contains(j, tris, cache) if len(tris[j][1]) > BIG_CONTAINER else None
+                    if cont is not None:
+                        hit = bool(np.any(cont(near)))
+                    else:
+                        hit = any(abs(winding_number(p, *tris[j])) > 0.75 for p in near)
+                    if hit:
                         pair = (self.surfaces[a].body, self.surfaces[b].body)
                         if pair not in self.partial_overlaps:
                             self.partial_overlaps.append(pair)
@@ -618,10 +845,42 @@ class Model:
         u = np.cross(v, n)
         return u, v, n
 
-    def slice(self, normal=(0, 0, 1), offset=0.0, n=300, half=None, up=None, basis=None):
+    @staticmethod
+    def _fill_rows(a, b, grid):
+        """Even-odd fill of the closed contour given by the segments a->b, row by row (pixel rows = v)."""
+        n = len(grid)
+        chi = np.zeros((n, n), bool)
+        for j, y in enumerate(grid):
+            m = (a[:, 1] <= y) != (b[:, 1] <= y)                                 # half-open: no double count
+            if not m.any():
+                continue
+            t = (y - a[m, 1]) / (b[m, 1] - a[m, 1])
+            xs = np.sort(a[m, 0] + t * (b[m, 0] - a[m, 0]))
+            chi[j] = (np.searchsorted(xs, grid) % 2) == 1
+        return chi
+
+    @classmethod
+    def _fill(cls, a, b, grid):
+        """Even-odd fill in both directions (rows and columns); a pixel is inside only if both agree.  For a closed
+        contour the two are identical; where the surface has a hole the fill of one direction runs out to the border
+        of the picture, the other one does not, so the leak is removed."""
+        rows = cls._fill_rows(a, b, grid)
+        cols = cls._fill_rows(a[:, ::-1], b[:, ::-1], grid).T
+        return rows & cols
+
+    @staticmethod
+    def _open_ends(a, b, tol):
+        """End points of the cut lines that are not shared with a second line: the cut of a hole in the surface."""
+        pts = np.vstack([a, b])
+        key = np.round(pts / tol).astype(np.int64)
+        _, inv, cnt = np.unique(key, axis=0, return_inverse=True, return_counts=True)
+        return pts[cnt[inv.ravel()] % 2 == 1]
+
+    def slice(self, normal=(0, 0, 1), offset=0.0, n=300, half=None, up=None, basis=None, solvent=False):
         """SLD in the plane {r : r.n = offset} (model coordinates, centred; nm).
 
-        Returns a dict: ``rho`` (n x n, NaN outside every body that takes part), ``extent`` (u_min, u_max, v_min, v_max
+        Returns a dict: ``rho`` (n x n; outside every body that takes part: NaN, or with ``solvent=True`` the solvent
+        SLD), ``inside`` (n x n bool, True inside a body), ``extent`` (u_min, u_max, v_min, v_max
         for imshow, origin='lower'), ``segments`` {surface index: (m, 2, 2) array of the cut lines in (u, v)},
         ``basis`` (u, v, n). The SLD is the one of the scattering calculation: rho = solvent + sum_k c_k chi_k with
         the coefficients of :meth:`coefficients` (priorities, voids, hidden bodies included); every closed surface is
@@ -635,6 +894,7 @@ class Model:
         rho = np.full((n, n), self.solvent, float)
         inside_any = np.zeros((n, n), bool)
         segments = {}
+        gaps, open_surfaces = [], []
         origin = offset * nn
         for k, sf in enumerate(self.surfaces):
             if not self.surface_visible(k):
@@ -649,20 +909,19 @@ class Model:
             if c[k] == 0.0 and sf.kind == "overlap":
                 continue
             a, b = seg[:, 0], seg[:, 1]
-            chi = np.zeros((n, n), bool)
-            for j, y in enumerate(grid):
-                m = (a[:, 1] <= y) != (b[:, 1] <= y)                             # half-open: no double count
-                if not m.any():
-                    continue
-                t = (y - a[m, 1]) / (b[m, 1] - a[m, 1])
-                xs = np.sort(a[m, 0] + t * (b[m, 0] - a[m, 0]))
-                chi[j] = (np.searchsorted(xs, grid) % 2) == 1
+            chi = self._fill(a, b, grid)
+            gap = self._open_ends(a, b, 1e-6 * half)
+            if len(gap):
+                gaps.append(gap)
+                open_surfaces.append(k)
             rho += c[k] * chi
             if sf.kind == "solid":
                 inside_any |= chi
-        rho[~inside_any] = np.nan
-        return {"rho": rho, "extent": (-half, half, -half, half), "segments": segments, "basis": (u, v, nn),
-                "offset": float(offset)}
+        if not solvent:
+            rho[~inside_any] = np.nan
+        return {"rho": rho, "inside": inside_any, "extent": (-half, half, -half, half), "segments": segments,
+                "basis": (u, v, nn), "offset": float(offset),
+                "gaps": np.vstack(gaps) if gaps else np.zeros((0, 2)), "open_surfaces": open_surfaces}
 
     # ------------------------------------------------------------------ text
     def summary(self) -> str:

@@ -1,0 +1,84 @@
+# Tests on every push and pull request (Linux, Windows, macOS); distributable packs (tools/pack.py, pixi-pack)
+# on every push to the main branch, on version tags and by hand (Actions -> build -> Run workflow).
+# A tag v* (e.g. v0.2.0) also creates a GitHub release with all packs attached.
+name: build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      QT_QPA_PLATFORM: offscreen          # Qt tests without a display
+      PYSASFIT_NO_NUMBA: ""               # keep numba (set to 1 to test the numpy paths)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          environments: dev
+          cache: true
+          locked: true                    # pixi.lock must be committed and up to date
+      - name: tests
+        run: pixi run -e dev test
+
+  pack:
+    name: pack (${{ matrix.platform }})
+    # every push to main/master, version tags, manual runs; not for other branches or pull requests
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'))
+    strategy:
+      fail-fast: false
+      matrix:
+        # pixi-pack packs for any platform from Linux; one job per pack keeps each within the runner's disk space
+        platform: [win-64, linux-64, osx-arm64, osx-64, win-64-cuda, linux-64-cuda]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          environments: default
+          cache: true
+          locked: true
+      - name: build the pack
+        run: pixi run python tools/pack.py ${{ matrix.platform }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pysasfit-${{ matrix.platform }}
+          path: |
+            dist/pysasfit-*.ps1
+            dist/pysasfit-*.sh
+          retention-days: 14
+          compression-level: 0            # the packs are compressed already
+
+  release:
+    name: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, pack]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

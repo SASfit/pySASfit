@@ -1,5 +1,44 @@
 # Installation
 
+## With pixi (any platform)
+
+[pixi](https://pixi.sh) builds the whole environment from `pixi.toml` and `pixi.lock` in the repository:
+Python, Qt and the compiled packages from conda-forge, pySASfit itself editable from the source folder. No
+compiler, MSYS2 or SASfit binaries are needed.
+
+```bash
+cd pySASfit
+pixi run gui                 # launcher with all tools (default environment, with OpenCASCADE for STEP files)
+pixi run -e dev test         # test suite
+pixi run -e gpu gui          # + CuPy: pyCADsas on an NVIDIA GPU (Windows/Linux; needs only the NVIDIA driver)
+pixi run -e full gui         # + PyVista window, SasView models, docs tools
+pixi run -e docs docs        # build this documentation
+pixi shell                   # a shell in the default environment
+```
+
+The environments are combinations of the features in `pixi.toml`, which mirror the extras of `pyproject.toml`.
+After changing dependencies run `pixi lock` and commit `pixi.lock`.
+
+### Distributable packs
+
+`pixi-pack` turns an environment into one self-extracting file per platform, for computers without pixi or
+without network access:
+
+```bash
+pixi run pack-win            # dist/pysasfit-<version>-win-64.ps1
+pixi run pack-linux          # dist/pysasfit-<version>-linux-64.sh
+pixi run pack-mac            # dist/pysasfit-<version>-osx-arm64.sh and -osx-64.sh
+pixi run pack-all            # all four
+pixi run pack-gpu            # the gpu environment for Windows and Linux with CUDA 13
+```
+
+All packs can be built on one computer. `tools/pack.py` first builds pySASfit as a wheel (pure Python, one for
+every platform) and injects it, since pixi-pack cannot bundle the editable source install. On the target computer
+run the `.ps1` (PowerShell) or `.sh` file; it unpacks into `./env`, and `env\python -m pysasfit.gui.launcher`
+(Windows) or `env/bin/python -m pysasfit.gui.launcher` starts the launcher.
+
+## With pip
+
 ```bash
 cd pySASfit
 pip install -e ".[gui,dev]"     # library + PySide6/matplotlib GUIs + pytest

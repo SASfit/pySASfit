@@ -3,6 +3,8 @@
 Small-angle scattering from CAD models: reads STL and STEP, shows the model, and computes the orientation-averaged
 I(q) or a 2D detector pattern with Wuttke's exact polyhedron form factor.
 
+**Documentation:** [user guide](docs/cad/pycadsas.md) · [bodies, SLDs, overlaps](docs/cad/pycadsas_bodies.md) · [examples with pictures](docs/cad/pycadsas_examples.md)
+
 Start: tab "pyCADsas" of the launcher, `pysasfit-cad [model.stl|model.step]` or `python -m pysasfit.cad [model]`.
 Command line (no window):  `python -m pysasfit.cad info|view|calc|pattern FILE ...`;
 `python -m pysasfit.cad readers [FILE.step]` lists (and tries) the ways of reading STEP files.
@@ -24,12 +26,12 @@ The last session (inputs, SLDs, colour maps, panel layout) is restored; nothing 
 
 STEP needs OpenCASCADE. Any one of four readers is enough; *automatic* (default) uses the first that works:
 
-| reader      | what is needed |
-|-------------|----------------|
-| `ocp`       | the module `OCP` in the Python that runs pySASfit: pip package `cadquery-ocp` or conda-forge package `ocp` (`conda install -c conda-forge cadquery ocp`). pyCADsas uses OCP directly; `cadquery` itself is not needed, and without OCP it does not work. |
-| `converter` | `step2stl(.exe)`: `sh cpp/build_step2stl.sh` in the MSYS2 UCRT64 shell (needs `mingw-w64-ucrt-x86_64-opencascade`, `gcc`). The OpenCASCADE DLLs of MSYS2 are put on its PATH, so it also works when pySASfit is started from a shortcut. |
+| reader      | what is needed                                                                                                                                                                                                                                                              |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ocp`       | the module `OCP` in the Python that runs pySASfit: pip package `cadquery-ocp` or conda-forge package `ocp` (`conda install -c conda-forge cadquery ocp`). pyCADsas uses OCP directly; `cadquery` itself is not needed, and without OCP it does not work.                    |
+| `converter` | `step2stl(.exe)`: `sh cpp/build_step2stl.sh` in the MSYS2 UCRT64 shell (needs `mingw-w64-ucrt-x86_64-opencascade`, `gcc`). The OpenCASCADE DLLs of MSYS2 are put on its PATH, so it also works when pySASfit is started from a shortcut.                                    |
 | `freecad`   | any FreeCAD installation (Windows installer, MSYS2 package, conda). `FreeCADCmd` is found in the usual places (Program Files\FreeCAD*\bin, PATH, `<msys2>/ucrt64/bin`, conda environments). It runs in FreeCAD's own Python, so a different Python version does not matter. |
-| `python`    | another Python with OCP, e.g. a conda environment with `ocp` / `cadquery`. Conda environments under the home folder (anaconda3, miniconda3, miniforge3, .conda, …) are found automatically and run without activation (their `Library\bin` DLL folder is put on the PATH). |
+| `python`    | another Python with OCP, e.g. a conda environment with `ocp` / `cadquery`. Conda environments under the home folder (anaconda3, miniconda3, miniforge3, .conda, …) are found automatically and run without activation (their `Library\bin` DLL folder is put on the PATH).  |
 
 Settings → Preferences → pyCADsas chooses the reader and the paths (`cad.step.reader`, `cad.step.freecad`,
 `cad.step.converter`, `cad.step.python`, `cad.step.timeout`). The environment variables `PYCADSAS_FREECAD`,
@@ -161,20 +163,20 @@ fine it is.
 
 Files in the existing tree
 
-| changed | |
-|---|---|
-| src/pysasfit/__init__.py | sub-package `cad` listed |
-| src/pysasfit/gui/launcher.py | TOOLS entry, description; preferences page `cad` (`_TOOL_KEYS`) |
-| src/pysasfit/resources/__init__.py | TOOLS / WORDMARKS / TOOL_COLOURS entries for pyCADsas |
-| src/pysasfit/core/settings_schema.py, settings_help.py, docs/preferences.md | page pyCADsas (`cad.step.*`) |
-| pyproject.toml | extras `cad`, `cad-step`; script `pysasfit-cad` |
+| changed                                                                     |                                                                 |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| src/pysasfit/__init__.py                                                    | sub-package `cad` listed                                        |
+| src/pysasfit/gui/launcher.py                                                | TOOLS entry, description; preferences page `cad` (`_TOOL_KEYS`) |
+| src/pysasfit/resources/__init__.py                                          | TOOLS / WORDMARKS / TOOL_COLOURS entries for pyCADsas           |
+| src/pysasfit/core/settings_schema.py, settings_help.py, docs/preferences.md | page pyCADsas (`cad.step.*`)                                    |
+| pyproject.toml                                                              | extras `cad`, `cad-step`; script `pysasfit-cad`                 |
 
-| new | |
-|---|---|
-| src/pysasfit/cad/ | the package (formfactor, polyhedron, bodies, io, viewer, cli, gui, step_to_stl, cpp/step2stl) |
-| src/pysasfit/resources/{icons,menu-icons,logos}/pyCADsas/ | logo files |
-| tools/make_pycadsas_logo.py | regenerates the logo |
-| tests/test_cad.py, tests/test_cad_gui.py | tests |
-| examples/ | plate_with_hole.stl, box_with_pin.step |
+| new                                                       |                                                                                               |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| src/pysasfit/cad/                                         | the package (formfactor, polyhedron, bodies, io, viewer, cli, gui, step_to_stl, cpp/step2stl) |
+| src/pysasfit/resources/{icons,menu-icons,logos}/pyCADsas/ | logo files                                                                                    |
+| tools/make_pycadsas_logo.py                               | regenerates the logo                                                                          |
+| tests/test_cad.py, tests/test_cad_gui.py                  | tests                                                                                         |
+| examples/                                                 | plate_with_hole.stl, box_with_pin.step                                                        |
 
 Method, units, accuracy notes: see the module docstrings of formfactor.py, polyhedron.py and io.py.
