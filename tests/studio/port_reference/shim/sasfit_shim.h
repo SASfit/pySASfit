@@ -133,4 +133,6 @@ scalar sasfit_eps_get_comp(void);
 scalar sasfit_erfcinv(scalar y);
 scalar sasfit_gammaincinv(scalar a, scalar y);
 double r8_besk(double nu, double x);
+/* batch 10 (2026-11-24): every sub-batch adds its shim declarations in shim_<tag>.h and code in shim_<tag>.c */
+#include "shim_batch10.h"
 #endif

@@ -41,12 +41,31 @@ def test_attenuator_of_the_direct_beam():
     from pysasfit.sasred.absolute import direct_beam_attenuator
     from pysasfit.sasred.reduce import load_instrument
     inst = load_instrument("sans_i")
+    v, rel, text = direct_beam_attenuator("1", 6.0, inst, coll_m=18.0)  # measured 2026-12 (0.6 nm, 18 m coll.)
+    assert v == pytest.approx(0.0028) and "measured" in text and "not known" not in text and "0.00164" in text
+    v, rel, text = direct_beam_attenuator("1", 10.0, inst, coll_m=8.0)
+    assert v == pytest.approx(0.0028) and "1 nm and 8 m collimation" in text and "not known" in text
+    assert direct_beam_attenuator("1", 6.0, inst, 0.0017)[0] == 0.0017
+    assert direct_beam_attenuator("0", 6.0, inst)[0] == 1.0
+    # without a measurement: the water check at its wavelength, else the nominal factor
+    att = inst["attenuator"]["1"]
+    att.pop("measured")
+    att["transmission"] = att["nominal"]
     v, rel, text = direct_beam_attenuator("1", 6.0, inst)
     assert v == pytest.approx(0.00164) and rel == 0.02 and "water calibration" in text
     v, rel, text = direct_beam_attenuator("1", 10.0, inst)            # calibration at 0.6 nm only
-    assert v == pytest.approx(0.002061856) and "nominal" in text
-    assert direct_beam_attenuator("1", 6.0, inst, 0.0017)[0] == 0.0017
-    assert direct_beam_attenuator("0", 6.0, inst)[0] == 1.0
+    assert v == pytest.approx(1 / 600, rel=1e-4) and "nominal" in text
+
+
+def test_measured_attenuators_are_the_default():
+    from pysasfit.sasred.reduce import attenuator_transmission, load_instrument
+    inst = load_instrument("sans_i")
+    measured = {"1": 0.0028, "2": 0.0126, "3": 0.3172, "4": 0.0728, "5": 0.3151}
+    for sel, v in measured.items():
+        for coll in (18.0, 8.0, 4.5):
+            t, _, text, kind = attenuator_transmission(inst, sel, 6.0, coll)
+            assert t == pytest.approx(v) and kind == "measured" and (("not known" in text) == (coll != 18.0))
+    assert attenuator_transmission(inst, "0", 6.0, 18.0)[0] == 1.0
 
 
 @pytest.fixture(scope="module")
@@ -78,7 +97,8 @@ def _eff(t, c, read):
 
 def test_direct_beam_agrees_with_water(setup, tmp_path):
     """Water at 8 m reduced as a sample: with its own water and with the direct beam of 8 m + the efficiency map
-    of the 2 m water. The attenuator of the direct beam comes from the water calibration (2 %)."""
+    of the 2 m water. The attenuator 1 of the direct beam: its water calibration at 8 m collimation (0.00164),
+    given by hand (the default is the 18 m-collimation measurement 0.0028, a factor 1.7 apart)."""
     from pysasfit.sasred import absolute as ab
     from pysasfit.sasred.core.averaging import q_edges
     from pysasfit.sasred.reduction_table import RowSet
@@ -96,6 +116,7 @@ def test_direct_beam_agrees_with_water(setup, tmp_path):
     path = eff2.save(tmp_path / "eff2m.h5")
     t = copy.deepcopy(t8)
     t.scale, t.efficiency = "direct_beam", str(path)
+    t.direct_beam_attenuator = 0.00164
     eff = ab.load_efficiency(t.efficiency)
     r2, rd = ab.reduce_row(t, row, read, (c8.x, c8.y), e, efficiency=eff)
     assert r2.absolute and rd.intensity.unit == "1/cm/sr" and r2.parameters["scale"] == "direct_beam"
@@ -103,10 +124,10 @@ def test_direct_beam_agrees_with_water(setup, tmp_path):
     assert np.all(np.abs(ratio[1:] - 1) < 0.05), ratio                 # beyond the beam-stop edge of the 2 m map
     assert abs(np.median(ratio) - 1) < 0.025
     assert any(n.startswith("direct beam Φ") for n in rd.notes)
-    assert any("water calibration" in n for n in rd.notes)
+    assert any("given by hand" in n for n in rd.notes)
     assert any("pixels of the efficiency map are estimates" in n for n in rd.notes)
     budget_keys = set(rd.intensity.terms)
-    assert any(k.startswith("flood:") for k in budget_keys) and "attenuator_db:1" in budget_keys
+    assert any(k.startswith("flood:") for k in budget_keys)
     # by-hand attenuator transmission scales Φ inversely
     t.direct_beam_attenuator = 0.00164 * 1.1
     _, rd2 = ab.reduce_row(t, row, read, (c8.x, c8.y), e, efficiency=eff)

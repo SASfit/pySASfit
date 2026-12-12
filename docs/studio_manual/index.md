@@ -25,6 +25,7 @@ complete description of every option is in the {doc}`reference <../studio>` and 
 - {doc}`sesans_msas`: SESANS data (`.ses`) and multiple small-angle scattering (SASfit's transform).
 - {doc}`polarisation`: polarised neutrons – magnetic models and what a data set measured (I+, I−, flipper off/on, …).
 - {doc}`python_ports`: Python ports of SASfit C plugins and their comparison with the C code.
+- {doc}`functions/index`: reference sheets of the model functions – sketch, mathematics, parameters, plots, references.
 - {doc}`results`: Result tab, correlations, Excel, CSV, summary figure, size distributions.
 - {doc}`scripting`: Python examples for functions, models, the fitting engine and the export.
 - {doc}`extending`: own functions, SasView adapter, where things are found.
@@ -40,6 +41,7 @@ fitting
 sesans_msas
 polarisation
 python_ports
+functions/index
 results
 scripting
 extending

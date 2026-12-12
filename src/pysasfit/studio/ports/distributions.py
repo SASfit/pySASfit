@@ -1235,14 +1235,14 @@ class _WLE(_Dist):
 
     def cdf(self, x):
         x = np.asarray(x, float)
-        tmp = -self.b * np.log1p(-_lindley_F(np.maximum(x, 0), self.t))
+        tmp = self.b * _lindley_mlogS(np.maximum(x, 0), self.t)
         return np.where(x < 0, 0.0, -np.expm1(-(tmp**self.a)))
 
     def pdf(self, x):
         x = np.asarray(x, float)
         t, a, b = self.t, self.a, self.b
         xx = np.maximum(x, 0)
-        tmp = -b * np.log1p(-_lindley_F(xx, t))
+        tmp = b * _lindley_mlogS(xx, t)
         with np.errstate(divide="ignore", invalid="ignore"):
             v = a * b * t * t * (1 + xx) / (1 + t + t * xx) * tmp ** (a - 1) * np.exp(-(tmp**a))
         return np.where((x < 0) | ~np.isfinite(v), 0.0, v)
@@ -1250,6 +1250,13 @@ class _WLE(_Dist):
     def q(self, y):
         with np.errstate(divide="ignore", invalid="ignore"):
             return 1.0 / self.pdf(self.Q(y))
+
+
+def _lindley_mlogS(x, t):
+    """-log(1 - F_Lindley(x)) = t x - log(1 + t x/(t+1)) without the cancellation of log(1 - F) for F -> 1
+    (2026-11-28; the form -log1p(-F) jumped to inf at t x ~ 37, which cut the tail of w_l_e)."""
+    x = np.asarray(x, float)
+    return np.where(x <= 0, 0.0, t * x - np.log1p(t * np.maximum(x, 0) / (t + 1)))
 
 
 def _lindley_F(x, t):
@@ -1391,6 +1398,141 @@ class _UEGL(_Dist):
             return 1.0 / self.pdf(self.Q(y))
 
 
+# ---- 2026-12-11: the four t_r_y distributions that were C stubs (G-C{E}, LL-L{GL}, P-W{GL}, E-L{LL})
+class _QuantileDist(_Dist):
+    native = "quantile"
+
+    def q(self, y):
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+            return np.exp(-self.logpdf(self.Q(y)))
+
+    def pdf(self, x):
+        with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+            v = np.exp(self.logpdf(np.asarray(x, float)))
+        return np.where(np.isfinite(v), v, 0.0)
+
+
+class _GCE(_QuantileDist):
+    """Gamma-Cauchy{exponential}: F = P(alpha, -log(1 - F_C(x))/beta), F_C Cauchy with scale theta."""
+
+    def __init__(self, theta, alpha, beta):
+        self.t, self.a, self.b = float(theta), float(alpha), float(beta)
+        # power-law tails x^-(1+alpha) (x -> -inf) and x^-(1+1/beta) (x -> inf): E[X^k] for k < min(alpha, 1/beta)
+        self.kmax = min(abs(self.a), 1.0 / abs(self.b))
+
+    def Q(self, y):
+        y = np.asarray(y, float)
+        yy = np.where(y >= 1, 1 - _NRIQ, np.where(y <= 0, 0.5, y))
+        v = self.t / np.tan(np.pi * np.exp(-self.b * special.gammaincinv(self.a, yy)))
+        return np.where(y <= 0, -np.inf, v)
+
+    def logpdf(self, x):
+        x = np.asarray(x, float)
+        S = np.arctan2(self.t, x) / np.pi
+        t = -np.log(S)
+        return (-np.log(np.pi * self.t * (1 + (x / self.t) ** 2)) + (self.a - 1) * np.log(t)
+                + (1 / self.b - 1) * np.log(S) - math.lgamma(self.a) - self.a * math.log(self.b))  # fmt: skip
+
+    def cdf(self, x):
+        S = np.arctan2(self.t, np.asarray(x, float)) / np.pi
+        return special.gammainc(self.a, -np.log(S) / self.b)
+
+
+def _log1pexp(z):
+    z = np.asarray(z, float)
+    return np.where(z > 30, z + np.log1p(np.exp(-np.minimum(z, 700))), np.log1p(np.exp(np.minimum(z, 30))))
+
+
+class _LLLGL(_QuantileDist):
+    """Log-logistic-logistic{GL}: F = g/(1+g), g = ((1+e^z)^w - 1)/c, z = (x-mu)/sigma."""
+
+    def __init__(self, mu, sigma, c, w):
+        self.mu, self.s, self.c, self.w = float(mu), float(sigma), float(c), float(w)
+
+    def Q(self, y):
+        y = np.asarray(y, float)
+        yy = np.where(y >= 1, 1 - _NRIQ, np.where(y <= 0, 0.5, y))
+        v = self.mu + self.s * np.log(np.expm1(np.log1p(self.c * yy / (1 - yy)) / self.w))
+        return np.where(y <= 0, -np.inf, v)
+
+    def logpdf(self, x):
+        z = (np.asarray(x, float) - self.mu) / self.s
+        L = _log1pexp(z)
+        G = math.log(self.c) + np.log1p(np.expm1(self.w * L) / self.c)
+        return math.log(self.c * self.w / self.s) + z + (self.w - 1) * L - 2 * G
+
+    def cdf(self, x):
+        z = (np.asarray(x, float) - self.mu) / self.s
+        g = np.expm1(self.w * _log1pexp(z)) / self.c
+        return g / (1 + g)
+
+
+class _PWGL(_QuantileDist):
+    """Pareto-Weibull{GL}: F = 1 - (1 + (exp((x/gamma)^c) - 1)/beta)^(-s), x >= 0."""
+
+    def __init__(self, s, beta, c, gamma):
+        self.s, self.b, self.c, self.g = float(s), float(beta), float(c), float(gamma)
+        self.lo = 0.0
+
+    def _lt(self, y):
+        y = np.asarray(y, float)
+        big = y > 30
+        return np.where(big, y - math.log(self.b) + np.log1p((self.b - 1) * np.exp(-np.where(big, y, 30.0))),
+                        np.log1p(np.expm1(np.minimum(y, 30.0)) / self.b))  # fmt: skip
+
+    def Q(self, p):
+        p = np.asarray(p, float)
+        pp = np.where(p >= 1, 1 - _NRIQ, np.where(p <= 0, 0.5, p))
+        v = self.g * np.log1p(self.b * np.expm1(-np.log1p(-pp) / self.s)) ** (1 / self.c)
+        return np.where(p <= 0, 0.0, v)
+
+    def logpdf(self, x):
+        x = np.asarray(x, float)
+        xx = np.where(x > 0, x, 1.0)
+        y = (xx / self.g) ** self.c
+        v = (math.log(self.s * self.c / (self.b * self.g)) + (self.c - 1) * np.log(xx / self.g) + y
+             - (self.s + 1) * self._lt(y))  # fmt: skip
+        at0 = np.inf if self.c < 1 else (math.log(self.s / (self.b * self.g)) if self.c == 1 else -np.inf)
+        return np.where(x > 0, v, np.where(x == 0, at0, -np.inf))
+
+    def cdf(self, x):
+        x = np.asarray(x, float)
+        xx = np.where(x > 0, x, 0.0)
+        return np.where(x > 0, -np.expm1(-self.s * self._lt((xx / self.g) ** self.c)), 0.0)
+
+
+class _ELLL(_QuantileDist):
+    """Exponential-Lindley{log-logistic}: F = 1 - exp(-alpha r^(1/beta)), r = F_R/(1-F_R), R Lindley(theta)."""
+
+    def __init__(self, theta, alpha, beta):
+        self.t, self.a, self.b = float(theta), float(alpha), float(beta)
+        self.lo = 0.0
+
+    def Q(self, p):
+        p = np.asarray(p, float)
+        pp = np.where(p >= 1, 1 - _NRIQ, np.where(p <= 0, 0.5, p))
+        t = self.t
+        r = (-np.log1p(-pp) / self.a) ** self.b
+        v = -(1 + t) / t - special.lambertw(-(1 + t) * math.exp(-(1 + t)) / (1 + r), -1).real / t
+        return np.where(p <= 0, 0.0, v)
+
+    def logpdf(self, x):
+        x = np.asarray(x, float)
+        t = self.t
+        xx = np.where(x > 0, x, 1.0)
+        m = _lindley_mlogS(xx, t)
+        lr = np.where(m > 1, m + np.log(-np.expm1(-np.maximum(m, 1e-300))), np.log(np.expm1(np.minimum(m, 1.0))))
+        v = (math.log(self.a / self.b) + (1 / self.b - 1) * lr + np.log(t * t * (1 + t) * (1 + xx))
+             - 2 * np.log(1 + t + t * xx) + t * xx - self.a * np.exp(lr / self.b))  # fmt: skip
+        at0 = math.log(self.a * t * t / (1 + t)) if self.b == 1 else -np.inf
+        return np.where(x > 0, v, np.where(x == 0, at0, -np.inf))
+
+    def cdf(self, x):
+        x = np.asarray(x, float)
+        xx = np.where(x > 0, x, 0.0)
+        return np.where(x > 0, -np.expm1(-self.a * np.expm1(_lindley_mlogS(xx, self.t)) ** (1 / self.b)), 0.0)
+
+
 def _try_specs():
     out = []
 
@@ -1436,6 +1578,24 @@ def _try_specs():
         lambda p: _UEGL(p[4], p[5], p[6]),
         {0: (0.5, 2.0, "lin"), 4: (0.05, 1.0, "log"), 5: (0.5, 3.0, "lin"), 6: (0.5, 3.0, "lin")}, clip=False,
         doc="uniform-exponential{generalised lambda} distribution, x >= 0.")
+    # 2026-12-11 (C stubs until then)
+    add("sd_g_c_e__", ["N", "bl", "bu", "dummy", "theta", "alpha", "beta"],
+        lambda p: _GCE(p[4], p[5], p[6]),
+        {0: (0.5, 2.0, "lin"), 1: (0.0, 0.0, "lin"), 2: (50.0, 60.0, "lin"), 4: (0.5, 5.0, "log"), 5: (0.5, 5.0, "log"),
+         6: (0.3, 3.0, "log")}, doc="gamma-Cauchy{exponential} distribution, clipped to [bl, bu].")
+    add("sd_ll_l_gl__", ["N", "bl", "bu", "dummy", "mu", "sigma", "c", "w"],
+        lambda p: _LLLGL(p[4], p[5], p[6], p[7]),
+        {0: (0.5, 2.0, "lin"), 1: (0.0, 0.0, "lin"), 2: (50.0, 60.0, "lin"), 4: (5.0, 20.0, "lin"), 5: (0.5, 4.0, "log"),
+         6: (0.3, 3.0, "log"), 7: (0.3, 3.0, "log")},
+        doc="log-logistic-logistic{generalised lambda} distribution, clipped to [bl, bu].")
+    add("sd_p_w_gl__", ["N", "s", "beta", "c", "gamma"],
+        lambda p: _PWGL(p[1], p[2], p[3], p[4]),
+        {0: (0.5, 2.0, "lin"), 1: (0.3, 3.0, "log"), 2: (0.3, 3.0, "log"), 3: (0.5, 3.0, "log"), 4: (2.0, 20.0, "log")},
+        clip=False, doc="Pareto-Weibull{generalised lambda} distribution, x >= 0.")
+    add("sd_e_l_ll_", ["N", "dummy", "dummy", "dummy", "theta", "alpha", "beta"],
+        lambda p: _ELLL(p[4], p[5], p[6]),
+        {0: (0.5, 2.0, "lin"), 4: (0.1, 2.0, "log"), 5: (0.3, 3.0, "log"), 6: (0.3, 3.0, "log")}, clip=False,
+        doc="exponential-Lindley{log-logistic} distribution, x >= 0.")
     return out
 
 

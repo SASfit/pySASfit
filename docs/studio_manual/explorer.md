@@ -17,12 +17,12 @@ Settings and View menus, and the tab can be detached into its own window ({doc}`
 
 The window consists of four **panels**, as in pySASred and pySASmorph:
 
-| panel | content | open |
-|---|---|---|
-| **Model** | the contributions as tabs, background, parameters | *View → Model* |
-| **I(q)** | the plot with the q range, scales and the Hold / Export / Copy Python buttons | *View → I(q)* |
-| **Fit** | data, fit selection, constraints, priors, optimiser, result | *View → Fit* |
-| **Size distributions** | N(x)·x<sup>p</sup> of the distributions of the model | *View → Size distributions* |
+| panel                  | content                                                                       | open                        |
+| ---------------------- | ----------------------------------------------------------------------------- | --------------------------- |
+| **Model**              | the contributions as tabs, background, parameters                             | *View → Model*              |
+| **I(q)**               | the plot with the q range, scales and the Hold / Export / Copy Python buttons | *View → I(q)*               |
+| **Fit**                | data, fit selection, constraints, priors, optimiser, result                   | *View → Fit*                |
+| **Size distributions** | N(x)·x<sup>p</sup> of the distributions of the model                          | *View → Size distributions* |
 
 At the start the model is on the left, the plot and the size distributions side by side, and the fit panel below
 both. Every panel can be moved by its title bar, stacked onto another panel as a tab or put beside it, detached into
@@ -34,12 +34,12 @@ preferences; *Settings → Forget last session* of the launcher removes it); the
 
 ## The model dock
 
-```{figure} ../_static/studio/model_dock.png
+:::{figure} ../_static/studio/model_dock.png
 :alt: The model dock with two contributions
 :width: 60%
 
 Two contributions, each with a form factor, a size distribution and an optional structure factor.
-```
+:::
 
 Each tab is one *contribution*: a form factor, optionally a size distribution and a structure factor, chosen from
 cascading menus that follow SASfit's groups. *Add*, *Copy* and *Remove* above the tabs change the number of
@@ -48,12 +48,12 @@ contributions; the model is the sum of the contributions (each with its scale) p
 
 ## Parameter rows
 
-```{figure} ../_static/studio/parameter_rows.png
+:::{figure} ../_static/studio/parameter_rows.png
 :alt: Parameter rows
 :width: 60%
 
 A parameter row: name, value, slider (optional), *distr.* radio button and fit box with its bounds.
-```
+:::
 
 - **Value:** type it and press Enter (a decimal comma is accepted). The slider range is re-centred on a typed value.
 - **Sliders:** *View → Sliders* adds a slider to each row. The slider covers 0 to twice the value, limited by the
@@ -71,13 +71,13 @@ normalised residuals Δ/σ below. *show* switches between I = P·S, P and S.
 
 ## Size distributions
 
-```{figure} ../_static/studio/size_distribution.png
+:::{figure} ../_static/studio/size_distribution.png
 :alt: Size-distribution dock
 :width: 60%
 
 The size distribution N(x)·x<sup>p</sup>. The exponent p (0, 3 or 6 with the buttons) weights the distribution:
 p = 3 gives the volume weight.
-```
+:::
 
 The exponent p set here is also the one used when you save a result (see {doc}`results`).
 

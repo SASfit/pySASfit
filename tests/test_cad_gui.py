@@ -329,12 +329,13 @@ def test_hidden_bodies_do_not_scatter_and_slice(app, tmp_path, monkeypatch):
     assert win.curve[1][0] == pytest.approx(32 ** 2, rel=1e-3)                  # only the core scatters
     assert "P.set_visible([False, True])" in win.python_code()
     tree.topLevelItem(0).setCheckState(0, QtCore.Qt.CheckState.Checked)
-    # slice through the centre: shell 1, void = solvent 0, core 4; outside NaN
+    # slice through the centre: shell 1, void = solvent 0, core 4; outside NaN ("solvent" off)
     win.docks["slice"].raise_()
     app.processEvents()
     sp = win.slice_panel
     sp.axis.setCurrentIndex(sp.axis.findData("z"))
     sp.pos.setValue(0.0)
+    sp.matrix.setChecked(False)
     sp.draw()
     rho = sp.last["rho"]
     n = rho.shape[0]
@@ -343,6 +344,12 @@ def test_hidden_bodies_do_not_scatter_and_slice(app, tmp_path, monkeypatch):
     at = lambda x, y: rho[np.argmin(abs(g - y)), np.argmin(abs(g - x))]  # noqa: E731
     assert at(0, 0) == pytest.approx(4) and at(-2, -2.5) == pytest.approx(0) and at(-4, -4.2) == pytest.approx(1)
     assert not np.isfinite(at(5.5, 0))
+    sp.matrix.setChecked(True)                                                # outside coloured with the solvent SLD
+    sp.draw()
+    rho = sp.last["rho"]
+    assert at(5.5, 0) == pytest.approx(win.P.solvent) and at(0, 0) == pytest.approx(4)
+    assert not sp.last["inside"][np.argmin(abs(g - 0)), np.argmin(abs(g - 5.5))]
+    sp.matrix.setChecked(False)
     assert win.mv.plane is not None                                          # the plane shown in 3D
     sp.pos.setValue(3.5)                                                      # above the core and the void
     sp.draw()

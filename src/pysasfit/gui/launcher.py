@@ -102,7 +102,7 @@ _TOOL_INFO = {
 
 # launcher menus; a tool's own menu entries that the launcher does not provide itself are
 # appended to them (e.g. "Save project as…" of pySASstudio, "Save NXcanSAS…" of pySASred)
-_MENUS = ("File", "View", "Settings")
+_MENUS = ("File", "View", "Settings", "Help")
 _COVERED = {"File": ("open project", "save project"), "Settings": ("preferences", "forget last session")}
 
 
@@ -246,6 +246,27 @@ class Launcher(QtWidgets.QMainWindow):
         menu.addAction(forget)
         self.settings_actions = [act, forget]
         menu.aboutToShow.connect(lambda: self._fill_menu(menu, "Settings", self.settings_actions))
+        # documentation in the web browser, plus the Help entries of the tool in front (model explorer:
+        # extended help of the functions, F1)
+        hmenu = self.menuBar().addMenu("&Help")
+        doc = QtGui.QAction("pySASfit documentation", self)
+        doc.triggered.connect(self.open_documentation)
+        self.help_actions = [doc]
+        hmenu.aboutToShow.connect(lambda: self._fill_menu(hmenu, "Help", self.help_actions))
+
+    def open_documentation(self):
+        """Start page of the built HTML documentation in the web browser (see pysasfit.studio.help)."""
+        from ..studio import help as _help
+
+        root = _help.docs_root()
+        if root is None:
+            QtWidgets.QMessageBox.information(
+                self, "Documentation",
+                "The HTML documentation was not found. Build it in the pySASfit folder with\n\n"
+                "    python -m sphinx -b html docs docs/_build/html\n\n"
+                "or set PYSASFIT_DOCS_HTML to the folder of a built documentation.")
+            return
+        _help._open(_help._url(root, "index.html"))
 
     # ---------------------------------------------------------------- building the tools when needed
     def is_built(self, title):

@@ -195,7 +195,8 @@ class SASfitFunction:
             from .library import get_library
 
             lib = library or get_library()
-            fi, ff, fv = lib.pointers(cinfo.name, cinfo.collection)
+            fi, ff, fv = lib.pointers(getattr(cinfo, "c_name", "") or cinfo.name, cinfo.collection)
+            self._kernel = getattr(cinfo, "kernel", -1)  # built-in variants: kernelSelector as set by the SASfit GUI
             self._c_i = FUNC_ONE(fi) if fi else None
             self._c_f = FUNC_ONE(ff) if ff else None
             self._c_v = FUNC_VOL(fv) if fv else None
@@ -229,6 +230,14 @@ class SASfitFunction:
                 raise KeyError(f"{self.name} has no parameter '{k}' (parameters: {', '.join(names)})")
         return p
 
+    def _param(self, p):
+        """sasfit_param for a C call: p[] and, for the built-in functions with variants, the kernelSelector."""
+        s = SasfitParam.from_values(p)
+        k = getattr(self, "_kernel", -1)
+        if k is not None and k >= 0:
+            s.kernelSelector = int(k)
+        return s
+
     def _check(self, s):
         err = s.error
         if err:
@@ -255,7 +264,7 @@ class SASfitFunction:
             return out if out.ndim else float(out)
         if cfunc is None:
             raise NotImplementedError(f"{self.name} has no {kind} function")
-        s = SasfitParam.from_values(p)
+        s = self._param(p)
         for i, xi in np.ndenumerate(x):
             out[i] = cfunc(float(xi), s)
             if s.errStatus:
@@ -290,7 +299,7 @@ class SASfitFunction:
         else:
             if self._c_v is None:
                 raise NotImplementedError(f"{self.name} has no volume function")
-            s = SasfitParam.from_values(p)
+            s = self._param(p)
             for i, xi in np.ndenumerate(x):
                 out[i] = self._c_v(float(xi), s, int(dist))
                 if s.errStatus:

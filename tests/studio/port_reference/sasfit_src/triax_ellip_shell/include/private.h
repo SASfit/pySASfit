@@ -2,12 +2,26 @@
 #ifndef SHIM_TRIAX_ELLIP_SHELL_PRIVATE_H
 #define SHIM_TRIAX_ELLIP_SHELL_PRIVATE_H
 #include <sasfit_shim.h>
+scalar sasfit_ff_triax_ellip_shell_sq_baba_ahmed_1(scalar q, sasfit_param * param);
+scalar sasfit_ff_triax_ellip_shell_sq_baba_ahmed_1_f(scalar q, sasfit_param * param);
+scalar sasfit_ff_triax_ellip_shell_sq_baba_ahmed_1_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_ff_triax_ellip_shell_sq_baba_ahmed_2(scalar q, sasfit_param * param);
+scalar sasfit_ff_triax_ellip_shell_sq_baba_ahmed_2_f(scalar q, sasfit_param * param);
+scalar sasfit_ff_triax_ellip_shell_sq_baba_ahmed_2_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_ff_triax_ellip_shell_sq_baba_ahmed_1_core(scalar y, sasfit_param * param);
+scalar sasfit_ff_triax_ellip_shell_sq_baba_ahmed_1_core_x(scalar y, sasfit_param * param);
+scalar sasfit_ff_triax_ellip_shell_sq_baba_ahmed_2_core(scalar y, sasfit_param * param);
+scalar sasfit_ff_triax_ellip_shell_sq_baba_ahmed_2_core_x(scalar y, sasfit_param * param);
+scalar sasfit_sq_baba_ahmed_syl(scalar q, sasfit_param * param);
 
 scalar sasfit_ff_triax_ellip_shell_core(sasfit_param * param);
 scalar sasfit_ff_triax_ellip_shell_cub_core(const double *x, size_t dim, void * pam);
 scalar sasfit_ff_triax_ellip_shell_core_NU(scalar x, sasfit_param * param);
 scalar sasfit_ff_triax_ellip_shell_core_y(scalar y, sasfit_param * param);
 scalar sasfit_ff_triax_ellip_shell_core_x(scalar x, sasfit_param * param);
+scalar sasfit_ff_carved_triax_ellip_shell(scalar q, sasfit_param * param);
+scalar sasfit_ff_carved_triax_ellip_shell_f(scalar q, sasfit_param * param);
+scalar sasfit_ff_carved_triax_ellip_shell_v(scalar x, sasfit_param * param, int dist);
 scalar sasfit_ff_triax_ellip_shell(scalar q, sasfit_param * param);
 scalar sasfit_ff_triax_ellip_shell_f(scalar q, sasfit_param * param);
 scalar sasfit_ff_triax_ellip_shell_v(scalar x, sasfit_param * param, int dist);

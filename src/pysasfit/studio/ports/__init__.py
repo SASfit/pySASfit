@@ -51,7 +51,7 @@ PORTS_COLLECTION = (
     "py plugin ports"  # collection (and menu tree) of the ff_py_* functions
 )
 _PY = "py_"
-BATCH10_PORT_MODULES = ('peaks', 'aniso', 'sdists', 'micelles_b10', 'sqliquid', 'sqother')  # batch 10 (2026-11-24): the remaining plugins
+BATCH10_PORT_MODULES = ('peaks', 'aniso', 'sdists', 'micelles_b10', 'sqliquid', 'sqother', 'lattice', 'opo', 'magnetic_b10', 'profiles', 'leftovers', 'last', 'planar_micelles', 'cyl_micelles', 'vesicles')  # batch 10 (2026-11-24): the remaining plugins; planar_micelles: 2026-12-10; cyl_micelles, vesicles: 2026-12-11
 
 
 @dataclass
@@ -384,6 +384,8 @@ def _info(spec, name, collection, label_suffix=""):
         collection=collection,
         group=base.group or spec.group,
         parameters=pars,
+        hidden=False,  # a port is offered even if the built-in C function of the same name is hidden
+        menu_path=(),
         brief=(f"Python port of {spec.name}. " + (base.brief or "")).strip()
         if name != spec.name
         else base.brief,

@@ -64,7 +64,7 @@ cad-step = ["trimesh>=4", "networkx", "cadquery-ocp"]
 sasbox = ["h5py>=3.8", "openpyxl"]        # old name of the toolbox extra
 dev = ["pytest>=7.0", "matplotlib>=3.7", "PySide6>=6.5", "h5py>=3.8", "pyyaml>=6"]
 # documentation: one Sphinx project in docs/ (Markdown via MyST and reStructuredText)
-docs = ["sphinx>=7", "myst-parser>=2", "pydata-sphinx-theme>=0.15", "sphinx-design"]
+docs = ["sphinx>=7", "myst-parser>=2", "sphinx-rtd-theme", "pydata-sphinx-theme>=0.15", "sphinx-design"]
 
 [project.scripts]
 pysasfit-gui = "pysasfit.gui.launcher:main"
@@ -97,7 +97,7 @@ where = ["src"]
 "pysasfit.sasred.instruments.sinq" = ["*.yaml"]
 # no compiled code in the package: the SASfit binaries come from the user's SASfit installation (path set in the
 # menu, or copied into studio/sasfit_lib by `pysasfit-studio install-binaries`), and the OZ references use Python ports
-"pysasfit.studio" = ["headers/*.h", "templates/*"]
+"pysasfit.studio" = ["headers/*.h", "templates/*", "help_html/**/*"]  # help_html: tools/build_help.py
 
 # logos and icons of the logo bundle, copied by tools/sync_logos.py (release.py runs it before the build)
 "pysasfit.resources" = ["icons/*/*.svg", "icons/*/*.ico", "logos/*/svg/*.svg", "menu-icons/*/*.svg",

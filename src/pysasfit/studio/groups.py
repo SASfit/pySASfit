@@ -239,7 +239,7 @@ def build_menu(entries, types, defs=None):
     mine = {n for n, g in defs.items() if g.toplevel and g.toplevel[1].removeprefix("sasfit_") in types}
     top = MenuNode()
     for p in entries:
-        if p.type not in types:
+        if p.type not in types or getattr(p, "hidden", False):  # hidden: built-ins the SASfit GUI no longer offers
             continue
         mp = _menu_path(p)
         if mp:  # own submenus on the level of "py plugin ports": BornAgain, Polyhedra, SasView
@@ -267,6 +267,8 @@ def build_menu(entries, types, defs=None):
         elif path is None:
             key, label, k = _special(p)
             node = top.child(key, label, "", len(defs) + k)
+            for i, sub in enumerate(getattr(p, "menu_path", ()) or ()):  # submenus of the SASfit GUI (built-ins)
+                node = node.child(f"{key}/{sub}", sub, "", i)
         elif mine and root is not None and root not in mine:
             # e.g. a form factor whose header says \ingroup sq_...: that group is part of another menu
             node = top.child(

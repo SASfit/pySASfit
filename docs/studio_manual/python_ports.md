@@ -266,6 +266,9 @@ effect after rebuilding the SASfit plugins):
 
 ## Statistics of distributions and peaks (`_v`)
 
+All size distributions give every selector in C as well since 2026-12-12; the full description (conventions,
+closed forms, accuracy, C changes) is the page {ref}`statistics_v` of the function reference.
+
 For size distributions and peaks the third argument of `_v(u, p, dist)` selects a statistic
 (`enum sasfit_dist`, sasfit_common.h); pySASstudio calls it as `SASfitFunction.volume(u, dist=...)`, the ports as
 `spec.volume(u, p, dist)` (constants in `ports.distributions`). For form factors it remains the volume index.

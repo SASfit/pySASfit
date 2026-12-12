@@ -77,6 +77,7 @@ scalar gamaY5_twocut(scalar r, void *pam);
 double ThetaK(scalar r, sasfit_param * param);
 scalar gammaBoolean(scalar r, void *pam);
 scalar gammaDeadLeaves(scalar r, void *pam);
+scalar sasfit_stoch_forward(scalar (*f)(scalar, void *), sasfit_param *param);
 
 typedef scalar sasfit_sm_f(scalar , sasfit_param *);
 

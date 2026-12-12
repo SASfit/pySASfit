@@ -66,7 +66,11 @@ def _m_check(p):
 
 
 def mmemberedtwistedring(q, p):
-    """p = [Rg,1r, m, dummy, I0]: P_m = P1/k + 2/k² P1² Σ_{i<k} (k-i) exp(-u (i-1)/2), u = q Rg (as in C)."""
+    """p = [Rg,1r, m, dummy, I0]: P_m = P1/k + 2/k² P1² Σ_{i<k} (k-i) exp(-u² (i-1)/2), u = q Rg.
+
+    Model of Burchard, Michel & Trappe, Macromolecules 29, 5934 (1996). Gaussian statistics require the
+    junction-to-junction factor to depend on q² (exp(-q² 3Rg²/6) for junctions half a ring apart); the C code had
+    exp(-u (i-1)/2), odd in q (no Guinier law), fixed 2026-12-10 (paper not checked: paywalled)."""
     _m_check(p)
     q = _q(q)
     u = q * p[0]
@@ -77,7 +81,7 @@ def mmemberedtwistedring(q, p):
     def pm(k):
         s = np.zeros_like(u)
         for i in range(1, k):
-            s = s + (k - i) * np.exp(-0.5 * u * (i - 1.0))
+            s = s + (k - i) * np.exp(-0.5 * u * u * (i - 1.0))
         return P1 / k + 2.0 / (k * k) * P1 * P1 * s
 
     return (p[3] * ((1.0 - w) * pm(k0) + w * pm(k0 + 1))).reshape(np.shape(q) if np.ndim(q) else ())

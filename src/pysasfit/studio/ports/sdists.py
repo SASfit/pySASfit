@@ -147,6 +147,23 @@ def _johnson(kind, p):
                lambda w: xi + lam * np.exp(d * (w - g)), lo=xi)  # fmt: skip
 
 
+def _johnson_closed(kind, p, tr):
+    """closed-form mean and variance of S_N, S_U, S_L (2026-12-12; as in the C _v): the quadrature of Q^2 is
+    inaccurate for the heavy S_U / S_L tails"""
+    xi, lam, g = p[3], abs(p[4]), p[6]
+    if kind == "sn":
+        tr.mean, tr.var = (lambda: xi - lam * g), (lambda: lam * lam)
+    elif kind == "su":
+        d = abs(p[5])
+        tr.mean = lambda: xi - lam * math.sinh(g / d) * math.exp(0.5 / (d * d))
+        tr.var = lambda: 0.5 * lam * lam * math.expm1(1 / (d * d)) * (math.exp(1 / (d * d)) * math.cosh(2 * g / d) + 1)
+    elif kind == "sl":
+        d = p[5]
+        tr.mean = lambda: xi + lam * math.exp(-d * g + 0.5 * d * d)
+        tr.var = lambda: lam * lam * math.exp(-2 * d * g + d * d) * math.expm1(d * d)
+    return tr
+
+
 def _johnson_specs():
     out = []
     pars = {"sn": ["N", "l", "u", "xi", "lambda", "dummy", "gamma"],
@@ -164,7 +181,7 @@ def _johnson_specs():
         if kind == "sb":
             smp.update({1: (0.0, 0.0, "lin"), 2: (0.0, 0.0, "lin"), 4: (10.0, 30.0, "lin")})
         out.append(_sd_spec(f"sd_johnson_{kind}", pars.get(kind, ["N", "l", "u", "xi", "lambda", "delta", "gamma"]),
-                            lambda p, kind=kind: (_johnson(kind, p), p[0]), smp, inten, "johnsondistribution",
+                            lambda p, kind=kind: (_johnson_closed(kind, p, _johnson(kind, p)), p[0]), smp, inten, "johnsondistribution",
                             notes="clipped to (l, u) except SB (support (xi, xi+lambda)); statistics without clipping"))  # fmt: skip
     return out
 
@@ -175,8 +192,16 @@ def _gjohnson(base, variant, p):
     G = {"n": _NORM, "l": _LOGI, "c": _CAUCHY}[base]
     if variant == "":
         km = {"n": math.inf, "l": 1.0 / d, "c": 0.0}[base]
-        return _Tr(G, lambda x: (np.arcsinh((x - xi) / lam) - d * g) / d, lambda x: 1.0 / (d * np.hypot(x - xi, lam)),
-                   lambda w: xi + lam * np.sinh(d * (g + w)), kmax=km)  # fmt: skip
+        tr = _Tr(G, lambda x: (np.arcsinh((x - xi) / lam) - d * g) / d, lambda x: 1.0 / (d * np.hypot(x - xi, lam)),
+                 lambda w: xi + lam * np.sinh(d * (g + w)), kmax=km)  # fmt: skip
+        # closed forms (2026-12-12, as in C): E[exp(tW)] = M(t), normal exp(t^2/2), logistic pi t/sin(pi t) (|t| < 1);
+        # the quadrature of Q converges badly for the logistic case with delta -> 1
+        M = {"n": lambda t: math.exp(0.5 * t * t), "l": lambda t: math.pi * t / math.sin(math.pi * t) if t else 1.0}.get(base)
+        if M is not None and (base == "n" or abs(d) < 1):
+            tr.mean = lambda: xi + lam * math.sinh(d * g) * M(d)
+            if base == "n" or abs(d) < 0.5:
+                tr.var = lambda: lam * lam * (0.5 * (math.cosh(2 * d * g) * M(2 * d) - 1) - (math.sinh(d * g) * M(d)) ** 2)
+        return tr
     if variant == "s":
         a = math.asinh(d * g)
         c = d * g + math.sqrt(1 + (d * g) ** 2)
@@ -271,16 +296,30 @@ def std_beta(x, p):
     return p[0] * w * _std_beta(p).pdf(x)
 
 
+def _beta_moments(tr, a, b, pp, qq, prime):
+    """closed-form E[X^m] = b^m B(p+m/a, q-m/a)/B(p, q) (BetaPrime) or b^m B(p+m/a, q)/B(p, q) (2026-12-12, as in C)"""
+    def mom(m):
+        if m >= tr.kmax:
+            return np.inf
+        return b**m * math.exp(special.betaln(pp + m / a, qq - (m / a if prime else 0.0)) - special.betaln(pp, qq))
+
+    tr.mean = lambda: mom(1)
+    tr.var = lambda: np.inf if 2 >= tr.kmax else mom(2) - mom(1) ** 2
+    return tr
+
+
 def _wgb1(p):
     a, b, k, P, Q = p[1], abs(p[2]), p[3], abs(p[4]), abs(p[5])
-    return _Tr(stats.beta(P + k / a, Q), lambda x: (x / b) ** a, lambda x: a * (x / b) ** a / x,
-               lambda w: b * np.power(w, 1.0 / a), lo=0.0, hi=b)  # fmt: skip
+    tr = _Tr(stats.beta(P + k / a, Q), lambda x: (x / b) ** a, lambda x: a * (x / b) ** a / x,
+             lambda w: b * np.power(w, 1.0 / a), lo=0.0, hi=b)  # fmt: skip
+    return _beta_moments(tr, a, b, P + k / a, Q, False)
 
 
 def _wgb2(p):
     a, b, k, P, Q = abs(p[1]), abs(p[2]), p[3], abs(p[4]), abs(p[5])
-    return _Tr(stats.betaprime(P + k / a, Q - k / a), lambda x: (x / b) ** a, lambda x: a * (x / b) ** a / x,
-               lambda w: b * np.power(w, 1.0 / a), lo=0.0, kmax=a * Q - k)  # fmt: skip
+    tr = _Tr(stats.betaprime(P + k / a, Q - k / a), lambda x: (x / b) ** a, lambda x: a * (x / b) ** a / x,
+             lambda w: b * np.power(w, 1.0 / a), lo=0.0, kmax=a * Q - k)  # fmt: skip
+    return _beta_moments(tr, a, b, P + k / a, Q - k / a, True)
 
 
 def _gb(p):
@@ -354,6 +393,12 @@ class _Scipy1(_QStats):
 
     def var(self):
         return float(self.sp.var())
+
+    def mode(self):
+        if self.sp.dist.name == "lognorm":  # closed form (2026-12-12, as in the C _v)
+            s = float(self.sp.args[0]) if self.sp.args else float(self.sp.kwds["s"])
+            return float(self.sp.kwds.get("loc", 0.0)) + float(self.sp.kwds.get("scale", 1.0)) * math.exp(-s * s)
+        return super().mode()
 
 
 def std_lognorm(x, p):

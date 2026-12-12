@@ -67,6 +67,23 @@ scalar sasfit_sq_mass_fractal__overapsph_cut_off__v(scalar q, sasfit_param * par
 scalar sasfit_sd_LogNorm(scalar, sasfit_param *);
 
 //
+/* batch 10 sqother */
+scalar sasfit_sq_mass_fractal__exp__x_a__cut_off_(scalar q, sasfit_param * param);
+scalar sasfit_sq_mass_fractal__exp__x_a__cut_off__f(scalar q, sasfit_param * param);
+scalar sasfit_sq_mass_fractal__exp__x_a__cut_off__v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_sq_mass_fractal__exp_cut_off_(scalar q, sasfit_param * param);
+scalar sasfit_sq_mass_fractal__exp_cut_off__f(scalar q, sasfit_param * param);
+scalar sasfit_sq_mass_fractal__exp_cut_off__v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_sq_mass_fractal__gaussian_cut_off_(scalar q, sasfit_param * param);
+scalar sasfit_sq_mass_fractal__gaussian_cut_off__f(scalar q, sasfit_param * param);
+scalar sasfit_sq_mass_fractal__gaussian_cut_off__v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_sq_mass_fractal__overapsph_cut_off_(scalar q, sasfit_param * param);
+scalar sasfit_sq_mass_fractal__overapsph_cut_off__f(scalar q, sasfit_param * param);
+scalar sasfit_sq_mass_fractal__overapsph_cut_off__v(scalar q, sasfit_param * param, int dist);
+scalar sq_MassFractExp_mpow_x_a_core(scalar x, sasfit_param * param);
+scalar sasfit_sq_MassFractExp_mpow_x_a(scalar q, sasfit_param * param);
+scalar sq_MassFractOverlapSph_core(scalar x, sasfit_param * param);
+
 // add local defines here:
 // #define P0 param->p[0]
 //

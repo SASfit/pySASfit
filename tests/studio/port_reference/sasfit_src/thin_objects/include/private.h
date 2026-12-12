@@ -113,6 +113,29 @@ scalar sasfit_sq_p__q___worm_ps2_(scalar, sasfit_param *);
 scalar sasfit_sq_p__q___worm_ps3_(scalar, sasfit_param *);
 
 //
+/* batch 10 sqother */
+scalar sasfit_sq_p__q___thin_spherical_shell(scalar q, sasfit_param * param);
+scalar sasfit_sq_p__q___thin_spherical_shell_f(scalar q, sasfit_param * param);
+scalar sasfit_sq_p__q___thin_spherical_shell_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_sq_p__q___worm_ps3_RPA(scalar q, sasfit_param * param);
+scalar sasfit_sq_p__q___worm_ps3_RPA_f(scalar q, sasfit_param * param);
+scalar sasfit_sq_p__q___worm_ps3_RPA_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_sq_p__q___worm_ps3_PRISM1(scalar q, sasfit_param * param);
+scalar sasfit_sq_p__q___worm_ps3_PRISM1_f(scalar q, sasfit_param * param);
+scalar sasfit_sq_p__q___worm_ps3_PRISM1_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_sq_p__q___worm_ps3_PRISM2(scalar q, sasfit_param * param);
+scalar sasfit_sq_p__q___worm_ps3_PRISM2_f(scalar q, sasfit_param * param);
+scalar sasfit_sq_p__q___worm_ps3_PRISM2_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_sq_p__q___worm_ps3_PRISM3(scalar q, sasfit_param * param);
+scalar sasfit_sq_p__q___worm_ps3_PRISM3_f(scalar q, sasfit_param * param);
+scalar sasfit_sq_p__q___worm_ps3_PRISM3_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_sq_gGC(scalar q, sasfit_param * param);
+scalar sasfit_sq_gGC_f(scalar q, sasfit_param * param);
+scalar sasfit_sq_gGC_v(scalar q, sasfit_param * param, int dist);
+scalar ThinSphericalShell_core(scalar x, sasfit_param * param);
+scalar PS3_EXP_SD(scalar q, sasfit_param * param);
+scalar sasfit_ff_generalized_gaussian_coil(scalar q, sasfit_param * param);
+
 // add local defines here:
 // #define P0 param->p[0]
 //

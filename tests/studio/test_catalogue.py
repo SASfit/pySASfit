@@ -90,3 +90,47 @@ def test_sasview_adapter_and_new_plugin(tmp_path):
 def test_cli_list(capsys):
     cli.main(["search", "lognorm", "--type", "sd"])
     assert "sd_" in capsys.readouterr().out
+
+
+def test_builtin_functions_shown_by_the_sasfit_gui_have_names_and_menus():
+    """Built-ins from the Tcl/Tk GUI (sasfit_analytical.tcl): labels, parameter names and help lines; the others
+    are hidden but still found by name."""
+    from pysasfit.studio import headers
+    from pysasfit.studio.core_functions import CORE_EXPORTS, CORE_GUI
+
+    cat = headers.catalogue([])
+    assert set(CORE_GUI) <= {n for n, _, _ in CORE_EXPORTS}
+    rob = cat["ff_Robertus2"]
+    assert not rob.hidden and rob.label == "Robertus2" and rob.menu_path == ("other form factors",)
+    assert rob.parameter_names[:4] == ["Rmean", "dR", "sigma", "tau"]
+    hp = cat["sq_HayterPenfoldMSA"]
+    assert hp.label == "Hayter Penfold RMSA" and hp.parameter_names == ["RHS", "Z", "eta", "T", "salt", "eps_r"]
+    assert cat["sd_Schulz_Zimm"].parameter_names == ["N", "Xa", "sig"]
+    assert cat["sq_HardSphere"].hidden and cat["ff_StackDiscs"].hidden  # migrated to plugins, not in the GUI
+    for name in CORE_GUI:  # parameter names are unique within a function
+        names = cat[name].parameter_names
+        assert len(names) == len(set(names)), name
+
+
+def test_builtin_variants_of_one_c_function_are_separate_functions_with_their_kernel_selector():
+    """ROD+Chains(RW), ROD+Chains(RW)_Rc and ROD+Chains(RW)_nagg are one C function (ff_Rod_RWbrush) whose variant
+    SASfit selects by kernelSelector (sasfit_core/sasfit_ff.c; enum sasfit_kernel_type of sasfit_function.h)."""
+    from types import SimpleNamespace
+
+    from pysasfit.studio import headers
+    from pysasfit.studio.functions import SASfitFunction
+
+    cat = headers.catalogue([])
+    plain, rc, nagg = cat["ff_Rod_RWbrush"], cat["ff_Rod_RWbrush__rc"], cat["ff_Rod_RWbrush__nagg"]
+    assert (plain.label, rc.label, nagg.label) == ("ROD+Chains(RW)", "ROD+Chains(RW)_Rc", "ROD+Chains(RW)_nagg")
+    assert {plain.c_name, rc.c_name, nagg.c_name} == {"ff_Rod_RWbrush"}
+    assert (plain.kernel, rc.kernel, nagg.kernel) == (41, 42, 43)  # ROD_RWBRUSH, _RC, _NAGG
+    assert plain.parameter_names != nagg.parameter_names  # the variants have different parameters
+    assert cat["ff_LangevinMH"].kernel == 30 and cat["ff_Robertus2"].kernel == -1  # LANGEVIN1; no selector
+    # ROD+R^-a: sasfit_ff.c selected ROD_RMA for "ROD+R^-a_nagg" (typo, fixed 2026-12-10)
+    assert (cat["ff_Rod_R_ma_Profile"].kernel, cat["ff_Rod_R_ma_Profile__rc"].kernel,
+            cat["ff_Rod_R_ma_Profile__nagg"].kernel) == (38, 39, 40)  # ROD_RMA, _RC, _NAGG
+    assert cat["ff_Rod_RWbrush__rc"].symbol == "sasfit_ff_Rod_RWbrush__rc"  # the C symbol is c_name, see functions
+    s = SASfitFunction._param(SimpleNamespace(_kernel=42), [1.0, 2.0])
+    assert s.kernelSelector == 42 and s.p[1] == 2.0
+    assert SASfitFunction._param(SimpleNamespace(_kernel=-1), [1.0]).kernelSelector == 0

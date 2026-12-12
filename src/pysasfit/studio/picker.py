@@ -128,10 +128,19 @@ class FunctionPicker(QtWidgets.QWidget):
         sc = QtGui.QShortcut(QtGui.QKeySequence("F3"), self.button)  # button has the focus: the current function
         sc.setContext(QtCore.Qt.ShortcutContext.WidgetShortcut)
         sc.activated.connect(lambda: self._preview(self._name))
+        sc1 = QtGui.QShortcut(QtGui.QKeySequence("F1"), self.button)  # extended help of the current function
+        sc1.setContext(QtCore.Qt.ShortcutContext.WidgetShortcut)
+        sc1.activated.connect(lambda: self._help(self._name))
         try:  # F3 also with the mouse over the picker or the panel, not only with the focus on the button
             from . import previews
 
             previews.install_f3_filter()
+        except Exception:  # noqa: BLE001
+            pass
+        try:  # F1 likewise: extended help (reference sheet in the browser)
+            from . import help as _help
+
+            _help.install_f1_filter()
         except Exception:  # noqa: BLE001
             pass
         self._popup = _SearchPopup(self)
@@ -190,12 +199,31 @@ class FunctionPicker(QtWidgets.QWidget):
     def eventFilter(self, obj, event):
         """F3 while an entry of the (open) menu is highlighted: 3D picture of that function's particle."""
         if isinstance(obj, QtWidgets.QMenu) and event.type() == QtCore.QEvent.Type.KeyPress \
-                and event.key() == QtCore.Qt.Key.Key_F3:
+                and event.key() in (QtCore.Qt.Key.Key_F3, QtCore.Qt.Key.Key_F1):
             name = self._by_action.get(obj.activeAction())
             if name:
-                self._preview(name)
+                if event.key() == QtCore.Qt.Key.Key_F1:  # extended help of the highlighted entry
+                    self._help(name)
+                else:
+                    self._preview(name)
                 return True
         return super().eventFilter(obj, event)
+
+    def info_of(self, name):
+        """PluginInfo of ``name`` from the menu (None if unknown)."""
+        entry = self._info.get(name)
+        return entry[0] if entry else None
+
+    def _help(self, name):
+        """F1: extended help of ``name`` (its reference sheet, or a generated page) in the web browser."""
+        if not name:
+            return
+        try:
+            from . import help as _help
+
+            _help.open_function(name, self.info_of(name))
+        except Exception as exc:  # noqa: BLE001 -- a hint, no error
+            QtWidgets.QToolTip.showText(QtGui.QCursor.pos(), f"no help for {name} ({type(exc).__name__}: {exc})", self)
 
     def _preview(self, name):
         """Emit ``previewRequested`` and show the particle of a polyhedron function (default parameters)."""

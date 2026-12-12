@@ -199,3 +199,21 @@ def test_menu_prefix_works_without_definitions():
     top = groups.build_menu([entry("x", "menu:BornAgain/oriented"), entry("y")], "ff", groups.GroupDefs())
     assert [p.name for p in top.functions] == ["y"]
     assert [c.label for c in top.children] == ["BornAgain"] and top.children[0].children[0].label == "oriented"
+
+
+def test_builtins_follow_the_sasfit_gui_submenus_and_hidden_ones_are_left_out(defs):
+    """2026-12-10: built-in functions carry the submenu path of the SASfit Tcl/Tk GUI; those the GUI no longer
+    offers (hidden, mostly migrated to plugins) are not listed."""
+    entries = [
+        SimpleNamespace(name="ff_rob", label="Robertus2", group="libsasfit", type="ff", builtin=True,
+                        collection="libsasfit", menu_path=("other form factors",), hidden=False),
+        SimpleNamespace(name="ff_bg", label="Background", group="libsasfit", type="ff", builtin=True,
+                        collection="libsasfit", menu_path=(), hidden=False),
+        SimpleNamespace(name="ff_old", label="old", group="libsasfit", type="ff", builtin=True,
+                        collection="libsasfit", menu_path=(), hidden=True),
+    ]
+    top = groups.build_menu(entries, "ff", defs)
+    (b,) = top.children
+    assert b.label == "built-in (libsasfit)" and [p.name for p in b.functions] == ["ff_bg"]
+    assert [c.label for c in b.children] == ["other form factors"] and b.children[0].functions[0].name == "ff_rob"
+    assert top.count() == 2

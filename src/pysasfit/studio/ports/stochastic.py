@@ -194,6 +194,9 @@ def theta_k(r, fp, mu, sigma):
         sq = math.sqrt(2.0) * sigma
         val = -((r**3 * special.erfc(-lm / sq) - 12 * math.exp(2 * s2) * mu**2 * r * special.erfc(-(2 * s2 + lm) / sq)
                  + 16 * math.exp(4.5 * s2) * mu**3 * special.erfc(-(3 * s2 + lm) / sq)) * lf) / (32 * math.exp(4.5 * s2) * mu**3)  # fmt: skip
+    if sigma == 0:  # monodisperse: sphere covariogram (the erfc form is 0/0 at r = 2 mu)
+        x = r / mu
+        val = np.where(x < 2.0, -lf * (1.0 - 0.75 * x + x**3 / 16.0), 0.0)
     small = r / mu < 1e-10
     return np.where(small, -lf + 3 * r * lf / (4 * math.exp(2.5 * s2) * mu), val)
 
@@ -210,6 +213,25 @@ def boolean_union(q, p):
         raise ValueError("0 < phi < 1, mu > 0, sigma >= 0, Scale >= 0 required")
     rmax, h = _bool_range(mu, sigma)
     return _transform(q, lambda r: np.expm1(theta_k(r, fp, mu, sigma)) / (1.0 / fp - 1.0), rmax, h, scale)
+
+
+def boolean_intersection(q, p):
+    """p = [Scale, phi_0, mu, sigma]: solid = intersection of the sphere phases of two independent Boolean models
+    (each uncovered fraction phi_1 = 1 - sqrt(1 - phi_0)); γ = (S_c² - (1-φ0)²)/(φ0 (1-φ0)),
+    S_c = 1 - 2 φ1 + φ1² e^{K1(r)} (C stub until 2026-12-11)."""
+    q = np.asarray(q, float)
+    scale, f0, mu, sigma = p[0], p[1], p[2], p[3]
+    if not 0 < f0 < 1 or mu <= 0 or sigma < 0 or scale < 0:
+        raise ValueError("0 < phi_0 < 1, mu > 0, sigma >= 0, Scale >= 0 required")
+    f1 = 1.0 - math.sqrt(1.0 - f0)
+    solid = (1.0 - f1) ** 2
+
+    def gam(r):
+        sc = 1.0 - 2.0 * f1 + f1 * f1 * np.exp(theta_k(r, f1, mu, sigma))
+        return (sc * sc - solid * solid) / ((1.0 - solid) * solid)
+
+    rmax, h = _bool_range(mu, sigma)
+    return _transform(q, gam, rmax, h, scale)
 
 
 def dead_leaves(q, p):
@@ -247,6 +269,9 @@ def _specs():
     out.append(make_spec("ff_boolean_union_model", boolean_union, ["Scale", "phi_1", "mu", "sigma"], _BS,
                          source=_SM + "boolean_union_model.c", rtol=2e-3,
                          notes="C before 2026-11-23: exp(K-1) instead of exp(K)-1; C quadrature (intdeo) ~1e-4"))  # fmt: skip
+    out.append(make_spec("ff_boolean_intersection_model", boolean_intersection, ["Scale", "phi_0", "mu", "sigma"],
+                         _BS, source=_SM + "boolean_intersection_model.c", rtol=2e-3,
+                         notes="C stub until 2026-12-11; C quadrature (intdeo) ~1e-4"))  # fmt: skip
     out.append(make_spec("ff_dead_leaves_model", dead_leaves, ["Scale", "dummy", "mu", "sigma"], _BS,
                          source=_SM + "dead_leaves_model.c", rtol=2e-3,
                          notes="C quadrature (intdeo) ~1e-4"))  # fmt: skip

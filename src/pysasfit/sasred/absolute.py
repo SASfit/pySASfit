@@ -93,16 +93,27 @@ class DirectBeam:
                 f"({self.centre_px[0]:.2f}, {self.centre_px[1]:.2f}) px")
 
 
-def direct_beam_attenuator(attenuator: str, wavelength_A: float, inst: dict, by_hand: Optional[float] = None):
+def direct_beam_attenuator(attenuator: str, wavelength_A: float, inst: dict, by_hand: Optional[float] = None,
+                           coll_m: Optional[float] = None):
     """Transmission of the attenuator used for the direct beam: (value, relative σ or None, text).
-    ``by_hand``: that value; else the water calibration of the instrument file (``water_check``) when it
-    was made within 5 % of this wavelength; else the nominal factor."""
+    ``by_hand``: that value; else the measured transmission of the instrument file (``measured``, see
+    :func:`~pysasfit.sasred.reduce.attenuator_transmission`); else the water calibration (``water_check``)
+    when it was made within 5 % of this wavelength; else the nominal factor."""
     att = (inst.get("attenuator") or {}).get(str(attenuator)) or {}
     nominal = float(att.get("transmission", 1.0))
     if str(attenuator) == "0":
         return 1.0, None, "no attenuator"
     if by_hand:
         return float(by_hand), None, f"attenuator {attenuator}: transmission {float(by_hand):.5g} given by hand"
+    if att.get("measured"):
+        from .reduce import attenuator_transmission
+        v, unc, text, _kind = attenuator_transmission(inst, attenuator, wavelength_A, coll_m)
+        chk = att.get("water_check")
+        if chk:
+            text += (f"; the water calibration ({chk['wavelength_nm']} nm"
+                     + (f", {chk['collimation_m']} m collimation" if chk.get("collimation_m") else "")
+                     + f") gives {float(chk['transmission']):.5g}: enter it by hand to use it")
+        return v, (float(unc) / v if unc else None), text + ("" if unc else " (uncertainty unknown)")
     chk = att.get("water_check")
     if chk and abs(10 * float(chk["wavelength_nm"]) - wavelength_A) <= 0.05 * wavelength_A:
         v = float(chk["transmission"])
@@ -134,9 +145,11 @@ def direct_beam_flux(runs, inst, centre_px=None, efficiency=None, blocked: Optio
     mname = inst["monitor"]["normaliser"]
     total_w, DB = 0.0, None
     for q in runs:
-        x, _, m, _ = normalised_counts(q, inst, [], m, normalise_by)    # divided by the nominal attenuator factor
-        nominal = float(inst["attenuator"][str(q.attenuator)]["transmission"]) if str(q.attenuator) != "0" else 1.0
-        a, rel, text = direct_beam_attenuator(q.attenuator, q.wavelength_A, inst, attenuator_transmission)
+        x, _, m, _ = normalised_counts(q, inst, [], m, normalise_by)    # divided by the attenuator factor used there
+        from .reduce import attenuator_transmission as _att_t
+        nominal = _att_t(inst, q.attenuator, q.wavelength_A, getattr(q, "coll_m", None))[0]
+        a, rel, text = direct_beam_attenuator(q.attenuator, q.wavelength_A, inst, attenuator_transmission,
+                                              getattr(q, "coll_m", None))
         notes.append(text)
         if a != nominal:
             x = x * (nominal / a)

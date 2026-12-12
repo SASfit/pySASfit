@@ -144,4 +144,4 @@ def test_attenuator_water_check_note():
                           monitors={"monitor1": 1000.0})
     notes = []
     normalised_counts(raw, inst, notes)
-    assert any("water calibration" in n and "+26 %" in n for n in notes)
+    assert any("measured transmission 0.0028" in n and "water calibration" in n and "+71 %" in n for n in notes)

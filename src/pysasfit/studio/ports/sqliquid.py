@@ -646,7 +646,7 @@ def _rmsa_sqfun(mode, eta_t, eta, gek0, ak0):
         l6 = e12 * gf * gf
         l5 = e24 * p["gb"] * gf - 2.0 * bf - ak2
         l4 = e12 * p["gb"] ** 2 - 2.0 * p["bb"]
-        w56 = m5 * l6 - l5 * l6  # as in rmsa.c (Hayter-Penfold: m5*l6 - l5*m6?)
+        w56 = m5 * l6 - l5 * m6  # eliminates F^2 (Hayter-Penfold, sasmodels); rmsa.c had l5*l6
         w46 = m4 * l6 - l4 * m6
         f = -w46 / w56
         c = -f
@@ -848,8 +848,8 @@ _add("sq_RMSA", _sq_rmsa, ["RADIUS", "CHARGE", "VOLFRACTION", "TEMPERATURE", "SA
      {0: (10.0, 60.0, "log"), 1: (5.0, 40.0, "lin"), 2: (0.005, 0.3, "log"), 3: (280.0, 330.0, "lin"),
       4: (1e-4, 0.05, "log"), 5: (70.0, 80.0, "lin")}, rtol=1e-7, source="plugins/RMSA/rmsa.c",
      notes="Hayter-Penfold MSA with Hansen-Hayter rescaling (port of rmsa.c, cold solve: the C warm start from the "
-           "previous parameters converges to the same root within ~1e-10). The large-screening branch (k > 15) keeps "
-           "the C expression w56 = m5 l6 - l5 l6")
+           "previous parameters converges to the same root within ~1e-10). Large-screening branch (k > 15): "
+           "w56 = m5 l6 - l5 m6 (the jscatter-derived C code had l5 l6, which made S(q) jump by up to 3% at k = 15)")
 
 
 # ---- twoyukawa: one-Yukawa (Cummings-Smith / Liu-Chen-Chen) MSA, port of 2Y_OneYukawa.c ---------------------------

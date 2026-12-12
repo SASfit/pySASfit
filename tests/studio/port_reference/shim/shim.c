@@ -192,11 +192,12 @@ scalar sasfit_gauss_fc(scalar Q, scalar R)  /* fixed version: series up to u = 0
     return 2 * (gsl_expm1(-u) + u) / (u*u);
 }
 
-/* robertus_p < 0 selects the closed-form structure factor of stackdiscs; PORTREF_ROBERTUS_P overrides (default 1) */
+/* robertus_p < 0 selects the closed-form structure factor of stackdiscs; PORTREF_ROBERTUS_P overrides
+   (default 13, the SASfit default: GL order 13 in the opo integrals, mean of RFA1/RFA2 in two_piecewise_constant) */
 scalar sasfit_eps_get_robertus_p(void)
 {
     const char *e = getenv("PORTREF_ROBERTUS_P");
-    return e ? atof(e) : 1.0;
+    return e ? atof(e) : 13.0;
 }
 
 /* Gauss hypergeometric function for x < 1 (Pfaff transformation for x < 0, GSL for 0 <= x < 1) */

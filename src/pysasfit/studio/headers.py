@@ -118,6 +118,10 @@ class PluginInfo:
     brief: str = ""
     parameters: list = field(default_factory=list)
     header: str = ""
+    hidden: bool = False  # built-in function the SASfit GUI no longer offers (kept addressable by name, not in menus)
+    menu_path: tuple = ()  # built-in functions: submenus of the SASfit GUI below the built-in node
+    c_name: str = ""  # built-in variants: the exported C function (default: name)
+    kernel: int = -1  # built-in functions: kernelSelector the SASfit GUI sets for this entry (-1: none)
 
     @property
     def type(self):
@@ -270,14 +274,23 @@ def parse_header(filename):
 
 def core_infos():
     """PluginInfo entries for the model functions built into libsasfit."""
-    from .core_functions import CORE_EXPORTS, CORE_LABELS, CORE_PARAMETERS
+    from .core_functions import (
+        CORE_C,
+        CORE_EXPORTS,
+        CORE_GUI,
+        CORE_LABELS,
+        CORE_PARAMETERS,
+    )
 
     out = []
     for name, _, _ in CORE_EXPORTS:
         pars = [ParameterInfo(n, d) for n, d in CORE_PARAMETERS.get(name, [])]
+        gui = CORE_GUI.get(name)
         out.append(
             PluginInfo(name=name, label=CORE_LABELS.get(name, name.split("_", 1)[1]), collection="libsasfit",
-                       group="libsasfit", parameters=pars)
+                       group="libsasfit", parameters=pars, brief=gui[2] if gui else "",
+                       hidden=gui is None, menu_path=gui[1] if gui else (),
+                       c_name=CORE_C.get(name, (name, -1))[0], kernel=CORE_C.get(name, (name, -1))[1])
         )
     return out
 

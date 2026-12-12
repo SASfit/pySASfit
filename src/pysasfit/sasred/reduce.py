@@ -95,6 +95,37 @@ class ReducedRun:
         return self.intensity.std(systematic=True)
 
 
+def attenuator_transmission(inst: dict, selection, wavelength_A: Optional[float] = None,
+                            coll_m: Optional[float] = None):
+    """Transmission of attenuator ``selection``: (value, uncertainty or None, text, kind). The value is the
+    ``transmission`` of the instrument file; ``kind`` "measured" when the file records its measurement
+    (``measured``: wavelength, collimation, date; the text notes a run at another wavelength or collimation,
+    whose dependence is not known), "nominal" otherwise, "none" for selection 0."""
+    sel = str(selection)
+    att = (inst.get("attenuator") or {}).get(sel)
+    if att is None:
+        raise KeyError(f"attenuator selection '{sel}' not in the instrument file")
+    if sel == "0":
+        return 1.0, None, "no attenuator", "none"
+    v = float(att["transmission"])
+    meas = att.get("measured")
+    if not meas:
+        return v, att.get("uncertainty"), f"attenuator {sel}: nominal transmission {v:.5g} of the instrument file", \
+            "nominal"
+    lam_m, coll_c = meas.get("wavelength_nm"), meas.get("collimation_m")
+    where = ", ".join(x for x in (f"{lam_m} nm" if lam_m is not None else "",
+                                  f"{coll_c} m collimation" if coll_c is not None else "",
+                                  str(meas.get("date") or "")) if x)
+    other = []
+    if wavelength_A and lam_m is not None and abs(10 * float(lam_m) - wavelength_A) > 0.05 * wavelength_A:
+        other.append(f"{wavelength_A / 10:g} nm")
+    if coll_m and coll_c is not None and abs(float(coll_c) - float(coll_m)) > 0.05 * float(coll_c):
+        other.append(f"{coll_m:g} m collimation")
+    text = (f"attenuator {sel}: measured transmission {v:.5g} ({where})"
+            + (f"; used at {' and '.join(other)}: its dependence on them is not known" if other else ""))
+    return v, att.get("uncertainty"), text, "measured"
+
+
 def normalised_counts(raw: RawRun, inst: dict, notes: List[str], mask=None, normalise_by: str = "monitor"):
     """Steps 2 to 6 of one run: counting error, mask, dead time, attenuator and normalisation.
     Returns (UArray image in counts / monitor or counts / s, dead-time factor, uint32 mask, unit)."""
@@ -120,14 +151,17 @@ def normalised_counts(raw: RawRun, inst: dict, notes: List[str], mask=None, norm
     att = inst["attenuator"].get(raw.attenuator)
     if att is None:
         raise KeyError(f"attenuator selection '{raw.attenuator}' not in the instrument file")
-    a = uncertain_parameter(att["transmission"], att.get("uncertainty"),
-                            f"attenuator:{raw.attenuator}", "attenuator", notes) \
+    t_att, t_unc, t_text, t_kind = attenuator_transmission(inst, raw.attenuator, getattr(raw, "wavelength_A", None),
+                                                          getattr(raw, "coll_m", None))
+    a = uncertain_parameter(t_att, t_unc, f"attenuator:{raw.attenuator}", "attenuator", notes) \
         if raw.attenuator != "0" else constant(1.0)
     c = attenuator(c, a)
+    if raw.attenuator != "0" and t_kind == "measured":
+        notes.append(t_text)
     chk = (att or {}).get("water_check") if raw.attenuator != "0" else None
     if chk:
         ratio = float(chk["transmission"]) / float(att["transmission"])
-        notes.append(f"attenuator {raw.attenuator}: nominal transmission {float(att['transmission']):.4g}, the water "
+        notes.append(f"attenuator {raw.attenuator}: {t_kind} transmission {float(att['transmission']):.4g}, the water "
                      f"calibration at {chk['wavelength_nm']} nm gives {float(chk['transmission']):.4g} "
                      f"(× {ratio:.3f}): intensities scaled with this attenuator against unattenuated runs (e.g. an "
                      f"absolute scale from the direct beam) may be off by {100 * (1 / ratio - 1):+.0f} %")

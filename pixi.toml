@@ -3,7 +3,10 @@
 #   pixi run gui              # the launcher with all tools, incl. OpenCASCADE for STEP files (default environment)
 #   pixi run -e dev test      # the test suite
 #   pixi run -e gpu gui       # + CuPy, so pyCADsas can compute on an NVIDIA GPU (Windows, Linux)
-#   pixi run -e docs docs     # build the documentation
+#   pixi run -e docs docs     # build the documentation (docs/_build/html; F1 help of pySASstudio reads it)
+#   pixi run -e docs docs-clean   # full rebuild (-E), e.g. after deleting or renaming pages
+#   pixi run -e docs sheets   # regenerate the function reference sheets (tools/gen_plugin_sheets.py)
+#   pixi run -e docs help     # copy docs/_build/html into the package (src/pysasfit/studio/help_html), before packing
 #   pixi shell                # a shell in the default environment
 #   pixi run pack-all         # distributable packs for Windows, Linux and macOS in dist/ (tools/pack.py)
 #
@@ -141,9 +144,16 @@ sphinx = ">=7"
 myst-parser = ">=2"
 pydata-sphinx-theme = ">=0.15"
 sphinx-design = "*"
+sphinx_rtd_theme = ">=3.1.0,<4"
 
 [feature.docs.tasks]
 docs = "python -m sphinx -b html docs docs/_build/html"
+docs-clean = "python -m sphinx -E -b html docs docs/_build/html"
+# function reference sheets (sketches and plots need matplotlib: in the docs environment via the gui feature)
+sheets = "python tools/gen_plugin_sheets.py"
+# extended help (F1) in an installation: copy the built HTML into the package; help-build builds it first
+help = "python tools/build_help.py --no-build"
+help-build = "python tools/build_help.py"
 
 # ---- environments -----------------------------------------------------------------------------------------------
 [environments.default]
@@ -160,5 +170,7 @@ features = ["gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld",
 [environments.full]
 features = ["cpu", "gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld", "fit", "export", "cad", "pyvista", "sasview", "dev", "docs"]
 
+# docs: with the packages autodoc imports (Qt, HDF5, 3D panels, ...) so that the API pages are complete
 [environments.docs]
-features = ["cpu", "docs"]
+features = ["cpu", "gui", "oz", "scatter", "sasred", "toolbox", "morph", "sld", "export", "docs"]
+solve-group = "main"

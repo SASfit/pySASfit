@@ -44,6 +44,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from scipy import special
 
 from .common import make_spec
 from .ellipsoidal_shell import _phi
@@ -203,3 +204,97 @@ SPECS.append(make_spec("ff_triax_ellip_shell_syl", syl,
                         8: (0.0, 0.5, "lin")},
                        volume=syl_v, source=_SRC + "triax_ellip_shell_syl.c", reduced=_red,
                        reduced_label="q (c + t)", rtol=1e-9, group=_GROUP))
+
+
+# ---------------------------------------------------------------------------------------------- carved shell
+_CT_NGL = 16
+_CT_X, _CT_W = np.polynomial.legendre.leggauss(_CT_NGL)
+
+
+def _ct_gl(lo, hi, npan):
+    e = np.linspace(lo, hi, npan + 1)
+    c, h = 0.5 * (e[1:] + e[:-1]), 0.5 * (e[1:] - e[:-1])
+    return (c[:, None] + h[:, None] * _CT_X).ravel(), (h[:, None] * _CT_W).ravel()
+
+
+def _ct_bl(alpha, L):
+    s = math.sin(alpha)
+    l = np.arange(L + 2)
+    P = special.eval_legendre(l, s)
+    B = np.empty(L + 1)
+    B[0] = 2.0 * s
+    B[1:] = 2.0 * (P[2 : L + 2] - P[0:L]) / (2 * np.arange(1, L + 1) + 1)
+    return B
+
+
+def carved_amplitude(qp, mu, r0, alpha):
+    """F/(Δη a b c) of the carved shell for |q'| = qp and cos β' = mu (arrays): 2π Σ_{l even} (-1)^{l/2} (2l+1)
+    P_l(mu) B_l ∫_{r0}^1 r² j_l(qp r) dr."""
+    qp = np.asarray(qp, float)
+    mu = np.asarray(mu, float)
+    out = np.full(qp.shape, 4.0 * math.pi / 3.0 * (1.0 - r0**3) * math.sin(alpha))
+    nz = qp > 0
+    if not np.any(nz):
+        return out
+    qmax = float(np.max(qp))
+    L = int(qmax) + 30
+    L += L % 2
+    B = _ct_bl(alpha, L)
+    r, w = _ct_gl(r0, 1.0, max(1, math.ceil(qmax * (1.0 - r0) / 2.0)))
+    ls = np.arange(0, L + 1, 2)
+    sgn = np.where((ls // 2) % 2 == 1, -1.0, 1.0) * (2 * ls + 1) * B[ls]
+    qz, mz = qp[nz], mu[nz]
+    res = np.empty(qz.shape)
+    for i0 in range(0, qz.size, 2048):
+        qq, mm = qz[i0 : i0 + 2048], mz[i0 : i0 + 2048]
+        jl = special.spherical_jn(ls[:, None, None], qq[None, :, None] * r[None, None, :])  # (l, M, r)
+        R = jl @ (w * r * r)  # (l, M)
+        Pl = special.eval_legendre(ls[:, None], mm[None, :])
+        res[i0 : i0 + 2048] = 2.0 * math.pi * np.sum(sgn[:, None] * Pl * R, axis=0)
+    out[nz] = res
+    return out
+
+
+def carved(q, p, amplitude=False):
+    """p = [a, b, c, r0, alpha, dummy, eta_sh, eta_sol]: triaxial ellipsoidal shell r0 <= r <= 1 (unit-sphere frame)
+    cut to the belt |latitude| <= alpha, random orientation (octant, Gauss-Legendre, C finished 2026-12-11)."""
+    a, b, c, r0, alpha = (float(v) for v in p[:5])
+    deta = float(p[6]) - float(p[7])
+    if min(a, b, c) <= 0 or not 0 <= r0 < 1 or not 0 < alpha <= math.pi / 2:
+        raise ValueError("a, b, c > 0, 0 <= r0 < 1, 0 < alpha <= pi/2 required")
+    q = np.atleast_1d(np.asarray(q, float))
+    rmax = max(a, b, c)
+    out = np.empty(q.shape)
+    for idx, qq in np.ndenumerate(q):
+        n = max(2, math.ceil(qq * rmax * math.pi / 4.0))
+        xb, wb = _ct_gl(0.0, math.pi / 2, n)
+        xg, wg = _ct_gl(0.0, math.pi / 2, n)
+        B, G = np.meshgrid(xb, xg, indexing="ij")
+        qx = a * qq * np.sin(B) * np.cos(G)
+        qy = b * qq * np.sin(B) * np.sin(G)
+        qz = c * qq * np.cos(B)
+        qp = np.sqrt(qx * qx + qy * qy + qz * qz)
+        mu = np.where(qp > 0, qz / np.where(qp > 0, qp, 1.0), 1.0)
+        f = carved_amplitude(qp.ravel(), mu.ravel(), r0, alpha).reshape(qp.shape)
+        g = f if amplitude else f * f
+        out[idx] = float(wb @ (g * np.sin(xb)[:, None]) @ wg) / (math.pi / 2)
+    s = deta * a * b * c
+    return s * out if amplitude else s * s * out
+
+
+def carved_v(x, p, dist=0):
+    x = np.asarray(x, float)
+    pp = [np.full(x.shape, float(v)) for v in p[:5]]
+    if 0 <= dist < 5:
+        pp[dist] = x
+    a, b, c, r0, al = pp
+    return 4.0 / 3.0 * math.pi * a * b * c * (1.0 - r0**3) * np.sin(al)
+
+
+SPECS.append(make_spec("ff_carved_triax_ellip_shell", lambda q, p: carved(q, p),
+                       ["a", "b", "c", "r0", "alpha", "dummy", "eta_sh", "eta_sol"],
+                       {0: (3.0, 12.0, "log"), 1: (3.0, 12.0, "log"), 2: (3.0, 12.0, "log"), 3: (0.0, 0.9, "lin"),
+                        4: (0.2, 1.5707963267948966, "lin"), 6: (0.5, 2.0, "lin"), 7: (-0.5, 0.5, "lin")},
+                       amplitude=lambda q, p: carved(q, p, amplitude=True), volume=carved_v,
+                       source=_SRC + "carved_triax_ellip_shell.c", reduced=lambda q, p: np.asarray(q, float) * max(abs(p[0]), abs(p[1]), abs(p[2])),
+                       reduced_label="q max(a, b, c)", rtol=1e-9, group=_GROUP, label="carved triax ellip shell"))  # fmt: skip

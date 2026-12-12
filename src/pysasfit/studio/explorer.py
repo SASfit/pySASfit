@@ -560,8 +560,41 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         act.toggled.connect(self._set_sliders)
         view.addSeparator()
         self.extra_view_actions = [act]           # also in the View menu of the pySASfit launcher
+        self._build_help_menu()
         self._finish_docks()                      # panel entries, border, arrangement in the View menu
         self.hide_stray_tab_bars()
+
+    def _build_help_menu(self):
+        """Help menu: extended help (reference sheets, manual) in the web browser; the quick help stays in the tooltips
+        and the grey brief lines. ``self.extra_help_actions`` can be shown by a host window (launcher) as well."""
+        from . import help as _help
+
+        menu = self.menuBar().addMenu("&Help")
+        act_f = menu.addAction("Help on the function under the mouse\tF1")
+        act_f.setToolTip("F1 over a function button, its menu entry or its parameters opens its reference sheet")
+        act_f.triggered.connect(self._help_current)
+        act_r = menu.addAction("Function reference sheets")
+        act_r.triggered.connect(lambda: _help.open_reference())
+        act_m = menu.addAction("pySASstudio manual")
+        act_m.triggered.connect(lambda: _help.open_manual())
+        self.extra_help_actions = [act_f, act_r, act_m]
+
+    def _help_current(self):
+        """Help menu entry: the form factor of the model panel shown (else its structure factor)."""
+        from . import help as _help
+
+        pk, name = _help.find_function(QtWidgets.QApplication.widgetAt(QtGui.QCursor.pos()))
+        if not name:
+            panel = self.current_panel()
+            pk = panel.picker.get("ff") if panel is not None else None
+            name = pk.current() if pk is not None else None
+            if not name and panel is not None:
+                pk = panel.picker.get("sq")
+                name = pk.current() if pk is not None else None
+        if name:
+            _help.open_function(name, pk.info_of(name) if hasattr(pk, "info_of") else None)
+        else:
+            _help.open_reference()
 
     # ------------------------------------------------- size distributions
     def _build_distribution_dock(self):

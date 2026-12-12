@@ -110,7 +110,7 @@ class ContributionPanel(QtWidgets.QWidget):
             self.brief[role] = QtWidgets.QLabel()
             self.brief[role].setWordWrap(True)
             self.brief[role].setStyleSheet("color: gray;")
-            blay.addWidget(self.brief[role])
+            blay.addLayout(self._brief_row(role))
             head = QtWidgets.QLabel("distr.     fit" if role == "ff" else "fit")
             head.setAlignment(QtCore.Qt.AlignmentFlag.AlignRight)
             blay.addWidget(head)
@@ -135,7 +135,7 @@ class ContributionPanel(QtWidgets.QWidget):
         self.brief["sq"] = QtWidgets.QLabel()
         self.brief["sq"].setWordWrap(True)
         self.brief["sq"].setStyleSheet("color: gray;")
-        blay.addWidget(self.brief["sq"])
+        blay.addLayout(self._brief_row("sq"))
         self.group_layout["sq"] = QtWidgets.QVBoxLayout()
         self.group_layout["sq"].setSpacing(2)
         blay.addLayout(self.group_layout["sq"])
@@ -302,6 +302,33 @@ class ContributionPanel(QtWidgets.QWidget):
             for k, v in settings.items():
                 setattr(self.contrib, k, v)
 
+    # --------------------------------------------------------------- extended help
+    def _brief_row(self, role):
+        """The grey brief line (quick help) with a "?" button for the extended help (reference sheet, F1)."""
+        if not hasattr(self, "help_button"):
+            self.help_button = {}
+        row = QtWidgets.QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.brief[role], 1)
+        b = QtWidgets.QToolButton()
+        b.setText("?")
+        b.setAutoRaise(True)
+        b.setToolTip("extended help: reference sheet of this function in the web browser (F1)")
+        b.setEnabled(False)
+        b.clicked.connect(lambda _checked=False, r=role: self._open_help(r))
+        row.addWidget(b, 0, QtCore.Qt.AlignmentFlag.AlignTop)
+        self.help_button[role] = b
+        return row
+
+    def _open_help(self, role):
+        pk = self.picker.get(role)
+        name = pk.current() if pk is not None else None
+        if name:
+            from . import help as _help
+
+            f = self.funcs.get(role) if isinstance(getattr(self, "funcs", None), dict) else None
+            _help.open_function(name, getattr(f, "info", None) or pk.info_of(name))
+
     # --------------------------------------------------------------- parameters
     def _fill_group(self, role):
         lay = self.group_layout[role]
@@ -311,6 +338,9 @@ class ContributionPanel(QtWidgets.QWidget):
         # the column holds the picker: it stays visible, also while "(none)" is selected
         self.group[role].setVisible(True)
         self.brief[role].setText("")
+        if role in getattr(self, "help_button", {}):
+            pk = self.picker.get(role)
+            self.help_button[role].setEnabled(bool(pk is not None and pk.current()))
         if f is None or c is None:
             return
         self.brief[role].setText(getattr(f.info, "brief", "") or "")

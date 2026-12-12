@@ -89,7 +89,8 @@ def _ln(x, x0, s):
 
 
 # ------------------------------------------------------------------ triax_ellip_shell
-_TRIAX = [d["name"] for d in triax_ellip_shell.SPECS if d["name"] != "ff_triax_ellip_shell_syl"]
+_TRIAX = [d["name"] for d in triax_ellip_shell.SPECS
+          if d["name"] not in ("ff_triax_ellip_shell_syl", "ff_carved_triax_ellip_shell")]  # carved: test_completion_ports
 
 
 @pytest.mark.parametrize("name", _TRIAX)
@@ -228,7 +229,7 @@ def test_f_funct_excluded_volume_against_quad(typ, ex):
     a_s = al * (1 - f)
     for qi in (0.01, 0.2):
         e = 6.0 if typ == 2 else 6.2
-        g = lambda n: (1 - a_s) * math.exp(-(1 - a_s) * n - (sig * qi) ** 2 * n ** (ex * nu) / e)  # noqa: E731
+        g = lambda n: (1 - a_s) * math.exp(-(1 - a_s) * n - (sig * qi) ** 2 * n ** (ex * nu) / e)
         ref = i0 * integrate.quad(g, 0, np.inf, epsabs=0, epsrel=1e-12, limit=400)[0]
         got = hyperbranched.f_funct_homo_polym(np.array([qi]), _vec([sig, f, al, i0, typ]))[0]
         assert got == pytest.approx(ref, rel=1e-8)
@@ -338,7 +339,7 @@ def test_profiles_are_hankel_pairs_of_the_amplitudes(pair):
     F = getattr(fuzzy_cyl, amp)
     breaks = [20.0, 28.0, 30.0]
     for qi in (1e-3, 0.1, 0.4):
-        g = lambda r: 2 * math.pi * r * special.j0(qi * r) * (float(rho(np.array([r]), p)[0]) - eta_sol)  # noqa: E731
+        g = lambda r: 2 * math.pi * r * special.j0(qi * r) * (float(rho(np.array([r]), p)[0]) - eta_sol)
         ref = sum(integrate.quad(g, a, b, epsabs=0, epsrel=1e-12, limit=400)[0]
                   for a, b in zip([0.0] + breaks, breaks + [90.0]))
         assert F(np.array([qi]), p)[0] == pytest.approx(ref, rel=1e-8, abs=1e-10 * abs(F(np.array([0.0]), p)[0]))

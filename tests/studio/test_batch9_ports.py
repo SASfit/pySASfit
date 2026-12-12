@@ -137,19 +137,24 @@ def test_type_selector(name):
     assert _v1(spec, 0.5, p, D.TYPE) in (1.0, 3.0)
 
 
+_HEAVY_TAILS = {"sd_g_c_e__"}  # gamma-Cauchy{exponential} (2026-12-11)
+
+
 @pytest.mark.parametrize("name", NAMES)
 def test_normalisation_and_cdf(name):
     spec = get(name)
     for p in sample_parameters(spec, 3, seed=11):
         n = _norm(spec, p)
-        lo, med, hi = _support(spec, p)
-        pdf = lambda x: _v1(spec, x, p, D.PROBABILITY) / n  # noqa: E731
+        eps = 1e-3 if name in _HEAVY_TAILS else 1e-9  # Cauchy tails: Q(1e-9) ~ -1e9 theta, quad misses the peak
+        lo, med, hi = _support(spec, p, eps)
+        pdf = lambda x: _v1(spec, x, p, D.PROBABILITY) / n
         tot = integrate.quad(pdf, lo, med, limit=400)[0] + integrate.quad(pdf, med, hi, limit=400)[0]
-        assert tot == pytest.approx(1.0, abs=2e-6), p
+        assert tot == pytest.approx(1.0 - 2 * eps if eps > 1e-9 else 1.0, abs=2e-6), p
         for y in (0.05, 0.25, 0.75, 0.95):
             x = _v1(spec, y, p, D.QUANTILE)
             assert _v1(spec, x, p, D.CUMULATIVE) / n == pytest.approx(y, abs=1e-9), (y, p)
-            assert integrate.quad(pdf, lo, x, limit=400)[0] == pytest.approx(y, abs=3e-6), (y, p)
+            lo_mass = eps if eps > 1e-9 else 0.0
+            assert integrate.quad(pdf, lo, x, limit=400)[0] + lo_mass == pytest.approx(y, abs=3e-6), (y, p)
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -167,7 +172,7 @@ def test_quantile_density_is_inverse_pdf(name):
 def test_median_and_quantile_measures(name):
     spec = get(name)
     for p in sample_parameters(spec, 3, seed=17):
-        q = lambda y: _v1(spec, y, p, D.QUANTILE)  # noqa: E731
+        q = lambda y: _v1(spec, y, p, D.QUANTILE)
         assert _v1(spec, 0.5, p, D.MEDIAN) == pytest.approx(q(0.5), rel=1e-9, abs=1e-12)
         iqr = q(0.75) - q(0.25)
         bowley = (q(0.75) + q(0.25) - 2 * q(0.5)) / iqr
@@ -185,7 +190,7 @@ def test_mean_variance_against_quadrature(name):
             continue          # heavy tails: moments do not exist
         n = _norm(spec, p)
         lo, med, hi = _support(spec, p, 1e-13)
-        pdf = lambda x: _v1(spec, x, p, D.PROBABILITY) / n  # noqa: E731
+        pdf = lambda x: _v1(spec, x, p, D.PROBABILITY) / n
         m1 = sum(integrate.quad(lambda x: x * pdf(x), a, b, limit=400)[0] for a, b in ((lo, med), (med, hi)))
         m2 = sum(integrate.quad(lambda x: (x - m1) ** 2 * pdf(x), a, b, limit=400)[0] for a, b in ((lo, med), (med, hi)))
         sd = math.sqrt(var)

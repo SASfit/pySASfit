@@ -13,7 +13,7 @@ first panel when R_core = 0), exact to rounding.
 C fixes of 2026-11-23 followed here: sphere+chains(SAW) with R_core/n_agg used the core volume V/(1 - xsolv_core)
 instead of V (1 - xsolv_core) (the _rc and _nagg variants and all RW models use the latter); sphere+R^-a with
 n_agg = 0 returned the normalised Φ² without volume and contrast; fRg2 of the SAW radius of gyration cancelled for
-L << b. Not ported: sphere_2nd+R^-a_Rc and sphere_smooth_interface+R^-a_Nagg (the C functions are stubs returning 0).
+L << b. sphere_smooth_interface+R^-a_Nagg: sphere+R^-a_Nagg with a smooth interface (sigma, C implemented 2026-12-11).
 """
 
 from __future__ import annotations
@@ -177,7 +177,7 @@ def corona_amplitude(q, rc, t, alpha):
     return out / den
 
 
-def _rma(q, p, kind):
+def _rma(q, p, kind, sigma=0.0):
     q = np.asarray(q, float)
     a, bpar, vsh, rho_c, rho_sh, rho_s, alpha, t, L, b, x, exvol = p[:12]
     if alpha < 0 or t < 0 or L <= 0 or b < 0:
@@ -221,6 +221,10 @@ def _rma(q, p, kind):
         if alpha >= 3.0 and rc == 0.0:
             raise ValueError("alpha >= 3 needs R_core > 0")
         fsh = corona_amplitude(q, rc, t, alpha)
+    if sigma > 0.0:  # smooth core-corona interface (sphere_smooth_interface+R^-a_Nagg)
+        smooth = np.exp(-0.5 * q * q * sigma * sigma)
+        fc = fc * smooth
+        fsh = fsh * smooth
     ex = int(round(abs(exvol)))
     if ex == 0:
         plocal = worm_ps3(q, b, L, 0)
@@ -249,6 +253,14 @@ def sphere_r_a_rc(q, p):
 def sphere_r_a_nagg(q, p):
     """p = [Nagg, V_core, V_brush, eta_core, eta_brush, eta_solv, alpha, t, L (RG), b (nu), xsolv_core, exvol]."""
     return _rma(q, p, "nagg")
+
+
+def sphere_smooth_interface_r_a_nagg(q, p):
+    """p = [N_agg, V_core, V_brush, eta_core, eta_brush, eta_solv, alpha, t, L/Rg, b/nu, xsolv_core, exvol, sigma]:
+    sphere+R^-a_Nagg with core and corona amplitudes times exp(-q² sigma²/2) (C stub until 2026-12-11)."""
+    if len(p) < 13 or p[12] < 0:
+        raise ValueError("sigma >= 0 required")
+    return _rma(q, p, "nagg", float(p[12]))
 
 
 def _qr(q, p):
@@ -284,4 +296,10 @@ SPECS = [
               "eta_solv", "alpha", "t", "L (RG)", "b (nu)", "xsolv_core", "exvol"],
               {**_RMA_S, 0: (5.0, 200.0, "log"), 1: (0.5, 20.0, "log")}, source=_SE + "sphere_r__a_nagg.c",
               reduced=None, rtol=1e-9, c_integrates=True, group="ff_spherical_micelles"),
+    make_spec("ff_sphere_smooth_interface_r__a_nagg", sphere_smooth_interface_r_a_nagg,
+              ["N_agg", "V_core", "V_brush", "eta_core", "eta_brush", "eta_solv", "alpha", "t", "L/Rg", "b/nu",
+               "xsolv_core", "exvol", "sigma"],
+              {**_RMA_S, 0: (5.0, 200.0, "log"), 1: (0.5, 20.0, "log"), 12: (0.0, 3.0, "lin")},
+              source=_SE + "sphere_smooth_interface_r__a_nagg.c", reduced=None, rtol=1e-9, c_integrates=True,
+              group="ff_spherical_micelles"),
 ]  # fmt: skip
