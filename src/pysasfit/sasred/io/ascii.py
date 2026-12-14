@@ -31,5 +31,5 @@ def write_ascii_1d(path, reduced, units="nm"):
         qs = np.zeros(len(r.q))
     head.append(f"q [{qu}]  I  Idev(statistical)  Qdev [{qu}]  sigma_systematic")
     data = np.column_stack([u.q_out(r.q), r.I, r.idev(), u.q_out(qs), r.systematic_std()])
-    np.savetxt(path, data, fmt="%.8e", header="\n".join(head))
+    np.savetxt(path, data, fmt="%.8e", header="\n".join(head), encoding="utf-8")
     return path

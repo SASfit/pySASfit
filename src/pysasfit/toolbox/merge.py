@@ -784,7 +784,7 @@ def write_ascii(path, m: Merged, units: str = "nm") -> str:
                 + ("; -1 = averaged in an overlap" if np.any(m.source < 0) else ""))
     head.append(f"q [{qu}]  I  dI  dq [{qu}]  geometry")
     np.savetxt(path, np.column_stack([m.q / f, m.I, m.dI, m.dq / f, m.source]),
-               fmt=["%.8e"] * 4 + ["%d"], header="\n".join(head))
+               fmt=["%.8e"] * 4 + ["%d"], header="\n".join(head), encoding="utf-8")
     return str(path)
 
 

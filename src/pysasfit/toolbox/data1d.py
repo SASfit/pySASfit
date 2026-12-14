@@ -115,7 +115,7 @@ def write_ascii(path, d: Data1D) -> str:
                 meta={k: v for k, v in d.meta.items() if isinstance(v, (str, int, float, bool)) or v is None})
     head = [f"pyTOOLbox 1D: {d.name}", f"source: {d.source}", f"json = {json.dumps(info, default=str)}",
             f"{d.xlabel} [{d.xunit}]  I [{d.yunit}]  dI  d{d.xlabel} [{d.xunit}]"]
-    np.savetxt(path, np.column_stack([d.x, d.y, d.dy, d.dx]), fmt="%.8e", header="\n".join(head))
+    np.savetxt(path, np.column_stack([d.x, d.y, d.dy, d.dx]), fmt="%.8e", header="\n".join(head), encoding="utf-8")
     return str(path)
 
 
