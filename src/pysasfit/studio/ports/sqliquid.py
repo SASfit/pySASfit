@@ -10,6 +10,7 @@ each spec and in BATCH_NOTES.md of the sub-batch.
 from __future__ import annotations
 
 import math
+import threading
 
 import numpy as np
 
@@ -29,14 +30,52 @@ def _add(name, f, pars, sample, rtol=1e-10, source="", notes="", **kw):
                   "source": source, "notes": notes, **kw})  # fmt: skip
 
 
+# ---- kernels -----------------------------------------------------------------------------------------------------
+# Fourier kernels of polynomial direct correlation functions on 0 < r < sigma with their Taylor series for |x| < 1
+# (the closed forms cancel as 1/x^n; C and port 2026-12-12):
+#   kf1 = (1-cos x)/x², kf2 = (sin x - x cos x)/x³, kf3 = (2x sin x - (x²-2) cos x - 2)/x⁴,
+#   kf5 = ((4x³-24x) sin x - (x⁴-12x²+24) cos x + 24)/x⁶
+_KF_C = np.array([
+    [1 / 2, -1 / 24, 1 / 720, -1 / 40320, 1 / 3628800, -1 / 479001600, 1 / 87178291200, -1 / 20922789888000,
+     1 / 6402373705728000, -1 / 2432902008176640000],
+    [1 / 3, -1 / 30, 1 / 840, -1 / 45360, 1 / 3991680, -1 / 518918400, 1 / 93405312000, -1 / 22230464256000,
+     1 / 6758061133824000, -1 / 2554547108585472000],
+    [1 / 4, -1 / 36, 1 / 960, -1 / 50400, 1 / 4354560, -1 / 558835200, 1 / 99632332800, -1 / 23538138624000,
+     1 / 7113748561920000, -1 / 2676192208994304000],
+    [1 / 6, -1 / 48, 1 / 1200, -1 / 60480, 1 / 5080320, -1 / 638668800, 1 / 112086374400, -1 / 26153487360000,
+     1 / 7825123418112000, -1 / 2919482409811968000]])  # fmt: skip
+
+
+def _kf(j, x):
+    x = np.asarray(x, float)
+    small = np.abs(x) < 1.0
+    xs = np.where(small, 2.0, x)
+    s, c = np.sin(xs), np.cos(xs)
+    if j == 0:
+        big = (1.0 - c) / xs**2
+    elif j == 1:
+        big = (s - xs * c) / xs**3
+    elif j == 2:
+        big = (2.0 * xs * s - (xs * xs - 2.0) * c - 2.0) / xs**4
+    else:
+        big = ((4.0 * xs**3 - 24.0 * xs) * s - (xs**4 - 12.0 * xs * xs + 24.0) * c + 24.0) / xs**6
+    ser = np.polyval(_KF_C[j][::-1], x * x)
+    return np.where(small, ser, big)
+
+
+def _sinc(x):
+    x = np.asarray(x, float)
+    return np.where(x == 0, 1.0, np.sin(x) / np.where(x == 0, 1.0, x))
+
+
 # ---- hard spheres ------------------------------------------------------------------------------------------------
-def _gpy(fp, A):
+def _gpy_a(fp, A):
+    """G(A)/A of the PY solution via the kernels (C 2026-12-12: the closed form cancelled as 1/A⁵, S(q) was wrong
+    for 1e-6 < 2qR < ~0.05)."""
     alpha = (1.0 + 2.0 * fp) ** 2 / (1.0 - fp) ** 4
     beta = -6.0 * fp * (1.0 + fp / 2.0) ** 2 / (1.0 - fp) ** 4
     gamma = fp * alpha / 2.0
-    s, c = np.sin(A), np.cos(A)
-    return (alpha * (s - A * c) / A**2 + beta * (2.0 * A * s + (2.0 - A**2) * c - 2.0) / A**3
-            + gamma * (-(A**4) * c + 4.0 * ((3.0 * A**2 - 6.0) * c + (A**3 - 6.0 * A) * s + 6.0)) / A**5)  # fmt: skip
+    return alpha * _kf(1, A) + beta * _kf(2, A) + gamma * _kf(3, A)
 
 
 def hs_py(q, R, fp):
@@ -44,15 +83,7 @@ def hs_py(q, R, fp):
     q = np.asarray(q, float)
     if fp == 0.0:
         return np.ones_like(q)
-    A = 2.0 * R * q
-    small = np.abs(A) <= 1e-6
-    As = np.where(small, 1.0, A)
-    big = 1.0 / (1.0 + 24.0 * fp * _gpy(fp, As) / As)
-    ser = ((fp - 1.0) ** 4 / (2.0 * fp + 1.0) ** 2
-           + ((fp - 1) ** 4 * fp * (16 + fp * (-11 + 4 * fp))) / (20.0 * (1 + 2 * fp) ** 4) * A**2
-           + ((fp - 1) ** 4 * fp * (-20 + fp * (386 + fp * (-627 + fp * (494 + fp * (-173 + 21 * fp))))))
-           / (700.0 * (1 + 2 * fp) ** 6) * A**4)  # fmt: skip
-    return np.where(small, ser, big)
+    return 1.0 / (1.0 + 24.0 * fp * _gpy_a(fp, 2.0 * R * q))
 
 
 def _hs_check(R, eta, py=False):
@@ -88,7 +119,8 @@ def _sq_hard_shell_py(q, p, psi=None):
 # equations of state Z(eta) of the rational-function approximation (Yuste & Santos); the C code differentiates Z
 # numerically (gsl_deriv_central, h = 1e-8, rel. error ~1e-8), the port with a complex step (exact)
 def _z_lhr(e):
-    return (1 + 0.153555 * e - 0.428476 * e**2 - 2.7987 * e**3 - 0.317417 * e**4 - 0.105806 * e**5) / (
+    # Robles & López de Haro, EPL 62, 56 (2003), Eq. (15); C and port 2026-12-13: η² coefficient 0.428376 (was 0.428476)
+    return (1 + 0.153555 * e - 0.428376 * e**2 - 2.7987 * e**3 - 0.317417 * e**4 - 0.105806 * e**5) / (
         1 - 3.84644 * e + 4.9574 * e**2 - 2.16386 * e**3)
 
 
@@ -161,33 +193,52 @@ def _g0(s, eta0):
     return (1 + 0.5 * eta0) / (1 - eta0) ** 2 - 4.5 * eta0 * (1 + eta0) / (1 - eta0) ** 3 * (s - 1)
 
 
+_GL10 = np.polynomial.legendre.leggauss(10)
+
+
+def _gh_shell(q, sigma0, sigma, eta0):
+    """∫_σ0^σ 4π r² g0(r/σ0) j0(qr) dr by 10-point Gauss-Legendre (as in C since 2026-12-12)."""
+    x, w = _GL10
+    c, h = 0.5 * (sigma + sigma0), 0.5 * (sigma - sigma0)
+    r = c + h * x
+    qr = np.multiply.outer(np.atleast_1d(np.asarray(q, float)), r)
+    j0 = np.where(np.abs(qr) < 1e-4, 1.0 - qr * qr / 6.0, np.sin(qr) / np.where(qr == 0, 1.0, qr))
+    return h * (j0 * (w * 4 * math.pi * r * r * _g0(r / sigma0, eta0))).sum(axis=-1)
+
+
 def _sq_gh(q, p, psi=None):
-    """Percus-Yevick with the Verlet-Weis density/diameter shift and the Henderson-Grundke correction."""
+    """Percus-Yevick with the Verlet-Weis density/diameter shift and the Henderson-Grundke tail.
+
+    g(r) = 0 (r < σ), g_PY(r; σ0, η0) + C/r exp(-m(r-σ)) cos(m(r-σ)) (r > σ); C from the Carnahan-Starling contact
+    value, m from the Carnahan-Starling compressibility. 2026-12-12 (C and port): the shell term of the
+    compressibility condition had the wrong sign (m < 0: S(0) = 0.146 instead of χ_CS = 0.212 at η = 0.2, S < 0 at
+    η = 0.4); m = 12ηC/σ² (was σ0²); prefactor n = 6η/(πσ³) (was 6η0/(πσ³)); shell integral by quadrature (the
+    closed form cancelled as 1/(qσ0)³ at small q).
+    """
     p = _p(p, 2)
     R, ETA = p[0], p[1]
-    _hs_check(R, ETA)
+    _hs_check(R, ETA, True)
     q = np.asarray(q, float)
+    if ETA == 0.0:
+        return np.ones_like(q)
     sigma = 2 * R
     sigma0 = (1 - ETA / 16.0) ** (1.0 / 3.0) * sigma
     eta0 = ETA * (1.0 - ETA / 16.0)
+    n = 6 * ETA / (math.pi * sigma**3)
     C = sigma * ((2 - ETA) / (2 * (1 - ETA) ** 3) - _g0(sigma / sigma0, eta0))
+    shell0 = float(_gh_shell(0.0, sigma0, sigma, eta0)[0])
     m = ((1 - ETA) ** 4 / (1 + 4 * ETA + 4 * ETA * ETA - 4 * ETA**3 + ETA**4) - (1 - eta0) ** 4 / (1 + 2 * eta0) ** 2
-         - 24 * eta0 * (8 + 5 * eta0 * (1 + eta0) + (sigma**3 * (-8 + eta0 * (1 + eta0) * (-32 + (27 * sigma) / sigma0)))
-                        / sigma0**3) / (24.0 * (-1 + eta0) ** 3))  # fmt: skip
-    m = 12 * ETA * C / sigma0**2 / m
-    k = q * sigma0
-    ks = k * sigma / sigma0
-    hk = (-4 * math.pi * sigma0**3 / k
-          * ((-2 * k**2 + eta0 * (1 + eta0) * (-18 + k**2)) * np.cos(k)
-             + ((2 * k**2 * sigma) / sigma0 + eta0 * (1 + eta0) * (18 + (k**2 * sigma * (-9 * sigma + 8 * sigma0)) / sigma0**2))
-             * np.cos(ks) - 2 * (-1 + 5 * eta0 * (1 + eta0)) * k * np.sin(k)
-             + 2 * k * (-1 + eta0 * (1 + eta0) * (-4 + (9 * sigma) / sigma0)) * np.sin(ks))
-          / (2.0 * (-1 + eta0) ** 3 * k**3)
-          + 2 * math.pi * sigma**3 / (q * sigma) * C / sigma
-          * (np.cos(q * sigma) / sigma * ((q + m) / (m * m + (q + m) ** 2) + (q - m) / (m * m + (q - m) ** 2))
-             + np.sin(q * sigma) / sigma * (m / (m * m + (q + m) ** 2) + m / (m * m + (q - m) ** 2))))  # fmt: skip
-    # the C code then evaluates the PY term at (sigma0/2, eta0) and uses eta0 in the prefactor (ETA overwritten)
-    return eta0 * 6 / (math.pi * sigma**3) * hk + hs_py(q, sigma0 / 2.0, eta0)
+         + n * shell0)  # fmt: skip
+    m = 12 * ETA * C / sigma**2 / m
+    small = q * sigma < 1e-8
+    qb = np.where(small, 1.0, q)
+    with np.errstate(all="ignore"):
+        tail = 2 * math.pi / qb * C * (
+            np.cos(qb * sigma) * ((qb + m) / (m * m + (qb + m) ** 2) + (qb - m) / (m * m + (qb - m) ** 2))
+            + np.sin(qb * sigma) * (m / (m * m + (qb + m) ** 2) + m / (m * m + (qb - m) ** 2)))  # fmt: skip
+    tail = np.where(small, 2 * math.pi * C * sigma / m, tail)
+    shell = _gh_shell(q, sigma0, sigma, eta0).reshape(q.shape)
+    return n * (tail - shell) + hs_py(q, sigma0 / 2.0, eta0)
 
 
 _HS = "plugins/hard_spheres/sasfit_sq_hard_sphere_"
@@ -202,7 +253,9 @@ for _k, _Z, _lab in (("lhr", _z_lhr, "LHR"), ("mv", _z_mv, "MV"), ("4_3", _z_43,
          notes=f"rational-function approximation (Yuste-Santos) with the {_lab} equation of state; the C code "
                "differentiates Z numerically (h = 1e-8), hence rtol 1e-6")
 _add("sq_hard_sphere__gh_", _sq_gh, _HSPAR, _HSS, rtol=1e-9, source=_HS + "_gh_.c",
-     notes="PY at (sigma0, eta0) of Verlet-Weis plus the Henderson-Grundke tail correction")
+     notes="Verlet-Weis / Henderson-Grundke: PY at (sigma0, eta0) plus the HG tail; C fix 2026-12-12 (sign of "
+           "the shell term in the compressibility condition for m, m with sigma^2, prefactor with eta, shell by "
+           "quadrature)")
 
 
 # ---- hs_plus_shoulder_or_well ------------------------------------------------------------------------------------
@@ -227,17 +280,11 @@ def _sq_sticky_hs(q, p, psi=None):
     mu = lamb * fp * (1 - fp)
     beta = -(3.0 * fp * (2.0 + fp) ** 2 - 2.0 * mu * (1.0 + 7.0 * fp + fp * fp) + mu * mu * (2.0 + fp)) / (2.0 * (1.0 - fp) ** 4)
     alpha = (1.0 + 2.0 * fp - mu) ** 2 / (1 - fp) ** 4
-    big = k > 1e-2
-    kb = np.where(big, k, 1.0)
-    s, c = np.sin(kb), np.cos(kb)
-    cq_big = (-24.0 * fp * kb**-6.0 * (alpha * kb**3 * (s - kb * c) + beta * kb**2 * (2.0 * kb * s - (kb**2 - 2.0) * c - 2.0)
-                                       + 0.5 * fp * alpha * ((4.0 * kb**3 - 24.0 * kb) * s - (kb**4 - 12.0 * kb**2 + 24) * c + 24))
-              - 2 * (fp * lamb) ** 2 * (1.0 - c) * kb**-2.0 + 2.0 * fp * lamb / kb * s)  # fmt: skip
-    eta = fp
-    D = 1 - 2 * eta * (4 * alpha + 3 * beta + alpha * eta) - 2 * eta * lamb - eta**2 * lamb**2
-    cq_small = 1 / D - (k**2 * (48 * alpha * eta + 40 * beta * eta + 15 * alpha * eta**2 + 20 * eta * lamb
-                                + 5 * eta**2 * lamb**2)) / (60.0 * D**2)  # fmt: skip
-    return 1.0 / (1.0 - np.where(big, cq_big, cq_small))
+    # C 2026-12-12: kernels for all k (the former series for k <= 1e-2 was wrong: S(0) = 0.714 instead of 0.296 at
+    # fp = 0.2, tau = 1)
+    cq = (-24.0 * fp * (alpha * _kf(1, k) + beta * _kf(2, k) + 0.5 * fp * alpha * _kf(3, k))
+          - 2 * (fp * lamb) ** 2 * _kf(0, k) + 2.0 * fp * lamb * _sinc(k))  # fmt: skip
+    return 1.0 / (1.0 - cq)
 
 
 def _sq_sticky_hs2(q, p, psi=None):
@@ -262,13 +309,13 @@ def _sq_sticky_hs2(q, p, psi=None):
     A = 0.5 * (1.0 + 2.0 * phi - mu) / (1.0 - phi) ** 2
     B = 0.5 * sigma * (mu - 3.0 * phi) / (1 - phi) ** 2
     C = -A * sigma**2 - B * sigma + lam * sigma**2 / 12.0
-    s, c = np.sin(k), np.cos(k)
-    I0 = s / k
-    I1 = (c + k * s - 1.0) / k**2
-    I2 = (k**2 * s - 2.0 * s + 2.0 * k * c) / k**3
-    J0 = (1 - c) / k
-    J1 = (s - k * c) / k**2
-    J2 = (2.0 * s * k + 2.0 * c - k**2 * c - 2.0) / k**3
+    # C 2026-12-12: kernels (the closed forms cancelled for small k, NaN at q = 0)
+    I0 = _sinc(k)
+    I1 = I0 - _kf(0, k)
+    I2 = I0 - 2.0 * _kf(1, k)
+    J0 = k * _kf(0, k)
+    J1 = k * _kf(1, k)
+    J2 = k * _kf(2, k)
     al = 1.0 - 12.0 * phi * (C / sigma**2 * I0 + B / sigma * I1 + A * I2)
     be = 12.0 * phi * (C / sigma**2 * J0 + B / sigma * J1 + A * J2)
     return 1.0 / (al * al + be * be)
@@ -286,10 +333,9 @@ def _sq_square_well(q, p, psi=None):
     gamma = fp * 0.5 * alpha
     k = q * 2 * R
     lk = k * lam
-    s, c = np.sin(k), np.cos(k)
-    Ck = -24.0 * fp / k**6 * (alpha * k**3 * (s - k * c) + beta * k**2 * (2.0 * k * s - (k**2 - 2.0) * c - 2.0)
-                              + gamma * ((4 * k**3 - 24.0 * k) * s - (k**4 - 12.0 * k**2 + 24.0) * c + 24.0)
-                              - e * k**3 * (np.sin(lk) - lk * np.cos(lk) + k * c - s))  # fmt: skip
+    # C 2026-12-12: kernels (the closed form cancelled as 1/k⁶, wrong for q sigma < ~0.1)
+    Ck = -24.0 * fp * (alpha * _kf(1, k) + beta * _kf(2, k) + gamma * _kf(3, k)
+                       - e * (lam**3 * _kf(1, lk) - _kf(1, k)))  # fmt: skip
     return 1.0 / (1.0 - Ck)
 
 
@@ -316,19 +362,19 @@ def _sq_square_well2(q, p, psi=None):
 
 
 def _f1(x):
-    return (1.0 - np.cos(x)) / x**2
+    return _kf(0, x)
 
 
 def _f2(x):
-    return (np.sin(x) - x * np.cos(x)) / x**3
+    return _kf(1, x)
 
 
 def _f3(x):
-    return (2.0 * x * np.sin(x) - (x * x - 2.0) * np.cos(x) - 2.0) / x**4
+    return _kf(2, x)
 
 
 def _f5(x):
-    return ((4.0 * x**3 - 24.0 * x) * np.sin(x) - (x**4 - 12.0 * x * x + 24.0) * np.cos(x) + 24.0) / x**6
+    return _kf(3, x)
 
 
 def _sq_thin_square_well(q, p, psi=None):
@@ -393,25 +439,30 @@ def _sq_sw_zepeda_lopez(q, p, psi=None):
     if R < 0 or eta < 0 or eta >= 1 or lam <= 1:
         raise ValueError("RHS >= 0, 0 <= fp < 1, lambda > 1 required")
     q = np.asarray(q, float)
+    if eta == 0.0:
+        return np.ones_like(q)
     sigma = 2 * R
     rho = 6.0 * eta / math.pi
     phi_vw = eta * (1.0 - eta / 16.0)
+    # Verlet-Weis keep the number density (phi_VW/sigma_VW^3 = phi/sigma^3), so the hard-sphere term, in units of
+    # sigma_VW, has the reduced density 6 phi_VW/pi (C and port 2026-12-13; was 6 phi/pi)
+    rho_vw = 6.0 * phi_vw / math.pi
     sigma_vw = sigma * np.cbrt(phi_vw / eta)
     c0 = _sw_c0_hat(q * sigma_vw, phi_vw)
     pert = _sw_fhat_mayer(q * sigma, math.expm1(e), lam)
-    return 1.0 / (1.0 - rho * c0 - rho * pert)
+    return 1.0 / (1.0 - rho_vw * c0 - rho * pert)
 
 
 _RS = (1.0, 50.0, "log")
 _add("sq_sticky_hard_sphere", _sq_sticky_hs, ["RHS", "fp", "tau"],
      {0: _RS, 1: (0.01, 0.4, "lin"), 2: (0.2, 5.0, "log")}, source=_HW + "sticky_hard_sphere.c",
-     notes="Baxter sticky hard spheres (PY); small-k series for 2qR <= 0.01 as in C")
+     notes="Baxter sticky hard spheres (PY); C 2026-12-12: wrong small-k series replaced by kernels with series")
 _add("sq_sticky_hard_sphere_2", _sq_sticky_hs2, ["RHS", "fp", "tau", "Delta"],
      {0: _RS, 1: (0.01, 0.3, "lin"), 2: (0.2, 5.0, "log"), 3: (0.0, 0.5, "lin")}, rtol=1e-9,
      source=_HW + "sticky_hard_sphere_2.c")
 _add("sq_square_well_potential", _sq_square_well, ["RHS", "fp", "epsi/kT", "lambda"],
      {0: _RS, 1: (0.01, 0.4, "lin"), 2: (-1.0, 1.0, "lin"), 3: (1.05, 1.8, "lin")}, rtol=1e-8,
-     source=_HW + "square_well_potential.c", notes="Sharma & Sharma MSA; no small-q series (as in C)")
+     source=_HW + "square_well_potential.c", notes="Sharma & Sharma MSA; kernels with small-q series (C 2026-12-12)")
 _add("sq_square_well_potential_2", _sq_square_well2, ["RHS", "fp", "epsi/kT", "Delta"],
      {0: _RS, 1: (0.01, 0.4, "lin"), 2: (0.0, 2.0, "lin"), 3: (0.0, 0.5, "lin")},
      source=_HW + "square_well_potential_2.c", notes="C fix 2026-11-27: 1/3 (integer 0) in the small-x series")
@@ -446,6 +497,7 @@ def _sw_phat(j, k):
 
 
 _ORPA_CACHE = {}
+_ORPA_LOCK = threading.Lock()  # 2026-12-13: the cache is shared between threads (port is reentrant)
 
 
 def _orpa_solve(phi, lam, eps, k_max=60.0, n_k=6000, nsteps=15, eps_start=0.05):
@@ -454,8 +506,10 @@ def _orpa_solve(phi, lam, eps, k_max=60.0, n_k=6000, nsteps=15, eps_start=0.05):
     On failure u holds the last converged step, as in C (whose sw_nonlinear_orpa_S then still evaluates S)."""
     nsteps = max(int(nsteps), 2)
     key = (phi, lam, eps, k_max, n_k, nsteps, eps_start)
-    if key in _ORPA_CACHE:
-        return _ORPA_CACHE[key]
+    with _ORPA_LOCK:
+        hit = _ORPA_CACHE.get(key)
+    if hit is not None:
+        return hit
     from scipy import optimize
 
     rho = 6.0 * phi / math.pi
@@ -484,9 +538,10 @@ def _orpa_solve(phi, lam, eps, k_max=60.0, n_k=6000, nsteps=15, eps_start=0.05):
             break
         u = sol.x
     out = (u, ok)
-    if len(_ORPA_CACHE) > 64:
-        _ORPA_CACHE.clear()
-    _ORPA_CACHE[key] = out
+    with _ORPA_LOCK:
+        if len(_ORPA_CACHE) > 64:
+            _ORPA_CACHE.clear()
+        _ORPA_CACHE[key] = out
     return out
 
 
@@ -515,7 +570,7 @@ def orpa_sq(k, phi, lam, eps, u):
 
 _add("sq_square_well_nonlin_orpa", _sq_sw_orpa, ["RHS", "fp", "epsi/kT", "lambda"],
      {0: _RS, 1: (0.05, 0.35, "lin"), 2: (0.0, 0.6, "lin"), 3: (1.05, 1.5, "lin")}, rtol=1e-6,
-     source=_HW + "squarewell_nonlinear_orpa.c", reentrant=False,
+     source=_HW + "squarewell_nonlinear_orpa.c", reentrant=True,
      notes="Pini-Parola-Reatto nonlinear ORPA; the self-consistency equations are solved with MINPACK hybr "
            "(C: GSL hybrids, residual 1e-8), hence rtol 1e-6. C fix 2026-11-27: the convergence flag was an "
            "uninitialised local variable for cached parameters (now static)")
@@ -820,7 +875,10 @@ def _rmsa_phys(R, Z, phi, T, cs, epsr):
     ion = 0.5 * _E_CHARGE * _E_CHARGE * (abs(Z) * n + 2.0 * ns)
     kap = math.sqrt(2.0 * beta * ion / perm)
     kd = kap * dm
-    gamma = beta * qc * qc / (math.pi * perm * dm * (2.0 + kd) ** 2)
+    contact = beta * qc * qc / (math.pi * perm * dm * (2.0 + kd) ** 2)  # beta u(sigma+) = Hayter-Penfold gamma e^-k
+    # Hayter-Penfold gamma = contact e^k (C fixed 2026-12-13: the factor e^k was missing, the coupling was e^-k too
+    # weak); k capped at 200 as in rmsa_compute
+    gamma = contact * math.exp(min(kd, 200.0))
     return gamma, (1.0 / kap) / 1e-10
 
 
@@ -849,7 +907,9 @@ _add("sq_RMSA", _sq_rmsa, ["RADIUS", "CHARGE", "VOLFRACTION", "TEMPERATURE", "SA
       4: (1e-4, 0.05, "log"), 5: (70.0, 80.0, "lin")}, rtol=1e-7, source="plugins/RMSA/rmsa.c",
      notes="Hayter-Penfold MSA with Hansen-Hayter rescaling (port of rmsa.c, cold solve: the C warm start from the "
            "previous parameters converges to the same root within ~1e-10). Large-screening branch (k > 15): "
-           "w56 = m5 l6 - l5 m6 (the jscatter-derived C code had l5 l6, which made S(q) jump by up to 3% at k = 15)")
+           "w56 = m5 l6 - l5 m6 (the jscatter-derived C code had l5 l6, which made S(q) jump by up to 3% at k = 15). "
+           "C and port fixed 2026-12-13: gamma lacked the factor exp(k) (contact potential exp(-k) too small); now "
+           "identical to SasView hayter_msa")
 
 
 # ---- twoyukawa: one-Yukawa (Cummings-Smith / Liu-Chen-Chen) MSA, port of 2Y_OneYukawa.c ---------------------------
@@ -981,6 +1041,8 @@ def one_yukawa_equations(Z, K, phi, a, b, c, d):
 
 
 def _yukawa_phi(R, phi, molarity):
+    if molarity < 0:
+        raise ValueError("molarity >= 0 required")
     if molarity > 0:
         return 4.0 / 3.0 * math.pi * R**3 * _N_A_GSL * molarity * 1e-24
     return abs(phi)
@@ -1003,7 +1065,7 @@ def _sq_one_yukawa(q, p, psi=None):
     if abs(Z) < 0.001:
         Z = 0.001
     if abs(K) < 0.001:
-        K = 0.001
+        K = math.copysign(0.001, K)  # C 2026-12-13: keeps the sign (was +0.001)
     key = (Z, K, phi)
     if key not in _Y1_CACHE:
         if len(_Y1_CACHE) > 64:
@@ -1013,19 +1075,20 @@ def _sq_one_yukawa(q, p, psi=None):
 
 
 def _sq_two_yukawa_potential(r, p, psi=None):
-    """The two-Yukawa pair potential U(r)/kT (argument r, 1e42 inside the hard core)."""
+    """The two-Yukawa pair potential U(r)/kT = -(K1 e^{-Z1(x-1)} + K2 e^{-Z2(x-1)})/x, x = r/(2R) (argument r, 1e42
+    inside the hard core; C fixed 2026-12-13: the factor 1/x was missing)."""
     p = _p(p, 7)
     R, K1, l1, K2, l2 = p[:5]
-    if R < 0 or l1 <= 0 or l2 <= 0:
-        raise ValueError("R >= 0, lambda1 > 0 and lambda2 > 0 required")
+    if R <= 0 or l1 <= 0 or l2 <= 0:
+        raise ValueError("R > 0, lambda1 > 0 and lambda2 > 0 required")
     Z1, Z2 = 1.0 / l1, 1.0 / l2
     Z1 = 0.001 if abs(Z1) < 0.001 else Z1
     Z2 = 0.001 if abs(Z2) < 0.001 else Z2
-    K1 = 0.001 if abs(K1) < 0.001 else K1
-    K2 = 0.001 if abs(K2) < 0.001 else K2
-    r = np.asarray(r, float)
-    x = r / (2 * R) - 1
-    return np.where(np.abs(r) < 2 * R, 1e42, -K1 * np.exp(-Z1 * x) - K2 * np.exp(-Z2 * x))
+    K1 = math.copysign(0.001, K1) if abs(K1) < 0.001 else K1
+    K2 = math.copysign(0.001, K2) if abs(K2) < 0.001 else K2
+    x = np.abs(np.asarray(r, float)) / (2 * R)
+    xs = np.where(x < 1, 1.0, x)
+    return np.where(x < 1, 1e42, (-K1 * np.exp(-Z1 * (xs - 1)) - K2 * np.exp(-Z2 * (xs - 1))) / xs)
 
 
 _TY = "plugins/twoyukawa/sasfit_sq_"
@@ -1254,8 +1317,8 @@ def _ty_params(p):
     Z1, Z2 = 1.0 / l1, 1.0 / l2
     Z1 = 0.001 if abs(Z1) < 0.001 else Z1
     Z2 = 0.001 if abs(Z2) < 0.001 else Z2
-    K1 = 0.001 if abs(K1) < 0.001 else K1
-    K2 = 0.001 if abs(K2) < 0.001 else K2
+    K1 = math.copysign(0.001, K1) if abs(K1) < 0.001 else K1  # C 2026-12-13: keeps the sign
+    K2 = math.copysign(0.001, K2) if abs(K2) < 0.001 else K2
     if Z2 > Z1:
         Z1, Z2, K1, K2 = Z2, Z1, K2, K1
     if abs(Z1 - Z2) < 0.001:
@@ -1305,11 +1368,13 @@ def _sq_extended_cluster(q, p, psi=None):
     """Hard-sphere PY S(q) plus the DAB-type cluster term: S = S_HS + (N - S_HS) P_c(q)."""
     p = _p(p, 4)
     R, phi, xi, eps = p[:4]
-    if R < 0 or phi < 0 or phi > 1 or xi < 0 or eps <= 0:
-        raise ValueError("extended cluster: R, xi >= 0, 0 <= phi <= 1, epsilon > 0 required")
+    if R <= 0 or phi < 0 or phi > 1 or xi < 0 or eps <= 0:
+        raise ValueError("extended cluster: R > 0, xi >= 0, 0 <= phi <= 1, epsilon > 0 required")
     from .aniso import ff_dab_epsilon
 
     q = np.asarray(q, float)
+    if xi == 0:  # no clusters (C 2026-12-13: was 0/0)
+        return hs_py(q, R, phi)
     VC = xi**3 * 8 * math.pi * eps
     N = VC / (4.0 / 3.0 * math.pi * R**3)
     PC = ff_dab_epsilon(q, np.array([xi, eps, 1.0, 1.0])) / (VC * VC)

@@ -64,7 +64,9 @@ cad-step = ["trimesh>=4", "networkx", "cadquery-ocp"]
 sasbox = ["h5py>=3.8", "openpyxl"]        # old name of the toolbox extra
 dev = ["pytest>=7.0", "matplotlib>=3.7", "PySide6>=6.5", "h5py>=3.8", "pyyaml>=6"]
 # documentation: one Sphinx project in docs/ (Markdown via MyST and reStructuredText)
-docs = ["sphinx>=7", "myst-parser>=2", "sphinx-rtd-theme", "pydata-sphinx-theme>=0.15", "sphinx-design"]
+# (the PDF book, tools/build_pdf.py, also needs rsvg-convert and tectonic or a TeX distribution: not on PyPI)
+docs = ["sphinx>=7", "myst-parser>=2", "sphinx-rtd-theme", "pydata-sphinx-theme>=0.15", "sphinx-design",
+        "sphinxcontrib-svg2pdfconverter"]
 
 [project.scripts]
 pysasfit-gui = "pysasfit.gui.launcher:main"

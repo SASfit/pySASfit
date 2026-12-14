@@ -23,7 +23,7 @@ FULL = bool(os.environ.get("PYSASFIT_WIRING_FULL"))
 
 BASE = dict(EditRadius=5.0, EditRadiusi=8.0, EditSigma=0.1, Length=20.0, SigmaL=0.1, Alpha=3.0, EditRho=0.5,
             EditDbeta=20.0, theta=60.0, phi=30.0, ucpsi=10.0, ucn1=1.0, ucn2=1.0, ucn3=1.0, uca=30.0, ucb=30.0,
-            ucc=30.0, EditDebyeWaller=1.0, EditDomainSize=40.0, EditAzi=8.0, EditPeakPar=2.0, HKLmax=2,
+            ucc=30.0, EditDebyeWaller=0.03, EditDomainSize=40.0, EditAzi=8.0, EditPeakPar=2.0, HKLmax=2,
             EditQmax=1.5, EditQmin=0.02, EditQsteps=12, GridPoints=8, I0=2.0, Base=0.01, SigX=30.0, SigY=50.0,
             SigZ=80.0, ShellN=3, ShellThick=2.0, ShellRho2=0.3, EditQmaxPreset=True)
 SHOWN = [k for k in P.NUM if k not in P.UNUSED]

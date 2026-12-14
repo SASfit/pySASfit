@@ -43,6 +43,13 @@ of the C++ image.
 
 ### Lattice factor alone
 
+:::{note}
+The comparisons of this page were made with the CrystalScatter conventions that pySCAtter used until 2026-12-13.
+Since then the lattice factor follows SASfit / Förster 2005 (theory page, 'Changes of 2026-12-13'): the lattice rows
+agree with the C++ code only for the Gaussian and Lorentzian shapes at the reflections, with σ_DW converted to
+σ_a = σ_DW/(√3 ā). The pySCAtter powder lattice factor now equals SASfit's `sq_<lattice>_iso_<shape>` with c_L = 2π.
+:::
+
 The lattice factor Z was also compared on its own: P = 1, 1D mode, with the C++ peak-width switches.
 
 | peak shape / width mode | max. relative difference |
@@ -58,8 +65,11 @@ The tests in `tests/scatter/test_cpp_lattice.py` check the width modes:
 
 * the Gaussian FWHM is √(π ln 2)·4/D, independent of the lattice constant;
 * the Lorentzian FWHM is 4/D;
-* the paracrystal width grows as 4/D + c g²;
-* the Debye–Waller factor is exp(−σ²q²/3).
+* the paracrystal width grows as 4/D + c g², c = σ_a² ā;
+* the Debye–Waller factor is exp(−σ_a² ā² q²) (SASfit; exp(−σ²q²/3) before 2026-12-13);
+* the Pearson VII shapes have the integral breadth δ, and every oriented reflection is normalised on its sphere
+  (also for narrow azimuthal peaks);
+* the powder lattice factor equals the SASfit port `sq_fcc_iso_*` with c_L = 2π.
 
 ## Changes made in pySCAtter to match the C++ code
 
@@ -70,8 +80,8 @@ The tests in `tests/scatter/test_cpp_lattice.py` check the width modes:
 * **Pseudo-Voigt.** η = PeakPar/100, as in the C++ code; it was PeakPar before.
 * **Reflections.** Only reflections with |h|, |k|, |l| ≤ `HKLmax` are used. pySCAtter used HKLmax + 3 before, which
   changed the diffuse level between the peaks by up to 15 %.
-* **Debye–Waller factor.** G(q) = exp(−σ_DW² q²/3) from `EditDebyeWaller`. `EditBFactor` is ignored, as in the C++
-  code.
+* **Debye–Waller factor.** G(q) = exp(−σ_DW² q²/3) from `EditDebyeWaller` (replaced on 2026-12-13 by the SASfit form
+  exp(−σ_a² ā² q²)). `EditBFactor` is ignored, as in the C++ code.
 * **Lengths.** The cylinder `Length` is the half-length; the disk takes `EditRadius` as the half-thickness and
   `Length` as the radius; the vesicle takes `EditRadius` as the inner and `Length` as the outer radius. σ and σ_L
   are independent distributions.

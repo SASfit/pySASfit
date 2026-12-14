@@ -53,6 +53,14 @@ class Pair:
         ``contact(p)`` -> (r_c, g(r_c+)) of an analytic contact value, drawn as a marker (or None).
     core:
         ``core(p)`` -> diameter of a hard core (shaded in the U panel), or None.
+    adhesion:
+        ``adhesion(p)`` -> (r_c, w): the Mayer function contains the adhesive (Baxter) term w·δ(r - r_c) (w is a
+        length). Drawn as arrows in the U and f panels and included in B₂ = -2π ∫ f r² dr. None: no δ term.
+    adhesion_label:
+        label of the δ term in the f panel (MathText).
+    sq:
+        name of the port whose S(q) gives the g(r) panel, when the function of the sheet is not S(q) itself (e.g.
+        the pair potential or g(r) of a model; default: the function of the sheet).
     """
 
     potential: object
@@ -61,6 +69,9 @@ class Pair:
     contact: object = None
     core: object = None
     contact_label: str = "analytic contact value"
+    adhesion: object = None
+    adhesion_label: str = r"$w\,\delta(r-r_c)$"
+    sq: str = ""
 
 
 @dataclass
@@ -69,7 +80,8 @@ class Plot:
 
     kind:
         ``"ff"`` log-log I(q) of a form factor, ``"sq"`` linear S(q), ``"sd"`` size distribution f(x),
-        ``"2d"`` detector maps of a ψ-dependent function, ``"peak"`` linear peak shape.
+        ``"2d"`` detector maps of a ψ-dependent function, ``"peak"`` linear peak shape, ``"gr"`` / ``"ur"`` a pair
+        correlation function g(r) / pair potential U(r)/k_BT whose argument is r instead of q.
     q:
         (min, max) of the abscissa (q, or x for a size distribution).
     vary:
@@ -83,6 +95,8 @@ class Plot:
         for ``kind="2d"``: half width of the detector map.
     extra_1d:
         for ``kind="2d"``: also draw I(q) along ψ = 0° and 90°.
+    unit:
+        length unit of the axis labels (q in 1/unit, r in unit), default nm.
     """
 
     kind: str = "ff"
@@ -93,6 +107,9 @@ class Plot:
     qmax: float = 1.0
     extra_1d: bool = True
     logy: bool = True
+    unit: str = "nm"  # length unit of the axes (q in 1/unit, r in unit); e.g. "Å" for sq_RMSA
+    loglog: bool = False  # structure factors spanning decades (fractals): log-log axes, logarithmic q grid
+    semilogy: bool = False  # linear q, logarithmic S(q) (Bragg peaks of lamellar stacks)
 
 
 @dataclass
@@ -118,3 +135,9 @@ class Sheet:
     see_also: list = field(default_factory=list)  # [function name]
     keywords: list = field(default_factory=list)
     family: str = ""  # page group in the index, defaults to the plugin collection
+    # further functions documented on this page, {name: title}: functions that differ only in a choice such as the
+    # peak shape (each gets a short page that points here, so that F1 in pySASstudio finds it)
+    variants: dict = field(default_factory=dict)
+    # replaces the general sentence on units below the parameter table (e.g. for functions on absolute scale whose
+    # parameters carry their own units)
+    units: str = ""

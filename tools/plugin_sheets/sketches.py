@@ -140,6 +140,450 @@ def hs_liquid(fig, p, *, r_index=0, phi_index=1, seed=3):
     return ax
 
 
+def halo_liquid(fig, p, *, core, phi, halos, labels=None, note="", seed=3):
+    """Liquid of hard cores with interaction shells (2D cut, to scale).
+
+    core:
+        callable(p) -> hard-core radius R (the sketch unit).
+    phi:
+        callable(p) -> volume fraction of the cores (number of drawn particles).
+    halos:
+        callable(p) -> [(radius, kind)] around every particle, kind ``"hard"`` (hard shell: centres stay 2·radius
+        apart), ``"well"`` (attractive range, blue dashed), ``"shoulder"`` (repulsive range, orange dashed) or
+        ``"sticky"`` (thin adhesive skin).
+    labels:
+        callable(p) -> [(radius, text)] dimension arrows drawn on the central particle.
+    """
+    R = float(core(p))
+    hl = [(float(r) / R, k) for r, k in halos(p)]
+    hard = max([r for r, k in hl if k == "hard"] + [1.0])
+    reach = max([r for r, _ in hl] + [1.0])
+    box = max(10.0, 2.0 * reach * 3.2)
+    rng = np.random.default_rng(seed)
+    target = round(min(max(float(phi(p)), 0.05), 0.5) * box * box / math.pi * 1.15)
+    pts = [np.array([box / 2, box / 2])]
+    tries = 0
+    while len(pts) < target and tries < 30000:
+        c = rng.uniform(hard, box - hard, 2)
+        if all(np.hypot(*(c - q)) >= 2.0 * hard for q in pts):
+            pts.append(c)
+        tries += 1
+    ax = _ax(fig, (-0.03 * box, 1.03 * box), (-0.1 * box, 1.03 * box))
+    frame = Rectangle((0, 0), box, box, fc="none", ec=GRID, lw=0.8)
+    ax.add_patch(frame)
+    style = {"hard": ({"fc": SHELL, "ec": SHELL_EDGE, "lw": 0.6, "alpha": 0.55}),
+             "well": ({"fc": "#dbeafd", "ec": CORE_EDGE, "lw": 0.6, "ls": (0, (3, 2)), "alpha": 0.6}),
+             "shoulder": ({"fc": "#fde6d8", "ec": SHELL_EDGE, "lw": 0.6, "ls": (0, (3, 2)), "alpha": 0.6}),
+             "sticky": ({"fc": "none", "ec": "#2b8a3e", "lw": 1.6})}  # fmt: skip
+    n0 = len(ax.patches)
+    for c in pts:
+        for r, k in sorted(hl, key=lambda t: -t[0]):
+            ax.add_patch(Circle(c, r, zorder=0.5, **style[k]))
+    for c in pts:
+        ball(ax, c, 1.0, equator=False, lw=0.8)
+    for c in pts:
+        for r, k in hl:
+            if k == "sticky":
+                ax.add_patch(Circle(c, r, fc="none", ec="#2b8a3e", lw=1.6, zorder=2))
+    for patch in ax.patches[n0:]:
+        patch.set_clip_path(frame)
+    c0 = pts[0]
+    # dimension arrows on the central particle: the first towards the lower right, the next towards the upper
+    # left, labels just beyond the arrow tips
+    for i, (r, text) in enumerate(labels(p) if labels else []):
+        a = (-0.6, 2.35, 1.0, 3.9)[i % 4]
+        rr = float(r) / R
+        tip = (c0[0] + rr * math.cos(a), c0[1] + rr * math.sin(a))
+        ax.add_patch(FancyArrowPatch(tuple(c0), tip, arrowstyle="-|>", mutation_scale=9, lw=1.0, color=INK,
+                                     shrinkA=0, shrinkB=0, zorder=5))  # fmt: skip
+        ax.text(tip[0] + 0.45 * math.cos(a), tip[1] + 0.45 * math.sin(a), text, fontsize=_FONT - 1, color=INK,
+                ha="left" if math.cos(a) > 0.2 else "right" if math.cos(a) < -0.2 else "center", va="center",
+                zorder=6, bbox={"boxstyle": "round,pad=0.15", "fc": "white", "ec": "none", "alpha": 0.85})  # fmt: skip
+    caption(ax, box / 2, -0.07 * box, note or f"η = {float(phi(p)):g}")
+    return ax
+
+
+# ========================================================================================== aggregates
+def _grow_aggregate(n, df, seed):
+    """2D projection of an off-lattice cluster of n unit-radius particles grown by sequential attachment; the
+    parent is drawn with a weight that favours outer particles more for small df (a picture, not a simulation)."""
+    rng = np.random.default_rng(seed)
+    pts = [np.zeros(2)]
+    tries = 0
+    while len(pts) < n and tries < 40000:
+        tries += 1
+        P = np.array(pts)
+        rc = np.hypot(*(P - P.mean(axis=0)).T)
+        w = np.exp((rc / (rc.max() + 1e-9)) * (3.0 - df) * 3.0)
+        j = rng.choice(len(pts), p=w / w.sum())
+        a = rng.uniform(0, 2 * math.pi)
+        c = P[j] + 2.0 * np.array([math.cos(a), math.sin(a)])
+        if np.all(np.hypot(*(P - c).T) >= 1.999):
+            pts.append(c)
+    P = np.array(pts)
+    return P - P.mean(axis=0)
+
+
+def aggregate(fig, p, *, r0, xi, df, n=None, contact_ring=False, labels=("r0", "ξ"), note="", seed=5):
+    """Fractal aggregate of particles of radius r0 (2D picture) with the cut-off length xi drawn as a dashed circle.
+
+    r0, xi, df, n:
+        callables(p) -> monomer radius, cut-off length, fractal dimension and (optional) number of particles; without
+        n, n = (xi/r0)^df capped to 160.
+    contact_ring:
+        mark the nearest-neighbour shell 2 r0 around the central particle.
+    """
+    R, X, D = float(r0(p)), float(xi(p)), float(df(p))
+    N = int(n(p)) if n else int((X / R) ** D)
+    N = max(2, min(N, 160))
+    P = _grow_aggregate(N, D, seed)
+    ext = max(np.abs(P).max() + 1.0, X / R)
+    ax = _ax(fig, (-1.1 * ext, 1.1 * ext), (-1.25 * ext, 1.1 * ext))
+    for c in P:
+        ball(ax, tuple(c), 1.0, equator=False, lw=0.6)
+    if X / R < 4 * ext:
+        ax.add_patch(Circle((0, 0), X / R, fc="none", ec=SHELL_EDGE, lw=1.0, ls=(0, (4, 3))))
+    i = int(np.argmin(np.hypot(*P.T)))
+    c0 = P[i]
+    if contact_ring:
+        ax.add_patch(Circle(tuple(c0), 2.0, fc="none", ec="#2b8a3e", lw=1.4, ls=(0, (2, 2)), zorder=4))
+    dim(ax, tuple(c0), (c0[0] + 1.0, c0[1]), labels[0], both=False, offset=(0.0, 0.9), fontsize=_FONT - 1)
+    if X / R < 4 * ext:
+        a = 0.75
+        dim(ax, (0, 0), (X / R * math.cos(a), X / R * math.sin(a)), labels[1], both=False, offset=(0.4, 0.4),
+            color=SHELL_EDGE)  # fmt: skip
+    caption(ax, 0, -1.18 * ext, note or f"{N} particles drawn, D = {D:g}")
+    return ax
+
+
+def random_chain(fig, p, *, step, n, spread=None, note="", seed=4):
+    """Random flight of n points with step length step(p) (2D projection of a 3D walk); spread(p): step-length
+    spread drawn as a band around one bond."""
+    rng = np.random.default_rng(seed)
+    N = max(2, min(int(round(float(n(p)))), 60))
+    v = rng.normal(size=(N - 1, 3))
+    v /= np.linalg.norm(v, axis=1)[:, None]
+    P = np.vstack([np.zeros(3), np.cumsum(v, axis=0)])[:, :2]
+    P -= P.mean(axis=0)
+    ext = np.abs(P).max() + 0.6
+    ax = _ax(fig, (-1.1 * ext, 1.1 * ext), (-1.3 * ext, 1.1 * ext))
+    ax.plot(P[:, 0], P[:, 1], color=MUTED, lw=0.8, zorder=1)
+    for c in P:
+        ax.add_patch(Circle(tuple(c), 0.16, fc=CORE, ec=CORE_EDGE, lw=0.8, zorder=2))
+    d = P[1] - P[0]
+    dim(ax, tuple(P[0]), tuple(P[1]), "D", offset=(-0.25 * d[1], 0.25 * d[0]), fontsize=_FONT - 1)
+    if spread is not None:
+        s = float(spread(p)) / float(step(p))
+        ax.add_patch(Circle(tuple(P[0]), 1.0 + s, fc="none", ec=SHELL_EDGE, lw=0.8, ls=(0, (3, 2))))
+        ax.add_patch(Circle(tuple(P[0]), max(1.0 - s, 0.05), fc="none", ec=SHELL_EDGE, lw=0.8, ls=(0, (3, 2))))
+    caption(ax, 0, -1.22 * ext, note or f"n = {N} points (2D projection)")
+    return ax
+
+
+def _walk(n, rng, swollen):
+    """3D walk of n unit steps; swollen: steps that come closer than 0.9 to an earlier (non-neighbour) point are
+    redrawn (a crude self-avoiding walk, more extended than the random walk)."""
+    P = [np.zeros(3)]
+    for _ in range(n):
+        for _try in range(200):
+            v = rng.normal(size=3)
+            v /= np.linalg.norm(v)
+            x = P[-1] + v
+            if not swollen or len(P) < 3 or np.min(np.linalg.norm(np.array(P[:-2]) - x, axis=1)) > 0.9:
+                break
+        P.append(x)
+    return np.array(P)
+
+
+def polymer_coil(fig, p, *, swollen=False, lengths=None, note="", seed=11):
+    """Projection of a flexible chain (random walk, or with excluded volume) with its radius of gyration drawn as a
+    dashed circle about the centre of mass. lengths: several chains of these numbers of steps (polydispersity)."""
+    rng = np.random.default_rng(seed)
+    lengths = lengths or [160]
+    chains = [_walk(n, rng, swollen) for n in lengths]
+    offs, x0 = [], 0.0
+    for c in chains:
+        c -= c.mean(axis=0)
+        w = np.abs(c[:, 0]).max()
+        offs.append(x0 + w)
+        x0 += 2 * w + 1.5
+    span = x0 - 1.5
+    ext = max(np.abs(c[:, 1]).max() for c in chains) + 1.0
+    half = max(span / 2, ext) + 0.5
+    ax = _ax(fig, (-half, half), (-1.25 * half, half))
+    for c, ox, col in zip(chains, offs, (CORE_EDGE, SHELL_EDGE, MUTED)):
+        xs, ys = c[:, 0] + ox - span / 2, c[:, 1]
+        ax.plot(xs, ys, color=col, lw=1.0, solid_joinstyle="round", zorder=2)
+        ax.add_patch(Circle((xs[0], ys[0]), 0.35, fc=col, ec="none", zorder=3))
+        rg = math.sqrt(np.mean(np.sum(c**2, axis=1)))
+        cx = ox - span / 2
+        ax.add_patch(Circle((cx, 0.0), rg, fc="none", ec=INK, lw=0.8, ls=(0, (3, 2)), zorder=1))
+        if len(chains) == 1:
+            dim(ax, (cx, 0.0), (cx + rg * 0.94, -rg * 0.34), "$R_g$", both=False, offset=(0.0, 0.9))
+    caption(ax, 0, -1.18 * half, note)
+    return ax
+
+
+def polymer_star(fig, p, *, f, kind="coil", note="", blobs=None, seed=5):
+    """Star of f arms joined at the centre: kind "coil" (random walks), "swollen" (self-avoiding), "rod" or "worm"
+    (persistent walk). blobs: draw circles of this size (relative to the arm extension) along one arm (Daoud-Cotton
+    / Dozier blob picture). Dashed circle: radius of gyration of the drawn star."""
+    rng = np.random.default_rng(seed)
+    f = max(1, min(int(round(float(f))), 12))
+    arms = []
+    for k in range(f):
+        phi = 2 * math.pi * (k + 0.3 * rng.random()) / f
+        d0 = np.array([math.cos(phi), math.sin(phi), 0.3 * rng.normal()])
+        d0 /= np.linalg.norm(d0)
+        if kind == "rod":
+            a = np.outer(np.linspace(0, 20, 41), d0)
+        elif kind == "worm":
+            t, pts = d0.copy(), [np.zeros(3)]
+            for _ in range(60):
+                t = t + 0.28 * rng.normal(size=3)
+                t /= np.linalg.norm(t)
+                pts.append(pts[-1] + 0.5 * t)
+            a = np.array(pts)
+        else:
+            a = _walk(70, rng, kind == "swollen")
+            a = a + np.outer(np.arange(len(a)), d0) * 0.12  # arms point away from the centre
+        arms.append(a)
+    allp = np.vstack(arms)
+    com = allp.mean(axis=0)
+    rg = math.sqrt(np.mean(np.sum((allp - com) ** 2, axis=1)))
+    ext = np.abs(allp[:, :2]).max() + 1.0
+    ax = _ax(fig, (-ext, ext), (-1.2 * ext, ext))
+    for k, a in enumerate(arms):
+        ax.plot(a[:, 0], a[:, 1], color=CORE_EDGE if k else SHELL_EDGE, lw=1.0 if kind != "rod" else 1.8,
+                solid_joinstyle="round", zorder=2)
+    ax.add_patch(Circle((0, 0), 0.06 * ext, fc=INK, ec="none", zorder=4))
+    ax.add_patch(Circle((com[0], com[1]), rg, fc="none", ec=INK, lw=0.8, ls=(0, (3, 2)), zorder=1))
+    if blobs:
+        a = arms[0]
+        r = np.linalg.norm(a[:, :2], axis=1)
+        for frac in (0.25, 0.5, 0.75):
+            j = int(np.argmin(np.abs(r - frac * r.max())))
+            ax.add_patch(Circle(tuple(a[j, :2]), blobs * frac * r.max() * 0.6, fc=SHELL, ec=SHELL_EDGE, lw=0.6,
+                                alpha=0.35, zorder=1))
+    caption(ax, 0, -1.13 * ext, note or f"f = {f} arms; dashed: R_g")
+    return ax
+
+
+def _loop(n, rng, swollen=False):
+    """Closed walk of n unit steps (random-walk bridge; swollen: from a self-avoiding walk), centred."""
+    w = _walk(n, rng, swollen)
+    w = w - np.outer(np.linspace(0.0, 1.0, len(w)), w[-1] - w[0])  # close it
+    return w - w.mean(axis=0)
+
+
+def _petal(rng, a, b, n=160, wiggle=0.12):
+    """Closed wiggly loop from (0, 0) to (2a, 0) and back (ellipse with random Fourier noise)."""
+    t = np.linspace(0, 2 * math.pi, n)
+    r = 1 + sum(wiggle / k * rng.normal() * np.sin(k * t + rng.random() * 6.3) for k in range(2, 9))
+    return np.c_[a * (1 - np.cos(t)) * r, b * np.sin(t) * r]
+
+
+def polymer_rings(fig, p, *, m=1, kind="single", swollen=False, note="", seed=8):
+    """Ring polymer(s): kind "single" (random-walk ring, dashed: R_g), "daisy" (m loops joined at one point) or
+    "twisted" (m loops in a row, joined at opposite points). Loops of daisy and twisted rings are drawn schematically."""
+    rng = np.random.default_rng(seed)
+    m = max(1, min(int(round(float(m))), 8))
+    if kind == "single":
+        r = _loop(120, rng, swollen)[:, :2]
+        ext = np.abs(r).max() + 1.0
+        ax = _ax(fig, (-ext, ext), (-1.2 * ext, ext))
+        ax.plot(np.append(r[:, 0], r[0, 0]), np.append(r[:, 1], r[0, 1]), color=CORE_EDGE, lw=1.0, zorder=2)
+        rg = math.sqrt(np.mean(np.sum(r**2, axis=1)) * 1.5)  # 3D R_g of the projected walk
+        ax.add_patch(Circle((0, 0), rg, fc="none", ec=INK, lw=0.8, ls=(0, (3, 2)), zorder=1))
+        caption(ax, 0, -1.13 * ext, note)
+        return ax
+    loops = []
+    if kind == "daisy":
+        for k in range(m):
+            phi = 2 * math.pi * k / m + 0.2
+            pt = _petal(rng, 1.0, 0.45)
+            c, s = math.cos(phi), math.sin(phi)
+            loops.append(pt @ np.array([[c, s], [-s, c]]))
+        ext = 2.4
+        joints = [(0.0, 0.0)]
+    else:
+        x0 = -m * 1.0
+        joints = []
+        for k in range(m):
+            pt = _petal(rng, 1.0, 0.5 + 0.15 * rng.random())
+            if k % 2:
+                pt[:, 1] *= -1
+            loops.append(pt + np.array([x0, 0.0]))
+            joints.append((x0, 0.0))
+            x0 += 2.0
+        joints.append((x0, 0.0))
+        ext = m * 1.0 + 0.5
+    ax = _ax(fig, (-ext, ext), (-1.2 * ext, ext))
+    cols = (CORE_EDGE, SHELL_EDGE, MUTED)
+    for k, lp in enumerate(loops):
+        ax.plot(lp[:, 0], lp[:, 1], color=cols[k % 3], lw=1.2, zorder=2)
+    for jx, jy in (joints if kind == "daisy" else joints[1:-1]):
+        ax.add_patch(Circle((jx, jy), 0.04 * ext, fc=INK, ec="none", zorder=4))
+    caption(ax, 0, -1.13 * ext, note)
+    return ax
+
+
+def worm_chain(fig, p, *, kind="worm", lb_index=0, l_index=1, note="", seed=3):
+    """Semiflexible chain of contour length L = p[l_index] with Kuhn length lb = p[lb_index] (persistent walk,
+    kind "worm") or a freely jointed chain of rods of length lb (kind "rods"); the bar shows lb."""
+    rng = np.random.default_rng(seed)
+    lb, L = float(p[lb_index]), float(p[l_index])
+    nk = max(1.0, min(L / lb, 25.0))  # number of Kuhn lengths drawn
+    if kind == "rods":
+        n = int(round(nk))
+        v = rng.normal(size=(n, 3))
+        v /= np.linalg.norm(v, axis=1)[:, None]
+        P = np.vstack([np.zeros(3), np.cumsum(v, axis=0)])
+    else:
+        steps = int(40 * nk)
+        ds = nk / steps
+        t, pts = np.array([1.0, 0.0, 0.0]), [np.zeros(3)]
+        for _ in range(steps):
+            t = t + math.sqrt(2 * ds) * rng.normal(size=3)  # <cos> = exp(-ds/lp), lp = lb/2 = 1/2 in these units
+            t /= np.linalg.norm(t)
+            pts.append(pts[-1] + ds * t)
+        P = np.array(pts)
+    P = P[:, :2] - P[:, :2].mean(axis=0)
+    ext = np.abs(P).max() + 0.6
+    ax = _ax(fig, (-ext, ext), (-1.25 * ext, ext))
+    ax.plot(P[:, 0], P[:, 1], color=CORE_EDGE, lw=1.6 if kind == "rods" else 1.2, solid_joinstyle="round", zorder=2)
+    if kind == "rods":
+        ax.plot(P[:, 0], P[:, 1], "o", ms=3.5, color=SHELL_EDGE, zorder=3)
+    x0, y0 = -ext + 0.2, -1.02 * ext
+    dim(ax, (x0, y0), (x0 + 1.0, y0), "$l_b$", offset=(0.0, 0.18 * ext / 3), both=True)
+    caption(ax, 0.25 * ext, -1.17 * ext, note or f"L/l_b = {L / lb:.3g} (2D projection)")
+    return ax
+
+
+# ===================================================================================== lamellar stacks
+def lamellar_stack(fig, p, *, kind, n_index=0, d_index=1, x_index=2, distributed=False, seed=7):
+    """Side view of a stack of N layers (spacing d) with the disorder of the lamellar structure factors:
+    kind = "perfect" (equidistant), "thermal" (layers displaced about the lattice sites, Debye-Waller),
+    "para" (independent neighbour distances, Hosemann paracrystal) or "caille" (undulating membranes).
+    Lattice sites are drawn as thin grey lines; distributed=True adds stacks of other sizes."""
+    rng = np.random.default_rng(seed)
+    N = max(2, min(int(math.floor(abs(float(p[n_index])))), 12))
+    d = 1.0
+    x = float(p[x_index]) / max(float(p[d_index]), 1e-9) if kind != "perfect" else 0.0
+    if kind in ("thermal", "para"):
+        x = min(max(4.0 * abs(x), 0.12), 0.3)  # disorder exaggerated to be visible
+    width, thick = 6.0, 0.28
+    if kind == "thermal":
+        u = rng.normal(0.0, x / math.sqrt(2.0), N)
+        ys = np.arange(N) * d + u
+    elif kind == "para":
+        gaps = d + rng.normal(0.0, x, N - 1)
+        ys = np.concatenate([[0.0], np.cumsum(gaps)])
+    else:
+        ys = np.arange(N) * d
+    top = ys.max() + 0.8
+    ax = _ax(fig, (-1.6, width + (3.2 if distributed else 1.4)), (-1.1, max(top, N * d) + 0.3))
+    for k in range(N):
+        ax.plot([-0.2, width + 0.2], [k * d, k * d], color=GRID, lw=0.7, zorder=0)
+    xs = np.linspace(0.0, width, 200)
+    for k, y in enumerate(ys):
+        if kind == "caille":
+            amp = 0.25 + 0.6 * min(x / 0.3, 1.0) * math.sqrt((k + 1) / N)
+            ph = rng.uniform(0, 2 * math.pi)
+            yy = y + amp * np.sin(2 * math.pi * xs / width * 1.5 + ph) * 0.5
+        else:
+            yy = np.full_like(xs, y)
+        ax.fill_between(xs, yy - thick / 2, yy + thick / 2, color=CORE, ec=CORE_EDGE, lw=0.9, zorder=2)
+    dim(ax, (-0.7, 0.0), (-0.7, d), "d", fontsize=_FONT - 1)
+    if distributed:
+        for j, m in enumerate((max(2, N - 3), N + 2)):
+            x0 = width + 1.2 + j * 1.0
+            for k in range(min(m, 14)):
+                ax.plot([x0, x0 + 0.7], [k * d * 0.6, k * d * 0.6], color=CORE_EDGE, lw=2.0)
+    labels = {"perfect": "equidistant layers", "thermal": "displaced about lattice sites (exaggerated)",
+              "para": "random neighbour distances (exaggerated)", "caille": "undulating membranes"}
+    caption(ax, (width + (1.6 if distributed else 0.0)) / 2, -0.95,
+            f"N = {N}; " + ("stack sizes distributed" if distributed else labels[kind]))
+    return ax
+
+
+# ===================================================================================== lattices (unit cells)
+def _proj(v):
+    """Oblique parallel projection of a 3D point (x right, z up, y into the page at 30 deg)."""
+    x, y, z = v
+    return np.array([x + 0.45 * y * math.cos(math.radians(30)), z + 0.45 * y * math.sin(math.radians(30))])
+
+
+def lattice_cell(fig, p, *, kind, a_index=0, b_index=1, c_index=2, note=""):
+    """Conventional unit cell of the lattices of ordered_particle_systems with its particles (3D: oblique
+    projection; 2D: a patch of the rod lattice seen along the rods; 1D: the lamellar stack)."""
+    a = float(p[a_index])
+    if kind in ("sc", "bcc", "fcc", "bct", "hcp"):
+        c = float(p[c_index]) if kind == "bct" else (math.sqrt(8.0 / 3.0) * a if kind == "hcp" else a)
+        if kind == "hcp":
+            A, B, C = np.array([a, 0, 0]), np.array([-0.5 * a, math.sqrt(3) / 2 * a, 0]), np.array([0, 0, c])
+            basis = [(0, 0, 0), (1 / 3, 2 / 3, 0.5)]
+        else:
+            A, B, C = np.array([a, 0, 0]), np.array([0, a, 0]), np.array([0, 0, c])
+            basis = {"sc": [(0, 0, 0)], "bcc": [(0, 0, 0), (0.5, 0.5, 0.5)], "bct": [(0, 0, 0), (0.5, 0.5, 0.5)],
+                     "fcc": [(0, 0, 0), (0, 0.5, 0.5), (0.5, 0, 0.5), (0.5, 0.5, 0)]}[kind]  # fmt: skip
+        idx = [(i, j, k) for i in (0, 1) for j in (0, 1) for k in (0, 1)]
+        corners = [i * A + j * B + k * C for i, j, k in idx]
+        P = np.array([_proj(v) for v in corners])
+        lo, hi = P.min(0), P.max(0)
+        pad = 0.18 * max(hi - lo)
+        ax = _ax(fig, (lo[0] - pad, hi[0] + pad), (lo[1] - 1.6 * pad, hi[1] + pad))
+        for m, u in enumerate(idx):
+            for n_, v in enumerate(idx):
+                if n_ > m and sum(abs(x - y) for x, y in zip(u, v)) == 1:
+                    ax.plot([P[m][0], P[n_][0]], [P[m][1], P[n_][1]], color=MUTED, lw=0.9, zorder=1)
+        pts = []
+        for f in basis:
+            for s in np.array(np.meshgrid([0, 1], [0, 1], [0, 1])).reshape(3, -1).T:
+                fr = np.array(f) + s
+                if np.all(fr <= 1 + 1e-9):
+                    pts.append(fr[0] * A + fr[1] * B + fr[2] * C)
+        pts = sorted({tuple(np.round(v, 9)) for v in pts}, key=lambda v: -v[1])     # back to front
+        r = 0.11 * a
+        for v in pts:
+            ball(ax, tuple(_proj(np.array(v))), r, equator=False, lw=0.8, z=3)
+        dim(ax, tuple(_proj(np.zeros(3)) - [0, 1.0 * pad]), tuple(_proj(A) - [0, 1.0 * pad]), "a", fontsize=_FONT - 1)
+        if kind in ("bct", "hcp"):
+            dim(ax, tuple(_proj(A) + [0.6 * pad, 0]), tuple(_proj(A + C) + [0.6 * pad, 0]), "c", fontsize=_FONT - 1)
+        caption(ax, 0.5 * (lo[0] + hi[0]), lo[1] - 1.5 * pad, note or f"{kind.upper()} unit cell")
+        return ax
+    if kind in ("hex", "sq", "crec"):
+        b = float(p[b_index]) if kind == "crec" else a
+        if kind == "hex":
+            A, B = np.array([a, 0.0]), np.array([0.5 * a, math.sqrt(3) / 2 * a])
+            basis = [(0, 0)]
+        else:
+            A, B = np.array([a, 0.0]), np.array([0.0, b])
+            basis = [(0, 0)] if kind == "sq" else [(0, 0), (0.5, 0.5)]
+        pts = [i * A + j * B + f[0] * A + f[1] * B for i in range(-1, 3) for j in range(-1, 3) for f in basis]
+        ext = 2.4 * max(a, b)
+        ax = _ax(fig, (-0.3 * ext, 1.0 * ext), (-0.55 * ext, 0.95 * ext))
+        r = 0.16 * min(a, b)
+        for c0 in pts:
+            if -0.25 * ext < c0[0] < 0.95 * ext and -0.2 * ext < c0[1] < 0.9 * ext:
+                ball(ax, tuple(c0), r, equator=False, lw=0.8)
+        cell = np.array([[0, 0], A, A + B, B, [0, 0]])
+        ax.plot(cell[:, 0], cell[:, 1], color=SHELL_EDGE, lw=1.2, zorder=4)
+        dim(ax, (0, -0.33 * ext), tuple(A + [0, -0.33 * ext]), "a", fontsize=_FONT - 1)
+        if kind == "crec":
+            dim(ax, (-0.18 * ext, 0), (-0.18 * ext, b), "b", fontsize=_FONT - 1)
+        caption(ax, 0.35 * ext, -0.5 * ext, note or "rods seen along their axes; cell outlined")
+        return ax
+    # lamellae
+    ax = _ax(fig, (-1.6, 7.2), (-1.0, 4.6))
+    for k in range(4):
+        y = 1.1 * k
+        ax.add_patch(Rectangle((0, y), 6.0, 0.35, fc=CORE, ec=CORE_EDGE, lw=0.9))
+    dim(ax, (-0.6, 0.175), (-0.6, 1.275), "a", fontsize=_FONT - 1)
+    caption(ax, 3.0, -0.8, note or "lamellar stack, period a")
+    return ax
+
+
 # ========================================================================================== cylinders
 def cylinder(fig, p, *, r_index=0, l_index=2, r_label="R", l_label="L"):
     """Cylinder side view with perspective end caps; to scale for the given R and L."""

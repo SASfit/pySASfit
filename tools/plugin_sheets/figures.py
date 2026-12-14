@@ -37,6 +37,12 @@ def style():
     })  # fmt: skip
 
 
+def _ports_get(name):
+    from pysasfit.studio import ports
+
+    return ports.get(name)
+
+
 def evaluate(spec, q, p):
     return np.asarray(spec.intensity(np.asarray(q, float), np.asarray(p, float)), float)
 
@@ -69,13 +75,14 @@ def _vary(spec, plot, p):
 
 def _abscissa(plot):
     lo, hi = plot.q
-    if plot.kind == "ff":
+    if plot.kind == "ff" or plot.loglog:
         return np.logspace(math.log10(lo), math.log10(hi), 600)
     return np.linspace(lo, hi, 800)
 
 
-_XLAB = {"ff": r"$q$ [nm$^{-1}$]", "sq": r"$q$ [nm$^{-1}$]", "peak": r"$x$", "sd": r"$x$ (e.g. radius [nm])"}
-_YLAB = {"ff": r"$I(q)$", "sq": r"$S(q)$", "peak": r"$f(x)$", "sd": r"$f(x)$"}
+_XLAB = {"ff": r"$q$ [nm$^{-1}$]", "sq": r"$q$ [nm$^{-1}$]", "peak": r"$x$", "sd": r"$x$ (e.g. radius [nm])",
+         "gr": r"$r$ [nm]", "ur": r"$r$ [nm]"}
+_YLAB = {"ff": r"$I(q)$", "sq": r"$S(q)$", "peak": r"$f(x)$", "sd": r"$f(x)$", "gr": r"$g(r)$", "ur": r"$U(r)/k_BT$"}
 
 
 def plot_1d(spec, sheet, p, path):
@@ -88,6 +95,8 @@ def plot_1d(spec, sheet, p, path):
     i_v = plot.vary[0] if plot.vary else None
     for v, pv in curves:
         y = evaluate(spec, x, pv)
+        if plot.kind == "ur":
+            y = np.where(y > 1e30, np.nan, y)  # hard core (1e42) not drawn
         is_default = v is None or math.isclose(v, p[i_v], rel_tol=1e-12, abs_tol=1e-300)
         if is_default:
             ax.plot(x, y, color=INK, lw=1.6, zorder=3, label=(_label(spec, i_v, v) + " (default)") if v is not None
@@ -95,14 +104,17 @@ def plot_1d(spec, sheet, p, path):
         else:
             ax.plot(x, y, color=SERIES[k % 3], lw=1.2, label=_label(spec, i_v, v))
             k += 1
-    if plot.kind == "ff":
+    if plot.kind == "ff" or plot.loglog:
         ax.set_xscale("log")
         ax.set_yscale("log")
-    elif plot.logy and plot.kind not in ("sq", "sd", "peak"):
+    elif plot.semilogy or (plot.logy and plot.kind not in ("sq", "sd", "peak", "gr", "ur")):
         ax.set_yscale("log")
-    if plot.kind == "sq":
+    if plot.kind in ("sq", "gr"):
         ax.axhline(1.0, color=MUTED, lw=0.7, ls=(0, (3, 2)))
-    ax.set_xlabel(_XLAB.get(plot.kind, "q"))
+    if plot.kind == "ur":
+        ax.axhline(0.0, color=MUTED, lw=0.7)
+        ax.set_ylim(-8.0, 4.0)
+    ax.set_xlabel(_XLAB.get(plot.kind, "q").replace("nm", plot.unit))
     ax.set_ylabel(_YLAB.get(plot.kind, "I"))
     ax.set_xlim(x[0], x[-1])
     if len(curves) > 1:
@@ -142,7 +154,10 @@ def _cartesian_map(spec, p, qmax, n=301):
     mode = _psi_mode(spec, p)
     if mode is not None:
         arg = PSI if mode == "rad" else np.degrees(PSI)
-        img = np.asarray(spec.intensity(Q.ravel(), p, psi=arg.ravel()), float).reshape(Q.shape)
+        qf, af = Q.ravel(), arg.ravel()
+        step = 4096                       # in blocks: ports that sum over many reflections build (points x hkl) arrays
+        img = np.concatenate([np.asarray(spec.intensity(qf[i:i + step], p, psi=af[i:i + step]), float)
+                              for i in range(0, qf.size, step)]).reshape(Q.shape)  # fmt: skip
         return qx, img
     return _polar_map(spec, p, qmax, n=n, n_psi=720)
 
@@ -195,7 +210,7 @@ def plot_2d(spec, sheet, p, path):
         ax.set_aspect("equal")
     axs[0][0].set_ylabel(r"$q_y$ [nm$^{-1}$]")
     cb = fig.colorbar(m, ax=axs[0].tolist(), shrink=0.85, pad=0.02)
-    cb.set_label(r"$I(q_x, q_y)$")
+    cb.set_label(r"$S(q_x, q_y)$" if spec.name.startswith("sq_") else r"$I(q_x, q_y)$")
     fig.savefig(path, dpi=150, bbox_inches="tight")
     plt.close(fig)
 
@@ -217,7 +232,7 @@ def plot_cuts(spec, sheet, p, path):
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel(r"$q$ [nm$^{-1}$]")
-    ax.set_ylabel(r"$I(q, \psi)$")
+    ax.set_ylabel(r"$S(q, \psi)$" if spec.name.startswith("sq_") else r"$I(q, \psi)$")
     ax.legend(fontsize=7.5, loc="upper left", bbox_to_anchor=(1.01, 1.0))
     fig.tight_layout()
     fig.savefig(path)
@@ -256,7 +271,11 @@ def second_virial(pair, p):
     r = np.linspace(0.0, pair.rmax(p), 20001)[1:]
     with np.errstate(over="ignore"):
         f = np.expm1(-np.asarray(pair.potential(r, p), float))
-    return float(-2 * math.pi * np.trapezoid(f * r * r, r))
+    b2 = float(-2 * math.pi * np.trapezoid(f * r * r, r))
+    if pair.adhesion:
+        rc, w = pair.adhesion(p)
+        b2 -= 2 * math.pi * w * rc * rc
+    return b2
 
 
 def plot_pair(spec, sheet, p, path):
@@ -280,18 +299,31 @@ def plot_pair(spec, sheet, p, path):
         ax.plot([core, core], [0, lim], color=INK, lw=1.6)
         ax.text(core / 2, 0.6 * lim, "U = ∞", ha="center", va="center", fontsize=8.5, color=INK)
     ax.axhline(0, color=MUTED, lw=0.7)
+    if pair.adhesion:
+        rc, _ = pair.adhesion(p)
+        ax.annotate("", xy=(rc, -0.95 * lim), xytext=(rc, 0), arrowprops={"arrowstyle": "-|>", "color": SERIES[0],
+                    "lw": 1.6})  # fmt: skip
+        ax.text(rc + 0.03 * rmax, -0.6 * lim, "adhesive well\n(depth → ∞,\nwidth → 0)", fontsize=7.5,
+                color=SERIES[0], va="center")  # fmt: skip
     ax.set_ylim(-lim, lim)
     ax.set_ylabel(r"$U(r)/k_BT$")
     ax = axs[1]
     ax.plot(r, f, color=SERIES[0], lw=1.6)
     if core:
         ax.axvspan(0, core, color="#e3e3e3", lw=0)
+    if pair.adhesion:
+        rc, w = pair.adhesion(p)
+        top = max(1.5, float(np.nanmax(f[np.isfinite(f)])) + 1.0) if np.isfinite(f).any() else 1.5
+        ax.annotate("", xy=(rc, top), xytext=(rc, 0), arrowprops={"arrowstyle": "-|>", "color": SERIES[0],
+                    "lw": 1.6})  # fmt: skip
+        ax.text(rc + 0.03 * rmax, 0.7 * top, pair.adhesion_label, fontsize=8.5, color=INK, va="center")
+        ax.set_ylim(-1.2, top * 1.1)
     ax.axhline(0, color=MUTED, lw=0.7)
     ax.set_ylabel(r"$f(r) = e^{-U/k_BT} - 1$")
     if pair.density:
         ax = axs[2]
         sigma = core or rmax / 4
-        g = pair_correlation(spec, p, r, pair.density(p), sigma)
+        g = pair_correlation(_ports_get(pair.sq) if pair.sq else spec, p, r, pair.density(p), sigma)
         ax.plot(r, g, color=SERIES[1], lw=1.6, label="from S(q)")
         ax.axhline(1, color=MUTED, lw=0.7, ls=(0, (3, 2)))
         if pair.contact:
@@ -301,7 +333,7 @@ def plot_pair(spec, sheet, p, path):
         ax.legend(fontsize=7, loc="upper right")
     for ax in axs:
         ax.set_xlim(0, rmax)
-        ax.set_xlabel(r"$r$ [nm]")
+        ax.set_xlabel(r"$r$ [%s]" % sheet.plot.unit)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -343,7 +375,8 @@ def key_numbers(spec, sheet, p):
             pv[spec.psi_index] = 0.0
         q0 = sheet.plot.q[0] * 1e-3 if kind == "ff" else sheet.plot.qmax * 1e-4
         i0 = float(evaluate(spec, [q0], pv)[0])
-        out.append(("I(q → 0)", i0, f"evaluated at q = {_fmt(q0)}"))
+        what = "S" if spec.name.startswith("sq_") else "I"
+        out.append((f"{what}(q → 0)", i0, f"evaluated at q = {_fmt(q0)}" + (", ψ = 0" if kind == "2d" else "")))
         if spec.volume is not None:
             try:
                 v = float(np.asarray(spec.volume(np.array([pv[0]]), pv, 0)).ravel()[0])
@@ -360,17 +393,44 @@ def key_numbers(spec, sheet, p):
             if sl is not None:
                 out.append(("high-q slope d ln I / d ln q", sl, "fit over the last decade of the plot"))
     elif kind == "sq":
-        x = np.linspace(sheet.plot.q[0], sheet.plot.q[1], 4000)
+        lo, hi = sheet.plot.q
+        x = np.logspace(math.log10(lo), math.log10(hi), 4000) if sheet.plot.loglog else np.linspace(lo, hi, 4000)
         y = evaluate(spec, x, p)
-        out.append(("S(q → 0)", float(evaluate(spec, [x[0] * 1e-4 + 1e-12], p)[0]), "isothermal compressibility"))
+        if sheet.plot.loglog:
+            out.append(("S(q → 0)", float(evaluate(spec, [0.0], p)[0]), "evaluated at q = 0"))
+        else:
+            out.append(("S(q → 0)", float(evaluate(spec, [x[0] * 1e-4 + 1e-12], p)[0]),
+                        "isothermal compressibility" if sheet.pair is not None else ""))
         j = int(np.nanargmax(y))
-        out.append(("main peak position q*", float(x[j]), ""))
-        out.append(("main peak height S(q*)", float(y[j]), ""))
+        if 0 < j < x.size - 1:  # only a maximum inside the plotted range is a peak
+            out.append(("main peak position q*", float(x[j]), ""))
+            out.append(("main peak height S(q*)", float(y[j]), ""))
+        if sheet.plot.loglog:
+            k = slice(int(0.55 * x.size), int(0.75 * x.size))
+            ym = y[k] - 1.0
+            if np.all(ym > 0):
+                sl = float(np.polyfit(np.log(x[k]), np.log(ym), 1)[0])
+                out.append(("slope d ln(S − 1) / d ln q", sl, f"for q = {_fmt(float(x[k][0]))} … {_fmt(float(x[k][-1]))}"))
         if sheet.pair is not None:
             out.append(("second virial coefficient B₂", second_virial(sheet.pair, p), "−2π ∫ f(r) r² dr"))
             if sheet.pair.contact:
                 rc, gc = sheet.pair.contact(p)
                 out.append((f"contact value g({_fmt(rc)}+)", gc, "analytic"))
+    elif kind in ("gr", "ur"):
+        x = np.linspace(sheet.plot.q[0], sheet.plot.q[1], 8000)
+        y = evaluate(spec, x, p)
+        ok = y < 1e30
+        if kind == "gr":
+            j = int(np.nanargmax(np.where(ok, y, -np.inf)))
+            out.append(("main peak position r*", float(x[j]), ""))
+            out.append(("main peak height g(r*)", float(y[j]), ""))
+        else:
+            j = int(np.argmax(ok))
+            out.append((f"contact value U({_fmt(float(x[j]))}+)/k_BT", float(y[j]), "first r outside the core"))
+            j = int(np.nanargmin(np.where(ok, y, np.inf)))
+            out.append(("minimum U/k_BT", float(y[j]), f"at r = {_fmt(float(x[j]))}"))
+        if sheet.pair is not None:
+            out.append(("second virial coefficient B₂", second_virial(sheet.pair, p), "−2π ∫ f(r) r² dr"))
     elif kind == "sd":
         x = np.linspace(sheet.plot.q[0], sheet.plot.q[1] * 4, 40000)
         f = evaluate(spec, x, p)

@@ -119,15 +119,16 @@ def _ml_sum(model):
         n = np.arange(_lround(NN - 2 * s), _lround(NN + 2 * s) + 1)
         n = n[n >= 0]
         c = _ml_ck(model, q, p[1], p[2], int(n.max()) + 1)
-        g = np.exp(-(((n - NN) / s) ** 2) / 2.0) / (s * math.sqrt(2.0 * math.pi))
+        g = np.exp(-(((n - NN) / s) ** 2) / 2.0)
         S1, S2 = _ml_S(c, n), _ml_S(c, n + 1)
-        return p[3] + g @ ((1.0 - w) * S1 + w * S2)
+        return p[3] + g @ ((1.0 - w) * S1 + w * S2) / g.sum()  # normalised weights (C fixed 2026-12-13)
 
     return intensity
 
 
 def _ml_sd(model):
-    """NU + int_{|N|-2 sigma}^inf G(x; |N|, sigma) S(x) dx, S linear between the integers (exact per interval)."""
+    """NU + int_a^b G(x; |N|, sigma) S(x) dx / int_a^b G dx, a = |N|-2 sigma, b = |N|+12 sigma, S linear between the
+    integers (exact per interval)."""
 
     def intensity(q, p):
         q = _q(q)
@@ -147,7 +148,7 @@ def _ml_sd(model):
         T = X - ms * P  # int (x - m) G
         c = _ml_ck(model, q, p[1], p[2], m1 + 1)
         Sm, Sm1 = _ml_S(c, ms), _ml_S(c, ms + 1)
-        return p[3] + (P - T) @ Sm + T @ Sm1
+        return p[3] + ((P - T) @ Sm + T @ Sm1) / P.sum()  # truncated Gaussian normalised (C fixed 2026-12-13)
 
     return intensity
 
@@ -386,8 +387,8 @@ def sq_mass_fractal__exp_cut_off_(q, p):
     with np.errstate(divide="ignore", invalid="ignore"):
         v = (D * special.gamma(D - 1.0) / (q * r0) ** D / (1.0 + 1.0 / (q * xi) ** 2) ** ((D - 1.0) / 2.0)
              * np.sin((D - 1.0) * np.arctan(q * xi)))  # fmt: skip
-    # q -> 0: D Γ(D-1) (xi/r0)^D (D-1)... limit Γ(D+1) (xi/r0)^D
-    v = np.where(q == 0, special.gamma(D + 1.0) * (xi / r0) ** D, v)
+    # q -> 0: limit Γ(D+1) (xi/r0)^D, used below q xi = 1e-6 as in C (fixed 2026-12-13: C gave NaN at q = 0)
+    v = np.where(q * xi < 1e-6, special.gamma(D + 1.0) * (xi / r0) ** D, v)
     return 1.0 + v
 
 
@@ -425,7 +426,7 @@ def sq_mass_fractal__exp__x_a__cut_off_(q, p):
     power law C (q xi)^-D matched at q xi = 100 (as in C)."""
     q = _q(q)
     _fr_check(p, "sq_mass_fractal__exp__x_a__cut_off_", d_le_3=True)
-    _err(p[3] < 0, "alpha >= 0 required")
+    _err(p[3] <= 0, "alpha > 0 required")  # C 2026-12-13: alpha = 0 diverges
     r0, xi, D, al = p[:4]
     pre = D / r0 ** D
 
@@ -899,7 +900,8 @@ _D = (5.0, 100.0, "log")
 _ML_S = {0: _N, 1: _D, 2: (0.0, 5.0, "lin"), 3: (0.0, 1.0, "lin")}
 _ML_SD = {0: (2.0, 20.0, "lin"), 1: _D, 2: (0.0, 5.0, "lin"), 3: (0.0, 1.0, "lin")}
 _ML_NOTE = ("exact finite sums; C fixed 2026-11-27: fractional part of |N| (abs() of int / N - floor(N) for N < 0), "
-            "closed forms of the _f branches (N < 0), n = 0 term of the _sum, NU of the _sd")
+            "closed forms of the _f branches (N < 0), n = 0 term of the _sum, NU of the _sd; 2026-12-13: weights of the N "
+            "distribution normalised (_sum, _sd), no scratch writes into the parameter block")
 _PC = {0: _D, 1: (0.1, 5.0, "log"), 2: (1.0, 20.0, "lin"), 3: (0.0, 90.0, "lin"), 4: (0.0, 360.0, "lin"),
        5: (0.0, 360.0, "lin")}  # fmt: skip
 _DISK = {0: (1.0, 50.0, "log"), 1: (0.05, 0.6, "lin"), 2: (0.0, 90.0, "lin"), 3: (0.0, 360.0, "lin"),

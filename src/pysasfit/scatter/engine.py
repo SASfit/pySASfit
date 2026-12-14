@@ -4,13 +4,12 @@ Units: lengths in nm, q in 1/nm, detector distance and pixel sizes in m (only th
 Where the original C++ GUI semantics were not fully documented, the mapping chosen here is stated in the
 docstrings and in the README ("GUI" section).
 """
-import functools
 
 import numpy as np
 from . import (Sphere, Ellipsoid, TriaxialEllipsoid, Cylinder, Disk, Cube, Superball, SuperEllipsoid,
                 CoreShellSphere, CoreShellEllipsoid, CoreShellCylinder, ExcludedVolumeChain, Crystal,
                 zone_axis_rotation)
-from . import detector, orient, oriented
+from . import detector, orient, oriented, ops_core
 from .lattices import domain_width, _DIM
 from .coreshell import multilayer_sphere, myelin_sphere
 from .models_ext import (KratkyPorodChain, TeubnerStrey, powerlaw_shell_sphere, make_structure_factor, CylinderRL,
@@ -123,10 +122,13 @@ def make_lattice(p, M_hint=None):
             6: ("gamma", {"nu": pk if pk > 0 else 1.0}), 7: ("gaussian", {})}[int(p["ComboBoxPeak"])]
     delta, para = peak_delta(p, kind)
     k = domain_width(4.0, peak[0])                    # width parameter of Crystal per unit of Foerster's delta
+    if peak[0] == "pearson":                          # SASfit: delta = integral breadth -> FWHM of the Crystal class
+        m = peak[1]["m"]
+        k *= 2.0 * np.sqrt(2.0 ** (1.0 / m) - 1.0) / ops_core.pearson_b(m)
     kw = dict(width=k * delta, peak=peak[0], dw=0.0, hmax=int(p["HKLmax"]),          # |h|,|k|,|l| <= HKLmax as in CrystalScatter
               para=k * para, **peak[1])
     kw = {k: v for k, v in kw.items() if k != "hmax"}
-    kw.update(hmax=int(p["HKLmax"]), powder_mode="radial_g")
+    kw.update(hmax=int(p["HKLmax"]), powder_mode="radial")     # SASfit / Förster 2005 eq. 23 (1/q^(d-1))
     # only the cell parameters that define the lattice (params.CELL_KEYS): lamellae a; hexagonal a (, c);
     # cubic a; tetragonal a, c; 2D lattices a, b, gamma; 'orthorhombic' all six (any cell)
     if kind in ("lamellae", "hexcyl") or kind in CUBIC:
@@ -142,25 +144,32 @@ def make_lattice(p, M_hint=None):
     return c
 
 
-#: nearest-neighbour distance per lattice (CrystalScatter 'dist' for the paracrystal width): a, a/sqrt2, a sqrt3/2
-_DIST = {"fcc": np.sqrt(2.0) / 2, "fd3m": np.sqrt(2.0) / 2, "bcc": np.sqrt(3.0) / 2, "gyroid": np.sqrt(3.0) / 2,
-         "plumbers": np.sqrt(3.0) / 2}
+def lattice_abar(p, kind=None):
+    """Nearest-neighbour distance abar of the selected lattice (Förster 2005, Table 3; ops_core.nearest_neighbour)."""
+    kind = kind or LTYPE_KIND.get(int(p["LType"]))
+    if kind is None:
+        return float(p["uca"])
+    return ops_core.nearest_neighbour(kind, float(p["uca"]), float(p.get("ucb", 0) or 0), float(p.get("ucc", 0) or 0))
 
 
-def debye_waller(p, q):
-    """G(q) = exp(-sigma_DW^2 q^2 / 3): mean displacement sigma_DW (EditDebyeWaller) of the particles from their lattice
-    points, isotropic in 3D (CrystalScatter: dwfactor = sigma^2/3; Foerster et al. 2005, eq. 25, with the absolute
-    displacement).  It damps the Bragg term and returns the intensity to the diffuse P(q) at high q."""
+def debye_waller(p, q, kind=None):
+    """G(q) = exp(-(sigma_a abar q)^2) with the relative root-mean-square displacement sigma_a (EditDebyeWaller) of
+    the particles from their lattice points and the nearest-neighbour distance abar of the lattice (SASfit /
+    Förster et al. 2005, eq. 25; ops_core.debye_waller).  It damps the Bragg term and returns the intensity to the
+    diffuse P(q) at high q.  Before 2026-12-13: exp(-sigma^2 q^2/3) with the absolute displacement sigma
+    (CrystalScatter); sigma_a = sigma/(sqrt(3) abar) gives the same damping."""
     s = float(p.get("EditDebyeWaller", 0.0) or 0.0)
-    return np.exp(-s * s * np.asarray(q, float) ** 2 / 3.0)
+    return ops_core.debye_waller(q, s, lattice_abar(p, kind))
 
 
 def peak_delta(p, kind=None):
-    """Peak width delta (Foerster et al. 2011: Gaussian exp(-4x^2/(pi delta^2)), Lorentzian FWHM delta) and the
-    paracrystal coefficient c (delta(q) = delta + c q^2), following CrystalScatter (sc_gpu_generic.h):
+    """Peak width delta (Förster et al. 2011: Gaussian exp(-4x^2/(pi delta^2)), Lorentzian FWHM delta, Pearson VII
+    integral breadth delta) and the paracrystal coefficient c (delta(q) = delta + c q^2):
 
     * 'Debye-Scherrer' (RadButDebyeScherrer): delta = 4/D, D = EditDomainSize (eq. 92 of Foerster 2011);
-    * 'paracrystal' (RadioButtonPara): delta = 4/D + (sigma_DW/dist)^2 dist q^2, dist = nearest-neighbour distance;
+    * 'paracrystal' (RadioButtonPara): delta = 4/D + sigma_a^2 abar q^2 with the relative displacement sigma_a
+      (EditDebyeWaller) and the nearest-neighbour distance abar (CrystalScatter: sigma^2/dist q^2 with the absolute
+      sigma; identical for sigma = sigma_a abar);
     * neither: delta = 1 (1/length), independent of D (as in CrystalScatter);
     * anisotropic Gaussian with isotropic orientation: delta = |(4/SigX, 4/SigY, 4/SigZ)| / 3."""
     D = max(float(p.get("EditDomainSize", 0) or 0), 1e-6)
@@ -169,8 +178,7 @@ def peak_delta(p, kind=None):
         delta = 4.0 / D
     if p.get("RadioButtonPara", False):
         delta = 4.0 / D
-        dist = float(p["uca"]) * _DIST.get(kind, 1.0)
-        para = float(p["EditDebyeWaller"]) ** 2 / max(dist, 1e-12)
+        para = float(p["EditDebyeWaller"]) ** 2 * lattice_abar(p, kind)
     if int(p.get("ComboBoxPeak", 1)) == 7 and int(p.get("Ordis", 7)) == 7:
         sig = np.array([4.0 / max(float(p.get(k, 40.0)), 1e-6) for k in ("SigX", "SigY", "SigZ")])
         delta, para = float(np.linalg.norm(sig)) / 3.0, 0.0
@@ -178,89 +186,55 @@ def peak_delta(p, kind=None):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Lattice factor in the form of CrystalScatter (sc_gpu_generic.h): every reflection G contributes a radial peak
-# shape in |q| - |G| times an azimuthal factor in the angle psi between q and G,
-#     Z(q) = 2 pi / (n V) sum_G m f sq(|q| - g) psi_ord(psi),   psi_ord = g3 A(psi) / N(g),   g3 = 2 pi / g^2,
-# with the azimuthal width phiwidth = 4 / EditAzi (EditAzi = 0: no azimuthal dependence -> powder pattern).
-# N(g) normalises A over the sphere (int_0^pi A sin psi dpsi; 2 for A = 1).  The radial shapes are those of the C++
-# code, including its normalisation constants c1...c4 (see the documentation, 'Peak shapes', for the deviations
-# of the modified Lorentzians and Pearson VII from unit area).
-_C1, _C2, _C3 = 4.0, 4.0 * (np.sqrt(2.0) - 1.0), 4.0 * (2.0 ** (2.0 / 3.0) - 1.0)
+# Lattice factor in the form of SASfit's ordered_particle_systems / Förster et al. 2005 (pysasfit.scatter.ops_core;
+# pySCAtter followed CrystalScatter's sc_gpu_generic.h before 2026-12-13): every reflection G contributes a radial
+# peak L(|q| - g) times an azimuthal peak L_psi(|q| psi), psi = angle between q and G, normalised on the sphere of
+# radius g with the closed-form K of ops_core:
+#     oriented: Z = (2 pi)^3/V sum_G w L(|q| - g) L_psi(|q| psi),   w = |F|^2/n (or the allowed fraction),
+#     powder:   Z = (2 pi)^d/V sum_G w L(|q| - g)/(Omega_d |q|^(d-1))  (SASfit iso with c_L = 2 pi),
+# with the azimuthal width dpsi = 4/EditAzi (EditAzi = 0: no azimuthal dependence -> powder pattern).
+#: peak shapes of the combo ComboBoxPeak in the CrystalScatter form -> (ops_core shape, nu)
+_CORE_SHAPE = {0: ("lorentzian", None), 1: ("gaussian", None), 2: ("pearson", 2.0), 3: ("pearson", 1.5),
+               4: ("voigt", None), 5: ("pearson", None), 7: ("gaussian", None)}
+
+
+def core_shape(shape, peakpar):
+    """(ops_core shape, nu, eta) of ComboBoxPeak = shape with EditPeakPar = peakpar (Pearson VII: nu = PeakPar,
+    pseudo-Voigt: eta = PeakPar/100)."""
+    name, nu = _CORE_SHAPE[int(shape)]
+    eta = None
+    if name == "voigt":
+        eta = min(max(peakpar / 100.0, 0.0), 1.0)
+    if int(shape) == 5:
+        if not peakpar > 0.5:
+            raise CalcError("Pearson VII: EditPeakPar (nu) must exceed 1/2")
+        nu = float(peakpar)
+    return name, nu, eta
 
 
 def _cpp_shape(shape, x2, w, peakpar):
-    """Radial peak shape sq(q - g) of CrystalScatter; x2 = (q - g)^2 / delta^2, w = delta."""
-    from scipy.special import gamma as G
-    if shape == 0:                                            # Lorentzian
-        return np.sqrt(_C1) / (np.pi * w * (1.0 + _C1 * x2))
-    if shape == 1:                                            # Gaussian
-        return np.exp(-4.0 * x2 / np.pi) / (np.pi * w / 2.0)
-    if shape == 2:                                            # modified Lorentzian I
-        return 2.0 * np.sqrt(_C2) / (np.pi * w * (1.0 + _C1 * x2) ** 2)
-    if shape == 3:                                            # modified Lorentzian II
-        return np.sqrt(_C3) / (2.0 * w * (1.0 + _C1 * x2) ** 1.5)
-    if shape == 4:                                            # pseudo-Voigt, eta = PeakPar / 100
-        eta = peakpar / 100.0
-        return eta * np.sqrt(_C1) / (np.pi * w * (1.0 + _C1 * x2)) + (1 - eta) * np.exp(-x2) / (np.sqrt(np.pi) * w)
-    if shape == 7:                                            # anisotropic Gaussian (isotropic orientation)
-        return np.exp(-4.0 * x2 / np.pi) / (np.pi * w / 2.0)
-    if shape == 5:                                            # Pearson VII, beta = PeakPar
-        b = peakpar
-        c4 = 2.0 ** (1.0 / b) - 1.0
-        return G(b) * c4 * 2.0 / (G(b - 0.5) * np.pi * w * (1.0 + 4.0 * c4 * x2) ** b)
-    raise ValueError(shape)
+    """Radial peak L(q - g) of ComboBoxPeak = shape; x2 = (q - g)^2 / delta^2, w = delta (ops_core.radial_peak)."""
+    name, nu, eta = core_shape(shape, peakpar)
+    return ops_core.radial_peak(name, np.sqrt(x2) * w, w, nu, eta)
 
 
 def _cpp_azimuthal(shape, psi2, q2, phiw, peakpar):
-    """Azimuthal factor A(psi) of CrystalScatter (before normalisation); psi2 = psi^2."""
+    """Unnormalised azimuthal profile f(|q| psi); psi2 = psi^2, q2 = |q|^2 (pseudo-Voigt: the mixture of the two
+    unnormalised profiles, for display)."""
     if not np.isfinite(phiw):
         return np.ones_like(psi2)
-    x2phi = 4.0 * q2 / phiw ** 2                              # 'b/c-factor'
-    x2psi = 4.0 * q2 / (np.pi * phiw ** 2)                    # 'a-factor'
-    if shape == 0:
-        return 1.0 / (1.0 + x2phi * psi2)
-    if shape == 1:
-        return np.exp(-x2psi * psi2)
-    if shape == 2:
-        return 1.0 / (1.0 + x2phi * psi2) ** 2
-    if shape == 3:
-        return 1.0 / (1.0 + x2phi * psi2) ** 1.5
-    if shape == 4:
-        eta = peakpar / 100.0
-        return eta / (1.0 + x2phi * psi2) + (1 - eta) * np.exp(-x2psi * psi2)
-    if shape == 5:
-        return 1.0 / (1.0 + x2phi * psi2) ** peakpar
-    raise ValueError(shape)
-
-
-_GL200 = None
-
-
-@functools.lru_cache(maxsize=65536)
-def _cpp_norm(shape, g, phiw, peakpar):
-    """N(g) = int_0^pi A_g(psi) sin psi dpsi with the argument a = 4 g^2 / (pi phiwidth^2) of the C++ code
-    (gaussnorm3, lorentznorm3, pearsonnorm3; evaluated here by quadrature instead of their series)."""
-    if not np.isfinite(phiw):
-        return 2.0
-    global _GL200
-    a = 4.0 * g * g / (np.pi * phiw ** 2)
-    if _GL200 is None:
-        x, wq = np.polynomial.legendre.leggauss(200)
-        _GL200 = (0.5 * np.pi * (x + 1), 0.5 * np.pi * wq)
-    psi, wq = _GL200
-    if shape == 1:
-        f = np.exp(-a * psi ** 2)
-    elif shape in (0, 4):                                     # pseudo-Voigt: the C++ code uses the Lorentzian norm
-        f = 1.0 / (1.0 + a * psi ** 2)
-    else:
-        b = {2: 2.0, 3: 1.5, 5: peakpar}[shape]
-        f = (1.0 + a * psi ** 2) ** (-b)
-    return float(np.sum(wq * f * np.sin(psi)))
+    name, nu, eta = core_shape(shape, peakpar)
+    x = np.sqrt(np.asarray(q2, float) * np.asarray(psi2, float))
+    if name == "voigt":
+        return eta * ops_core.azimuthal_profile("lorentzian", x, phiw) + (1 - eta) * ops_core.azimuthal_profile(
+            "gaussian", x, phiw)
+    return ops_core.azimuthal_profile(name, x, phiw, nu)
 
 
 def cpp_lattice_factor(p, c, qx, qy, qz, delta=None, para=None, powder=None):
-    """Z(q) of crystal ``c`` (reflections in the lab frame of the q vectors) in the CrystalScatter form above.
-    delta / para: peak width and paracrystal coefficient (default: from :func:`peak_delta`).
+    """Z(q) of crystal ``c`` (reflections in the lab frame of the q vectors) in the SASfit / Förster form above.
+    delta / para: peak width and paracrystal coefficient (default: from :func:`peak_delta`; the paracrystal width
+    is taken at the |q| of the pixel, as in CrystalScatter).
 
     Reflections of equal |G| share the radial factor and the normalisation; the angles to all reflections of a
     shell come from one matrix product.  Gaussian factors are evaluated only where they exceed ~1e-20 of their
@@ -271,32 +245,38 @@ def cpp_lattice_factor(p, c, qx, qy, qz, delta=None, para=None, powder=None):
     not apply."""
     shape = int(p["ComboBoxPeak"])
     peakpar = float(p.get("EditPeakPar", 0.0) or 0.0)
+    name, nu, eta = core_shape(shape, peakpar)
     if delta is None:
         delta, para = peak_delta(p, c.kind)
     azi = float(p.get("EditAzi", 0.0) or 0.0)
     if powder is None:
         powder = int(p.get("Ordis", 7)) == 7
-    phiw = 4.0 / azi if azi > 0 and not powder else np.inf
+    if shape == 7:                     # anisotropic Gaussian, isotropic orientation: powder form only
+        powder = True
+    dpsi = 4.0 / azi if azi > 0 and not powder else np.inf
     qx, qy, qz = (np.asarray(a, float) for a in (qx, qy, qz))
     shp = np.broadcast(qx, qy, qz).shape
     Q = np.stack([np.broadcast_to(a, shp).ravel() for a in (qx, qy, qz)], 1)
     q2 = (Q * Q).sum(1)
-    q = np.sqrt(q2) + 1e-9
-    U = Q / q[:, None]
+    qn = np.sqrt(q2)
+    q = qn + 1e-9
+    # unit vectors from the exact |q| (with the 1e-9 offset, cos psi <= 1 - 1e-9/|q| cut off narrow azimuthal peaks)
+    U = Q / np.maximum(qn, 1e-300)[:, None]
     w = delta + (para or 0.0) * q2 if para else np.full(q.shape, float(delta))
     out = np.zeros(q.shape)
     Gm = np.linalg.norm(c.G, axis=0)
     ok = Gm > 0
     G, Wt, Gm = c.G[:, ok], np.asarray(c.weights, float)[ok], Gm[ok]
     shells, inv = np.unique(np.round(Gm, 9), return_inverse=True)
-    gauss_r = shape in (1, 7)
-    gauss_a = shape == 1 and np.isfinite(phiw)
+    gauss_r = name == "gaussian"
+    gauss_a = name == "gaussian" and np.isfinite(dpsi)
     order = np.argsort(q)
     qs = q[order]
+    dim = c.dim
     for k, g in enumerate(shells):
         members = np.flatnonzero(inv == k)
         g = float(Gm[members[0]])
-        if gauss_r:                    # exp(-4 x^2 / pi) < 1e-20 beyond |x| = 6.0
+        if gauss_r:                    # exp(-4 x^2 / (pi delta^2)) < 1e-20 beyond |x| = 6.0 delta
             wmax = float(np.max(w))
             lo, hi = np.searchsorted(qs, [g - 6.1 * wmax, g + 6.1 * wmax])
             idx = order[lo:hi]
@@ -305,32 +285,24 @@ def cpp_lattice_factor(p, c, qx, qy, qz, delta=None, para=None, powder=None):
         else:
             idx = slice(None)
         qi, wi = q[idx], w[idx]
-        sq = _cpp_shape(shape, (qi - g) ** 2 / wi ** 2, wi, peakpar)
-        norm = _cpp_norm(shape, g, phiw, peakpar)
-        if shape == 4:                 # C++: eta N_L + (1 - eta) N_G with N_G never set (0): the result scales as 1/eta
-            norm *= peakpar / 100.0
-        if shape == 7:                 # anisotropic Gaussian, isotropic orientation: g3 in sq, no azimuthal factor
-            norm = 1.0
-        pref = (2 * np.pi / g ** 2) / norm
-        if not np.isfinite(phiw) or shape == 7:
-            out[idx] += pref * sq * float(Wt[members].sum())
+        L = ops_core.radial_peak(name, qi - g, wi, nu, eta)
+        if not np.isfinite(dpsi):      # powder: spread over the d-dimensional sphere |q| (SASfit iso, c_L = 2 pi)
+            out[idx] += L * float(Wt[members].sum()) / (ops_core.OMEGA[dim] * qi ** (dim - 1))
             continue
         cosp = np.clip(U[idx] @ (G[:, members] / g), -1.0, 1.0)          # (pixels, reflections of the shell)
-        q2i = q2[idx][:, None]
-        if gauss_a:                    # exp(-a psi^2) < 1e-20 for a psi^2 > 46
-            x2psi = 4.0 * q2i / (np.pi * phiw ** 2)
-            cmin = np.cos(np.minimum(np.sqrt(46.0 / np.maximum(x2psi, 1e-300)), np.pi))
+        x = qi[:, None] * np.arccos(cosp)                                # |q| psi
+        if gauss_a:                    # exp(-4 x^2/(pi dpsi^2)) < 1e-20 for x > 6.0 dpsi
             A = np.zeros(cosp.shape)
-            m = cosp >= cmin
+            m = x <= 6.1 * dpsi
             if m.any():
-                psi2 = np.arccos(cosp[m]) ** 2
-                A[m] = np.exp(-np.broadcast_to(x2psi, cosp.shape)[m] * psi2)
+                A[m] = ops_core.azimuthal_peak(name, x[m], g, dpsi)
         else:
-            A = _cpp_azimuthal(shape, np.arccos(cosp) ** 2, q2i, phiw, peakpar)
-        out[idx] += pref * sq * (A @ Wt[members])
+            A = ops_core.azimuthal_peak(name, x, g, dpsi, nu, eta)
+        out[idx] += L * (A @ Wt[members])
     vol = c.v0 if c.dim == 3 else c.v0d
-    return (2 * np.pi / vol * out).reshape(shp)
-
+    if not np.isfinite(dpsi):
+        return ((2 * np.pi) ** dim / vol * out).reshape(shp)
+    return ((2 * np.pi) ** 3 / vol * out).reshape(shp)
 
 def _uses_cpp_lattice(p):
     """Peak shapes and orientations computed in the CrystalScatter form (all but Gamma, anisotropic Gaussian, fibre)."""

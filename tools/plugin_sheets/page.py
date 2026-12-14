@@ -105,8 +105,13 @@ def _example(spec, sheet, p, modname):
                   f"q = np.linspace(0.0, {_fmt(sheet.plot.qmax)}, 200)", "I = f.intensity(q, p)"]  # fmt: skip
     elif kind == "ff":
         lines += [f"q = np.logspace({math.log10(lo):.3g}, {math.log10(hi):.3g}, 200)", "I = f.intensity(q, p)"]
+    elif kind == "sq" and sheet.plot.loglog:
+        lines += [f"q = np.logspace({math.log10(lo):.3g}, {math.log10(hi):.3g}, 200)", "S = f.intensity(q, p)"]
     elif kind == "sq":
         lines += [f"q = np.linspace({_fmt(lo)}, {_fmt(hi)}, 200)", "S = f.intensity(q, p)"]
+    elif kind in ("gr", "ur"):
+        what = "g(r)" if kind == "gr" else "U(r)/kT"
+        lines += [f"r = np.linspace({_fmt(lo)}, {_fmt(hi)}, 200)", f"y = f.intensity(r, p)  # {what}, argument r"]
     else:
         lines += [f"x = np.linspace({_fmt(lo)}, {_fmt(hi)}, 200)", "y = f.intensity(x, p)  # f(x)"]
     if spec.amplitude is not None and kind in ("ff", "2d"):
@@ -167,10 +172,10 @@ def write(sheet, spec, out_dir, *, rel_fig="fig"):
         extra_plots.append((figs[key], caption))
     numbers = figures.key_numbers(spec, sheet, p)
 
-    L = [f"({name})=", f"# {sheet.title}", ""]
+    L = [f"({v})=" for v in sheet.variants] + [f"({name})=", f"# {sheet.title}", ""]
     L.append(f"`{name}` · {TYPE_NAMES.get(prefix, prefix)} · plugin `{coll}`")
     L.append("")
-    exports = [f"`sasfit_{name}`"]
+    exports = [f"`sasfit_{name}`"] + [f"`sasfit_{v}`" for v in sheet.variants]
     if spec.amplitude is not None:
         exports.append("`_f` (amplitude)")
     if spec.volume is not None:
@@ -216,7 +221,7 @@ def write(sheet, spec, out_dir, *, rel_fig="fig"):
         ch = ", ".join(f"`{spec.parameters[i]}` = {_fmt(v)}" for i, v in sheet.plot.params.items())
         L += [f"The plots and numbers below use the defaults with {ch}.", ""]
     L += [
-        (
+        sheet.units or (
             "Lengths are in the unit reciprocal to q (nm for q in nm⁻¹). [η] is the unit chosen for scattering "
             "length densities; I(q) is then in [η]² nm⁶ per particle (multiply by the number density for an "
             "absolute intensity)."
@@ -270,6 +275,21 @@ def write(sheet, spec, out_dir, *, rel_fig="fig"):
     if sheet.see_also:
         L += ["## See also", "", ", ".join(f"{{ref}}`{s}`" if s in _KNOWN else f"`{s}`" for s in sheet.see_also),
               ""]  # fmt: skip
+    path = os.path.join(out_dir, f"{name}.md")
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(L))
+    for v, vtitle in sheet.variants.items():
+        write_variant(v, vtitle, name, sheet.title, out_dir)
+    return path
+
+
+def write_variant(name, title, main, main_title, out_dir):
+    """Short page of a function documented on the sheet ``main`` (so that pySASstudio's F1, which looks for
+    ``<name>.html``, finds it); it forwards the browser to the sheet."""
+    L = ["---", "orphan: true", "---", "", f"# {title}", "",
+         f"`{name}` is documented together with related functions on the sheet "
+         f"[{main_title}]({main}.md).", "",
+         "```{raw} html", f'<meta http-equiv="refresh" content="0; url={main}.html">', "```", ""]  # fmt: skip
     path = os.path.join(out_dir, f"{name}.md")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(L))

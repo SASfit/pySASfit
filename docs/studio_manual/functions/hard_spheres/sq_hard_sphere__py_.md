@@ -126,8 +126,12 @@ S = f.intensity(q, p)
 
 - Use the interaction radius, which may be larger than the particle radius of the form factor (stabiliser layer, electrostatic double layer). For polydisperse or anisotropic particles use the decoupling or local monodisperse approximation in SASfit.
 - The PY solution is accurate up to η ≈ 0.4; close to freezing (η ≈ 0.49) it underestimates the peak height. Compare with the Carnahan–Starling-based variants of the plugin.
-- For A = 2qR ≤ 10⁻⁶ the port uses the Taylor series of S(q) to order A⁴.
+- G(A)/A is evaluated with the kernels (sin A − A cos A)/A³ etc., which use their Taylor series for A < 1 (C and port).
 - Port notes: Percus-Yevick
+
+## History
+
+- 2026-12-12 (C and port): the closed form cancels as 1/A⁵ and was used down to A = 2qR = 10⁻⁶ (below, a Taylor series): S(q) was wrong for 10⁻⁶ < A ≲ 0.05, e.g. 0.67 instead of 0.209 at A = 3·10⁻³, η = 0.2. Now kernels with Taylor series for A < 1; this also repairs the hard-shell and Verlet–Weis variants, which call the PY function.
 
 ## References
 
@@ -140,4 +144,4 @@ S = f.intensity(q, p)
 
 ## See also
 
-`sq_hard_sphere__cs_`, `sq_hard_sphere__mv_`, `sq_hard_sphere__gh_`, `sq_sticky_hard_sphere`, {ref}`ff_sphere`
+{ref}`sq_hard_sphere__cs_`, {ref}`sq_hard_sphere__mv_`, {ref}`sq_hard_sphere__gh_`, {ref}`sq_sticky_hard_sphere`, {ref}`ff_sphere`

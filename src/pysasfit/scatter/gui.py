@@ -108,10 +108,10 @@ class ParamPanel(QtWidgets.QWidget):
             self.combo[key] = cb
             form.addRow(lab, cb)
         self.width_mode = QtWidgets.QComboBox()
-        self.width_mode.addItems(["4/D (Debye-Scherrer)", "4/D + paracrystal (σ_DW²/dist) q²", "fixed 1 (SasScatter2 default)"])
+        self.width_mode.addItems(["4/D (Debye-Scherrer)", "4/D + paracrystal σ_a² ā q²", "fixed 1 (SasScatter2 default)"])
         self.width_mode.setToolTip("Peak width δ of the lattice reflections (Förster et al. 2011, eq. 92: D = 4/δ for a "
-                                   "domain of size D). Paracrystal: δ grows with q, δ = 4/D + σ_DW²/dist · q² with the "
-                                   "nearest-neighbour distance dist. 'fixed 1': δ = 1, D ignored -- what SasScatter2 "
+                                   "domain of size D). Paracrystal: δ grows with q, δ = 4/D + σ_a² ā q² with the relative "
+                                   "displacement σ_a (Debye-Waller) and the nearest-neighbour distance ā. 'fixed 1': δ = 1, D ignored -- what SasScatter2 "
                                    "does when neither option is ticked (.ini files without RadButDebyeScherrer).")
         self.width_mode.currentIndexChanged.connect(self._on_change)
         form.addRow("peak width", self.width_mode)

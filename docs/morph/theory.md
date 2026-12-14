@@ -54,9 +54,10 @@ $$
 Dividing $K$ by $Q$ removes the contrast:
 
 $$
-\frac SV = \pi\,\varphi(1-\varphi)\,\frac KQ
-\qquad\text{({func}`~pysasfit.morph.statistics.specific_surface_porod`).}
+\frac SV = \pi\,\varphi(1-\varphi)\,\frac KQ .
 $$
+
+This is computed by {func}`~pysasfit.morph.statistics.specific_surface_porod`.
 
 **Contrast from the invariant.** For a known $\varphi$ the invariant gives the contrast in the units of the data
 ({func}`~pysasfit.morph.scattering.contrast_from_invariant`):
@@ -92,21 +93,25 @@ The automatic choice works in three steps:
 
 1. **Candidates.** Every start $q_i$ from 40 % of the points on (up to 60 candidates, at least 6 points) is fitted.
    With $\varepsilon_j = (I_j - Kq_j^{-4} - B)/\sigma_j$ (relative residuals without errors) it gets
-
+   
    $$
    \chi^2_i = \frac{1}{N_i-p}\sum_{j\ge i}\varepsilon_j^2, \qquad
-   \rho_i = \frac{\sum_j \delta_j\,\delta_{j+1}}{\sum_j\delta_j^2},\quad \delta_j = \varepsilon_j - \bar\varepsilon .
+\rho_i = \frac{\sum_j \delta_j\,\delta_{j+1}}{\sum_j\delta_j^2},\quad \delta_j = \varepsilon_j - \bar\varepsilon .
    $$
-
+   
    $\rho_i$ is the lag-1 autocorrelation of the residuals.
+
 2. **Acceptance.** A start is acceptable when two conditions hold:
+   
    - $\chi^2_i \le 1.5\,\min_k\chi^2_k$, or $\chi^2_i \le 2$ with error bars;
    - $\rho_i < \max(0.15,\ 3/\sqrt{N_i})$, i.e. no trend beyond 3σ of white noise.
-
+   
    A range reaching into the non-Porod region leaves residuals of one sign even when generous error bars keep
    $\chi^2$ small. The lowest acceptable $q_i$ gives the longest range and so the most precise $K$ and $B$; if no
    start is acceptable, the best fit is taken.
+
 3. **No clear Porod regime.** The report warns in three cases:
+   
    - the best $\chi^2 > 6$ with error bars;
    - the range spans less than a factor 1.5 in q, so $K$ and $B$ cannot be separated;
    - $Kq_i^{-4} < |B|$ at the start, so the "fit" is a constant.
@@ -117,11 +122,11 @@ the range.
 **Low q.** The first points (default 10) give the extrapolation from q = 0 to $q_\text{min}$, on 40 nodes
 ({func}`~pysasfit.morph.extrapolation.fit_low_q`).
 
-| method | model | fit |
-|---|---|---|
-| Guinier | $I_0\,e^{-q^2R_g^2/3}$ | $\ln I = a + b\,q^2$, weights $I/\sigma$; $R_g^2 = -3b$ |
-| linear | $a + b\,q$ | weights $1/\sigma$ |
-| constant | $\bar I = \sum I\sigma^{-2} / \sum\sigma^{-2}$ | – |
+| method   | model                                          | fit                                                     |
+| -------- | ---------------------------------------------- | ------------------------------------------------------- |
+| Guinier  | $I_0\,e^{-q^2R_g^2/3}$                         | $\ln I = a + b\,q^2$, weights $I/\sigma$; $R_g^2 = -3b$ |
+| linear   | $a + b\,q$                                     | weights $1/\sigma$                                      |
+| constant | $\bar I = \sum I\sigma^{-2} / \sum\sigma^{-2}$ | –                                                       |
 
 Guinier falls back to constant when $b \ge 0$ or some $I \le 0$. Linear falls back to constant when $a \le 0$.
 
@@ -279,6 +284,7 @@ Negative values of $P$ are set to zero. A valid correlation function has $f \ge 
 signal an inconsistent $g$.
 
 **r grid.** $g$ is evaluated on a uniform grid (`pipeline._r_grid`):
+
 - **Range:** from 0 to $r_\text{max} = 1.02\cdot\tfrac{\sqrt3}{2}L$, half the box diagonal.
 - **Step:** $\Delta r = \min\bigl(a/4,\ \pi/(16\,q_\text{max})\bigr)$, so that the model $I(q)$ is accurate up to
   $q_\text{max}$.
@@ -295,15 +301,17 @@ The box has edge $L$ with $n^3$ voxels of size $a = L/n$ ({mod}`pysasfit.morph.g
 
 1. **Sample $g$ on the grid.** $g$ is sampled at the minimum-image distance of every voxel to the origin. This
    periodises $g$ on the torus of edge $L$; beyond $r_\text{max}$, $g = 0$.
+
 2. **Power spectrum.** $S(\mathbf k) = \operatorname{Re}\,\mathrm{DFT}[g]$ on exactly the grid wave vectors
    $\mathbf k = 2\pi\mathbf m/L$. Negative values, which come from a truncated or inconsistent $g$, are set to
    zero. Their share of $\sum|S|$ is reported as `negative_power`.
-3. **Field.** With white Gaussian noise $w$ on the grid:
 
+3. **Field.** With white Gaussian noise $w$ on the grid:
+   
    $$
    \psi = \mathrm{IFFT}\bigl[\sqrt{S}\;\mathrm{FFT}(w)\bigr],
    $$
-
+   
    then shifted to mean 0 and scaled to variance 1.
 
 The covariance of $\psi$ on the grid is then exactly the periodised $g$, apart from the discarded negative power.
@@ -326,6 +334,7 @@ $O(N_w n^3)$. The share of $|\mathbf k_i| > \pi/a$, which the grid cannot repres
 ### The cut
 
 {func}`~pysasfit.morph.grf.level_cut` has two modes:
+
 - **Quantile (default):** the cut is at the empirical $(1-\varphi)$-quantile of the voxel values, so the voxel
   porosity equals $\varphi$ exactly.
 - **α:** the cut is at the theoretical level $\alpha$, so the voxel porosity fluctuates around $\varphi$.
@@ -357,18 +366,22 @@ low q, from the few wave vectors per shell, and voxel effects near $\pi/a$.
 {mod}`pysasfit.morph.statistics` and {func}`~pysasfit.morph.multiphase.interface_areas` compute:
 
 - **Interface area.**
-
+  
   $$
   \frac SV = \frac23\,\frac{N_\text{faces}\,a^2}{n^3a^3},
   $$
-
+  
   with $N_\text{faces}$ the voxel faces between unlike neighbours (periodic box). A staircase surface overestimates
   the area by the mean of $|n_x|+|n_y|+|n_z|$ over isotropic normals, which is $3/2$; hence the factor $2/3$.
   Compare with $S/V$ from Porod (§1).
+
 - **Clusters.** Connected components of each phase with 6-connectivity, the largest cluster's share, and their
   number.
+
 - **Percolation** along x, y and z: a cluster touches both opposite faces of the box.
+
 - **Bicontinuous** (as SAXSMorph): each phase has a cluster that percolates in all three directions.
+
 - **Degree of connectivity** (as SAXSMorph): $(N_\text{largest pore}+N_\text{largest solid})/n^3$.
 
 ## 9. Several phases: one field, several cuts
@@ -439,6 +452,7 @@ $$
 $\lambda_m$ is clipped to $[0.8, 1.25]$, and $g$ and $\lambda$ are iterated. Corrections above 10 % are reported.
 
 **Fitting the fractions** ({func}`~pysasfit.morph.multiphase.fit_fractions`):
+
 - **Parametrisation:** $\varphi_i = e^{x_i}/\sum e^{x_j}$ with $x_0 = 0$, minimised by Nelder–Mead.
 - **Objective:** the profile misfit $\sum_m w_m\,\overline{(\gamma_m - G_m)^2}$, plus $10^{-2}\sum_m w_m
   \bigl[\ln\frac{Q_m}{2\pi^2C_m(0)} - c\bigr]^2$.
@@ -477,6 +491,7 @@ $\gamma_\text{SESANS}(r) = C(r)/C(0)$ is interpolated monotonically (PCHIP): kin
 $g$ and spurious intensity at high $q$.
 
 **Use in the reconstruction.**
+
 - *SESANS only:* the $\gamma$ of the SESANS curves enter the joint fit of §9 like scattering curves (their
   normalisation $\lambda_m$ may lie between 0.05 and 20, as $C(0)$ is extrapolated below $\delta_{\min}$).
 - *With scattering curves:* a pointwise compromise between a SESANS $\gamma$ and a scattering $\gamma$ is no
@@ -499,6 +514,7 @@ $\chi^2 = 0.07$ (scattering) and 1.9 (SESANS).
 
 The 3D panel and the STL export draw iso-surfaces by marching cubes (Lorensen and Cline 1987;
 {mod}`pysasfit.morph.surface`). Three sources are possible:
+
 - **Exact cut:** the field $\psi$ at the cut level, i.e. the smooth interface of the model. For a middle phase it
   is the pair of level surfaces.
 - **Smoothed voxels:** the voxel matrix smoothed with a Gaussian of 0.8 voxel.
@@ -590,6 +606,7 @@ so the contrast and $S/V$ (from $K_0$) follow as in §1. $C_0$ is the transform 
 B, the low-q extrapolation and the Porod tail all applied to $I_0$.
 
 **Higher orders, $l \ge 2$.** $I_l$ is extended in three ranges:
+
 - below the data as $I_l(q_1)(q/q_1)^2$ (the anisotropy vanishes at $q = 0$);
 - within the data, linearly;
 - beyond the data as $K_l q^{-4}$, with $K_l$ fitted on the Porod range.
@@ -619,6 +636,7 @@ $$
 **Fitting λ and the axis** ({func}`~pysasfit.morph.anisotropic.fit_affine`). Both are fitted by collapsing
 $\log I$ onto one curve of $q_\text{eff}$. The misfit is the weighted scatter of $\log I$ about its mean in
 quantile bins of $q_\text{eff}$:
+
 - first a grid search over λ ∈ [0.2, 5];
 - then Nelder–Mead in (ln λ, ψ).
 
@@ -633,18 +651,22 @@ structure.
 
 - **g on the grid.** $g(r,\mu)$ is tabulated on the r grid of §5 and 65 values of μ. The grid vectors take their
   value by bilinear interpolation. The axis is the box x axis.
+
 - **Level-cut model.** $c(r,\mu) = F(g(r,\mu))$ is projected onto Legendre polynomials by 64-point
   Gauss–Legendre quadrature in μ. A uniform rule fails here, because $c$ has a cusp at r = 0. Then
-
+  
   $$
   I^\text{lc}_l(q) = \Delta\rho^2\,4\pi\,(-1)^{l/2}\int_0^{r_\text{max}} r^2\,c_l(r)\,j_l(qr)\,\mathrm dr,
-  \qquad c_l(r) = (2l+1)\int_0^1 c(r,\mu)\,P_l(\mu)\,\mathrm d\mu ,
+\qquad c_l(r) = (2l+1)\int_0^1 c(r,\mu)\,P_l(\mu)\,\mathrm d\mu ,
   $$
-
+  
   up to $l = 12$. χ² is taken over all pixels in the q range.
+
 - **Voxel structure.** The components come from all 3D wave vectors of $|\mathrm{DFT}[\chi-\bar\chi]|^2$, with
   μ = |k_x|/k.
+
 - **Texture measures** ({func}`~pysasfit.morph.anisotropic.chord_lengths`):
+  
   - the share of the interface faces normal to x, y and z (1/3 each when isotropic);
   - the mean chord length of each phase along each axis, $\varphi\,n^3a/(N_d/2)$, where $N_d$ is the number of
     faces normal to axis $d$.
@@ -652,6 +674,7 @@ structure.
 ## References
 
 **Scattering by two-phase media**
+
 * P. Debye, A. M. Bueche, *J. Appl. Phys.* **20** (1949) 518 – correlation function and scattering.
 * P. Debye, H. R. Anderson, H. Brumberger, *J. Appl. Phys.* **28** (1957) 679 – random two-phase media, S/V from
   the slope of γ at the origin.
@@ -660,6 +683,7 @@ structure.
 * O. Glatter, O. Kratky (eds.), *Small Angle X-ray Scattering*, Academic Press (1982).
 
 **Gaussian random fields and level crossings**
+
 * S. O. Rice, *Bell Syst. Tech. J.* **23** (1944) 282; **24** (1945) 46 – level crossings of Gaussian processes.
 * R. L. Plackett, *Biometrika* **41** (1954) 351 – derivative of the bivariate normal distribution with respect to
   the correlation.
@@ -668,6 +692,7 @@ structure.
 * R. J. Adler, *The Geometry of Random Fields*, Wiley (1981).
 
 **Level-cut (clipped) Gaussian field models**
+
 * N. F. Berk, *Phys. Rev. Lett.* **58** (1987) 2718; *Phys. Rev. A* **44** (1991) 5069 – scattering of level-cut
   fields, random-wave construction, two-cut (boundary-layer) model.
 * M. Teubner, *Europhys. Lett.* **14** (1991) 403 – level surfaces of Gaussian fields and microemulsions.
@@ -678,12 +703,14 @@ structure.
 * J. A. Quintanilla, *Modelling Simul. Mater. Sci. Eng.* **15** (2007) S337.
 
 **Reconstruction from two-point statistics**
+
 * B. Ingham, H. Li, E. L. Allen, M. F. Toney, *J. Appl. Cryst.* **44** (2011) 221, doi:10.1107/S0021889810048557 –
   SAXSMorph.
 * C. L. Y. Yeong, S. Torquato, *Phys. Rev. E* **57** (1998) 495 – reconstructing random media.
 * S. Torquato, *Random Heterogeneous Materials*, Springer (2002).
 
 **Several phases and contrasts**
+
 * L. Arleth, S. Marčelja, T. Zemb, *J. Chem. Phys.* **115** (2001) 3923 – two level cuts for asymmetric
   microemulsions (surfactant film), SANS.
 * C. J. Gommes, A. P. Roberts, *Phys. Rev. E* **77** (2008) 041409; C. J. Gommes, *J. Appl. Cryst.* **46** (2013)
@@ -693,17 +720,20 @@ structure.
   independent fields, anisotropic 2D data.
 
 **SESANS**
+
 * M. T. Rekveldt, *Nucl. Instrum. Methods B* **114** (1996) 366 – spin-echo small-angle neutron scattering.
 * R. Andersson, L. F. van Heijkamp, I. M. de Schepper, W. G. Bouwman, *J. Appl. Cryst.* **41** (2008) 868 – the
   SESANS correlation function and its relation to SANS.
 
 **Anisotropy (§12)**
+
 * The plane-wave (Rayleigh) expansion and the addition theorem of spherical harmonics: e.g. G. B. Arfken,
   H. J. Weber, F. E. Harris, *Mathematical Methods for Physicists*, Academic Press.
 * The closed form of $\int_0^\infty x^\mu j_l(x)\,\mathrm dx$: I. S. Gradshteyn, I. M. Ryzhik, *Table of
   Integrals, Series, and Products*, 6.561.
 
 **Numerical methods**
+
 * L. N. G. Filon, *Proc. R. Soc. Edinburgh* **49** (1928) 38 – quadrature of oscillatory integrals.
 * C. R. Dietrich, G. N. Newsam, *SIAM J. Sci. Comput.* **18** (1997) 1088 – circulant embedding for Gaussian
   random fields.

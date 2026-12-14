@@ -7,9 +7,13 @@ factor and PEGylated vesicles.
   floor(m) and floor(m)+1 (as in C). The daisy ring had I0 twice in C (I0³ scaling, fixed).
 * ``ff_polymer_confined``: I0 ₂F₂(D/2, 1; 3/2, 3; -q²R0²/6) (closed form of C via ₁F₁; at D = 2 and D = 4 the
   closed form is 0/0: mpmath hyp2f2 there).
-* ``ff_dolgushev_krutyeva_polymer``: double integral over the contour positions μ < ν (C: cubature over the half
-  square; the factor 2 of the symmetric other half was missing, I(0) was I0/2; fixed). I0 < 0: discrete Rouse
-  sums (C branch), I(0) = |I0|.
+* ``ff_dolgushev_krutyeva_polymer``: Rouse chain (N segments, <b²> = l²) in a harmonic transverse confinement
+  (Dolgushev & Krutyeva 2012). Continuous chain: double integral over the contour positions μ < ν (C: cubature over
+  the half square; the factor 2 of the symmetric other half was missing, I(0) was I0/2; fixed 2026-11-27).
+  2026-12-12: the transverse distance A had the coefficient 1 instead of 2 at cosh a (A < 0, I(q) grew with q) and
+  a = sqrt(2N/3) l/d instead of the continuum limit sqrt(8/3) N l/d of the discrete modes; fixed in C and here, the
+  continuous branch now agrees with the discrete one. I0 < 0: discrete Rouse sums (C branch, eigenvectors
+  cos(pπ(n-1/2)/N) since 2026-12-12), I(0) = |I0|.
 * ``ff_bottlebrush_emp`` / ``_sim``: squared Hankel transform 2π ∫ r ρ(r) J0(qr) dr of the empirical / simulated
   radial profile (``ff_bottlebrush_profile_*``: the profile itself).
 * ``ff_boucher_planar``: Δη √π x Γ(α/2)/Γ((α+1)/2) ₀F₁((α+1)/2; -(qx)²/4) averaged (squared) over a log-normal
@@ -108,7 +112,8 @@ def _pc_closed(X, D):
 
 
 def polymer_confined(q, p):
-    """p = [R0, D, I0]: I0 ₂F₂(D/2, 1; 3/2, 3; -q²R0²/6)."""
+    """p = [R0, D, I0]: I0 ₂F₂(D/2, 1; 3/2, 3; -q²R0²/6). R0: end-to-end distance of the bulk chain; the D free
+    directions keep the variance R0²/3 each, so the confined chain has <R²> = D R0²/3, Rg² = D R0²/18."""
     if p[0] < 0 or p[1] < 0:
         raise ValueError("R0 >= 0 and D >= 0 required")
     q = _q(q)
@@ -140,24 +145,42 @@ def polymer_confined(q, p):
     return I0 * out
 
 
-def _dk_sa(p):
-    return math.sqrt(2.0 / 3.0 * p[3]) * p[2] / p[1] / math.pi
+def _dk_a(p):
+    """a = sqrt(8/3) N l / d: continuum limit of the confinement term 16 N/d² of X21p (2026-12-12; C and port had
+    sqrt(2N/3) l/d, smaller by 2 sqrt(N))."""
+    return math.sqrt(8.0 / 3.0) * p[3] * p[2] / p[1]
+
+
+def _dk_ratio(a, mu, nu):
+    """[2 cosh a - 2 cosh(a(1-ν-μ)) - 2 cosh(a(1-ν+μ)) + cosh(a(1-2ν)) + cosh(a(1-2μ))] / sinh a without cancellation
+    (power series for a <= 1) or overflow (exponential form for a > 1), as in C."""
+    c = (2.0, -2.0, -2.0, 1.0, 1.0)
+    t = (np.ones_like(mu), 1 - nu - mu, 1 - nu + mu, 1 - 2 * nu, 1 - 2 * mu)
+    if a <= 1.0:
+        a2, term, tot = a * a, 1.0, np.zeros(np.broadcast(mu, nu).shape)
+        tk = [np.ones_like(ti) for ti in t]
+        for k in range(1, 15):
+            term *= a2 / ((2.0 * k - 1) * (2.0 * k))
+            tk = [tki * ti * ti for tki, ti in zip(tk, t)]
+            tot = tot + term * sum(ci * tki for ci, tki in zip(c, tk))
+        return tot / math.sinh(a)
+    tot = sum(ci * (np.exp(a * (ti - 1)) + np.exp(-a * (ti + 1))) for ci, ti in zip(c, t))
+    return tot / -math.expm1(-2.0 * a)
 
 
 def _dk_kernel(qi, mu, nu, p):
-    """C kernel for mu <= nu (0 where B - A < 0)."""
-    sa = _dk_sa(p)
+    """C kernel for mu <= nu: transverse (A) and axial (B) half mean-square distances of the continuous chain,
+    A = N l²/(12 a sinh a) [2 cosh a - ...] (2026-12-12: the coefficient of cosh a was 1 in C, A < 0)."""
+    a = _dk_a(p)
     R2 = p[3] * p[2] ** 2
-    s = sa * math.pi
-    B = R2 / 6.0 * np.abs(mu - nu)
-    A = R2 / (12.0 * s * math.sinh(s)) * (math.cosh(s) - 2 * np.cosh(s * (1 - nu - mu)) - 2 * np.cosh(s * (1 - nu + mu))
-                                          + np.cosh(s * (1 - 2 * nu)) + np.cosh(s * (1 - 2 * mu)))
-    d = B - A
-    x = qi * np.sqrt(np.abs(d))
+    B = R2 / 6.0 * np.abs(nu - mu)
+    A = R2 / (12.0 * a) * _dk_ratio(a, mu, nu) if a > 0 else B
+    A = np.minimum(A, B)
+    x = qi * np.sqrt(B - A)
     small = x < 1e-4
     xs = np.where(small, 1.0, x)
     f = np.where(small, 2.0 / math.sqrt(math.pi) - 2.0 / (3.0 * math.sqrt(math.pi)) * x * x, special.erf(xs) / xs)
-    return np.where(d < 0, 0.0, f * np.exp(-A * qi * qi))
+    return f * np.exp(-A * qi * qi)
 
 
 _DK_N = 96
@@ -177,11 +200,12 @@ def dolgushev_krutyeva(q, p):
         s2 = np.sin(math.pi * pp / (2 * N)) ** 2
         X21 = 1.0 / (24 * N / (l * l) * s2 + 16 * N / (d * d))
         X23 = 1.0 / (24 * N / (l * l) * s2)
-        m = np.arange(1, N + 1)
+        m = np.arange(1, N + 1) - 0.5  # Rouse eigenvectors cos(p π (n - 1/2)/N) (2026-12-12, C had n)
         c = np.cos(np.outer(pp, m) * math.pi / N)  # (p, m)
         diff2 = (c[:, :, None] - c[:, None, :]) ** 2  # (p, m, n)
         A = 2 * np.tensordot(X21, diff2, axes=1)
         B = 2 * np.tensordot(X23, diff2, axes=1)
+        A = np.minimum(A, B)
         for i, qi in enumerate(q):
             x = qi * np.sqrt(B - A)
             small = np.abs(x) < 1e-4

@@ -94,8 +94,8 @@ title bars are coloured; their colour can be changed under Preferences → Appea
   * **real space along the beam**: a parallel projection as seen from the detector, with the same axes as the
     2D pattern.
   * **reciprocal lattice**: the reflections hkl, scaled with m|f|²⟨P⟩(g)G(g), and the reciprocal axes a*, b*, c*.
-    The reflections that reach the detector are red. The lattice factor is computed in the CrystalScatter form,
-    a radial peak at |q| = g times an azimuthal factor A(ψ). So a reflection reaches the detector when its
+    The reflections that reach the detector are red. The lattice factor is a radial peak at |q| = g times an
+    azimuthal factor A(ψ) (SASfit / Förster 2005 form, see the theory page). So a reflection reaches the detector when its
     azimuthal spread (arc width 4/`EditAzi`) reaches the Ewald sphere. The Ewald sphere is a plane for the *q max*
     map and curved with k = 2π/λ for the detector geometry. The reflection then appears at |q| = g along the
     projection of **G**. The radial width (4/D) only smears a reflection along its own direction, so it does not
@@ -220,10 +220,16 @@ Gamma shape of Förster et al. (J. Phys. Chem. B 109, 1347 (2005)).
 The peak width is set by the *peak width* combo, as by the two radio buttons of CrystalScatter:
 * **4/D (Debye-Scherrer)**: δ = 4/D, where D is the domain size in nm. D is an absolute length, so the width is
   the same for every reflection and every lattice constant.
-* **paracrystal**: δ = 4/D + (σ_DW/d_nn)² d_nn q², which broadens the higher orders.
+* **paracrystal**: δ = 4/D + σ_a² ā q², which broadens the higher orders (σ_a = `EditDebyeWaller`, ā the
+  nearest-neighbour distance).
 * **fixed 1**: δ = 1 nm⁻¹.
 
-The intensity is I = P (1 + β (Z − 1) G(q)), with the Debye–Waller factor G = exp(−σ_DW² q²/3).
+The intensity is I = P (1 + β (Z − 1) G(q)), with the Debye–Waller factor G = exp(−σ_a² ā² q²) of SASfit and
+Förster et al. (2005): σ_a (`EditDebyeWaller`) is the root-mean-square displacement relative to the nearest-neighbour
+distance ā. Since 2026-12-13 the lattice factor follows the conventions of SASfit's *ordered_particle_systems* (shared
+module `pysasfit.scatter.ops_core`, closed-form azimuthal normalisation); the changes against the former
+CrystalScatter conventions, also for the peak shapes, are listed in the theory page ('Changes of 2026-12-13').
+Values of `EditDebyeWaller` from older `.ini` files are absolute displacements σ in nm: use σ_a = σ/(√3 ā).
 `EditBFactor` is not used, as in the C++ code. Only reflections with |h|, |k|, |l| ≤ HKLmax enter (*hkl max* on
 the Calculation page; it should reach beyond q max, for a cubic cell hkl max ≥ q max·a/(2π)). Z is:
 * the powder average for an isotropic orientation: Debye–Scherrer rings in the 2D pattern, whatever the

@@ -21,6 +21,12 @@ fRg2 lost all digits for L << b (1 - 1.5/n + 1.5/n² - 0.75/n³(1 - e^{-2n}), se
 freely jointed chain: (1 - γ)⁻¹ - n⁻¹(1 - γⁿ)(1 - γ)⁻² cancelled for small qb (100 % at qb = 1e-5, the series was
 used only below 1e-6), and γⁿ was NaN for γ = j0(qb) < 0 and non-integer n = L/b (now |γ|ⁿ cos(πn), equal for
 integer n); method 2: 1 - e^{-x} by expm1.
+
+2026-12-13 (patch 15z6): Kholodenko beyond q = 10π/lb (10π/L) uses π/(L√(q²-9/lb²)) - 2/(qL)² instead of π/(qL)
+(up to 2 % off before; now < 2e-4); the polymer_semi_flexible wrappers work on a local copy of the parameters.
+2026-12-13 (patch 15z7): method 3 with excluded volume for L > 4 b uses Rg² = α² L b/6, as PS 1996 / Chen, Butler &
+Magid 2006 (eq. A.2) / sasmodels (was α² Rg0² with the finite-size Benoit-Doty Rg0, which Pedersen & Schurtenberger 2004
+use for method 1; up to 22 % different around q b ~ 3 for L ~ 5 b). Method 1 keeps α² Rg0².
 """
 
 from __future__ import annotations
@@ -209,7 +215,7 @@ def worm_ps3(q, b, L, exvol):
             S = np.where(lo, idebye(qs, RG), _tail(qs, a1, a2, 5.13, 7.47, B, L))
     else:
         if L > 4.0 * B:
-            RG = math.sqrt(falpha2(L, B) * frg2(L, B))
+            RG = math.sqrt(falpha2(L, B) * L * B / 6.0)  # α² L b/6, PS 1996 method 3 (before 2026-12-13: α² Rg0²)
             clb = a4 / (L / B) ** p3 if L > 10.0 * B else 1.0
 
             def low(x):
@@ -337,8 +343,8 @@ def _lnsinh(x):
 
 
 def kholodenko(q, b, L):
-    """S(q) of the Kholodenko worm: ∫_0^{3N} 2/(3N) (1 - x/(3N)) f(x) dx, N = L/b; π/(qL) beyond 10π/b (N > 1)
-    or 10π/L (N <= 1), as in C."""
+    """S(q) of the Kholodenko worm: ∫_0^{3N} 2/(3N) (1 - x/(3N)) f(x) dx, N = L/b; beyond 10π/b (N > 1) or 10π/L
+    (N <= 1) the asymptote π/(L√(q²-9/b²)) - 2/(qL)² (relative error < 2e-4 there), as in C."""
     q = np.atleast_1d(np.asarray(q, float))
     B, L = float(b), float(L)
     N = L / B
@@ -349,8 +355,8 @@ def kholodenko(q, b, L):
         if qi == 0:
             out[i] = 1.0
             continue
-        if qi > cut:
-            out[i] = math.pi / (L * qi)
+        if qi > cut:  # asymptote π/(L√(q²-9/b²)) - 2/(qL)² (before 2026-12-13: π/(qL), up to 2 % off)
+            out[i] = math.pi / (L * math.sqrt(qi * qi - 9.0 / (B * B))) - 2.0 / (qi * L) ** 2
             continue
         qlb3 = qi * B / 3.0
         if qlb3 > 1.0:  # oscillating, decays like e^{-x}

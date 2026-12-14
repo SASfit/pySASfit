@@ -8,13 +8,18 @@ A sheet combines the hand-written content of ``tools/plugin_sheets/content/<plug
 mathematics, parameter meanings, sketch, references) with what is computed from the Python port: parameter
 defaults and domains, availability of amplitude and volume, the C source, plots for the default parameters and
 characteristic values. Pages go to ``<out>/<plugin>/<function>.md``, figures to ``<out>/<plugin>/fig/``, and
-``<out>/index.md`` lists all sheets. Re-run after changing a port or its defaults: the pages are generated files.
+``<out>/index.md`` lists all sheets. The index is grouped like the menus of pySASstudio and SASfit (group
+definitions ``*.def``, option --defs, and the ``\\ingroup`` of the plugin headers, option --headers): one page
+``<out>/<type>_<group>.md`` per first-level submenu, so that the navigation folds into the same groups as the
+menu. Without .def files or headers the sheets are grouped by plugin. Re-run after changing a port or its
+defaults: the pages are generated files.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 import time
 from collections import defaultdict
@@ -72,17 +77,23 @@ def main(argv=None):
     ap.add_argument("--headers", action="append", default=[],
                     help="folder with the plugin headers sasfit_<plugin>.h (for the SASfit menu entry); "
                          "default: the installed headers of pySASstudio, if found")
+    ap.add_argument("--defs", action="append", default=[],
+                    help="folder with the menu group definitions *.def (groups.struct_fac.def, ...); default: the "
+                         "folders pySASstudio reads (pysasfit.studio.paths.def_dirs)")
     a = ap.parse_args(argv)
     page.HEADER_DIRS[:] = a.headers or _installed_headers()
+    DEF_DIRS[:] = a.defs or _installed_defs()
 
     from pysasfit.studio import ports
 
     sheets = all_sheets()
-    names = a.names or sorted(sheets)
+    variant_of = {v: n for n, s in sheets.items() for v in s.variants}
+    names = list(dict.fromkeys(variant_of.get(n, n) for n in a.names)) if a.names else sorted(sheets)
     unknown = [n for n in names if n not in sheets]
     if unknown:
         ap.error("no content for: " + ", ".join(unknown))
     page._KNOWN.update(sheets)
+    page._KNOWN.update(variant_of)
     done = []
     for n in names:
         t0 = time.time()
@@ -105,31 +116,116 @@ def _installed_headers():
         return []
 
 
+DEF_DIRS: list = []  # folders with the menu group definitions (*.def), option --defs
+
+
+def _installed_defs():
+    try:
+        from pysasfit.studio import paths
+
+        return [d for d in paths.def_dirs() if os.path.isdir(d)]
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def menu_paths(names):
+    """``{name: (label, ...)}``: the submenu path of each function in the menu of its type, as in pySASstudio
+    (pysasfit.studio.groups.build_menu from the *.def files and the \\ingroup of the plugin headers), in menu
+    order; empty without .def files or headers (the index then groups by plugin)."""
+    if not DEF_DIRS or not page.HEADER_DIRS:
+        return {}
+    from pysasfit.studio import groups, headers
+
+    defs = groups.load_groups(DEF_DIRS)
+    if not defs:
+        return {}
+    cat = headers.catalogue(page.HEADER_DIRS)
+    out = {}
+    for t in ORDER:
+        top = groups.build_menu(cat.values(), (t,), defs)
+        # the plugin functions sit below one common submenu ("by plugins", group <type>_plugins): left out here
+        common = defs[f"{t}_plugins"].label if f"{t}_plugins" in defs else None
+        for path, p in groups.iter_functions(top):
+            if p.name in names and p.name not in out:
+                path = tuple(path)
+                out[p.name] = path[1:] if len(path) > 1 and path[0] == common else path
+    return out
+
+
+def _slug(text):
+    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_") or "other"
+
+
+def _table(rows):
+    lines = ["| function | sheet | plugin |", "|---|---|---|"]
+    lines += [f"| `{n}` | [{title}]({coll}/{pg}.md) | `{coll}` |" for coll, n, title, pg in rows]
+    return lines
+
+
 def write_index(out, sheets, ports):
-    groups = defaultdict(list)
-    for n, s in sheets.items():
-        spec = ports.get(n)
-        groups[n.split("_", 1)[0]].append((page.collection_of(spec), n, s.title))
+    # every function on a sheet: the sheet's own function and its variants (same page)
+    entries = [(n, n, s.title) for n, s in sheets.items()]
+    entries += [(v, n, s.title) for n, s in sheets.items() for v in s.variants]
+    menu = menu_paths({e[0] for e in entries})
+    groups = defaultdict(lambda: defaultdict(list))  # type -> first-level group -> [(path, coll, name, title, page)]
+    order = {n: i for i, n in enumerate(menu)}
+    for n, pg, title in entries:
+        spec = ports.get(pg)
+        coll = page.collection_of(spec)
+        path = menu.get(n) or menu.get(pg) or (f"plugin {coll}",)
+        groups[n.split("_", 1)[0]][path[0]].append((path[1:], coll, n, title, pg))
     total = len(ports.names())
-    lines = [INTRO, f"Sheets so far: {len(sheets)} of {total} functions with a Python port.", ""]
+    nf = len(entries)
+    count = (f"Sheets so far: {len(sheets)} of {total} functions with a Python port." if nf == len(sheets) else
+             f"Sheets so far: {len(sheets)}, covering {nf} of {total} functions with a Python port.")
+    lines = [INTRO, count, ""]
+    if menu:
+        lines += ["The sheets are grouped like the menus of pySASstudio (and SASfit); each group has its own page.", ""]
+    written = []
     for t in ORDER:
         if t not in groups:
             continue
-        lines += [f"## {page.TYPE_NAMES[t].capitalize()}s", "", "| function | sheet | plugin |", "|---|---|---|"]
+        tname = f"{page.TYPE_NAMES[t].capitalize()}s"
+        lines += [f"## {tname}", ""]
         toc = []
-        for coll, n, title in sorted(groups[t]):
-            lines.append(f"| `{n}` | [{title}]({coll}/{n}.md) | `{coll}` |")
-            toc.append(f"{coll}/{n}")
-        # one hidden toctree per section: the navigation lists each sheet under its own type (a single toctree at
-        # the end of the page would put all sheets below the last heading)
         if t == "sd":
-            lines += ["", ("The statistics that the `_v` function of every size distribution returns (quantile, quantile "
-                           "density, density,"), "CDF, mode, mean, variance, median, skewness, kurtosis) are described in",
-                      "[Statistics of size distributions (`_v`)](statistics_v.md)."]
-            toc.insert(0, "statistics_v")
-        lines += ["", ":::{toctree}", ":hidden:", ":maxdepth: 1", "", *toc, ":::", ""]
+            lines += [("The statistics that the `_v` function of every size distribution returns (quantile, quantile "
+                       "density, density,"), "CDF, mode, mean, variance, median, skewness, kurtosis) are described in",
+                      "[Statistics of size distributions (`_v`)](statistics_v.md).", ""]
+            toc.append("statistics_v")
+        lines += ["| menu group | sheets | functions |", "|---|---|---|"]
+        # groups in menu order (position of their first function in the menu), then the plugin fallback
+        def key(item):
+            label, rows = item
+            return (min(order.get(r[2], 10**6) for r in rows), label)
+
+        for label, rows in sorted(groups[t].items(), key=key):
+            rows.sort(key=lambda r: (order.get(r[2], 10**6), r[2]))
+            doc = f"{t}_{_slug(label)}"
+            names = ", ".join(f"`{n}`" for _, coll, n, title, pg in rows)
+            lines.append(f"| [{label}]({doc}.md) | {len({r[4] for r in rows})} | {names} |")
+            toc.append(doc)
+            # group page: one table per submenu below the first level (e.g. ordered obj. > SC, BCC, ...)
+            g = [f"# {tname}: {label}", ""]
+            if menu:
+                g += [f"Functions of the menu group **{label}** that have a sheet so far ({len(rows)}).", ""]
+            sub = defaultdict(list)
+            for path, coll, n, title, pg in rows:
+                sub[path].append((coll, n, title, pg))
+            for path, srows in sub.items():
+                if path:
+                    g += [f"## {' / '.join(path)}", ""]
+                g += _table(srows) + [""]
+            pages = list(dict.fromkeys(f"{coll}/{pg}" for _, coll, n, _t, pg in rows))
+            g += [":::{toctree}", ":hidden:", ":maxdepth: 1", "", *pages, ":::", ""]
+            with open(os.path.join(out, doc + ".md"), "w", encoding="utf-8", newline="\n") as fh:
+                fh.write("\n".join(g))
+            written.append(doc)
+        # one hidden toctree per section: the navigation shows the groups of each type below its own heading
+        lines += ["", ":::{toctree}", ":hidden:", ":maxdepth: 2", "", *toc, ":::", ""]
     with open(os.path.join(out, "index.md"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(lines))
+    return written
 
 
 if __name__ == "__main__":

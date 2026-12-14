@@ -8,6 +8,9 @@ Build (from the repository root):
 
 or ``make html`` / ``make.bat html`` in docs/. Open docs/_build/html/index.html.
 
+All pages as one PDF book: ``pixi run -e docs pdf`` or ``python tools/build_pdf.py`` (docs/_build/latex/
+pySASfit.pdf; root page book.md, settings latex_* below).
+
 One project for all tools. The pages come from the former separate projects:
 the OZ pages (Markdown, from pyOZgui), the inversion pages (reStructuredText,
 from pySASfitInversion) and the SLD-profile pages (Markdown, from pySLDprofile).
@@ -53,6 +56,14 @@ try:
     _HAVE_SPHINX_DESIGN = True
 except ImportError:
     _HAVE_SPHINX_DESIGN = False
+
+# SVG figures in the PDF book: LaTeX cannot include SVG, the converter turns them into PDF while the LaTeX
+# builder runs (rsvg-convert from librsvg; pixi installs both in the docs environment).
+try:
+    import sphinxcontrib.rsvgconverter  # noqa: F401
+    extensions.append("sphinxcontrib.rsvgconverter")
+except ImportError:
+    pass
 
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
 myst_enable_extensions = ["deflist", "colon_fence", "dollarmath"]
@@ -196,6 +207,38 @@ if html_theme == "pydata_sphinx_theme":
     html_sidebars = {"index": []}      # landing page: cards, no left menu
 
 
+
+# ---------------------------------------------------------------------------
+# PDF book: all pages in one PDF (LaTeX builder).
+#
+#   pixi run -e docs pdf          (or: python tools/build_pdf.py)
+#
+# Sphinx writes docs/_build/latex/pySASfit.tex; tectonic (or latexmk, if a TeX distribution is installed) turns it
+# into docs/_build/latex/pySASfit.pdf. tectonic downloads the LaTeX packages and fonts it needs on first use.
+# The root of the book is book.md (the landing page index.md has cards and light/dark logos made for HTML).
+latex_engine = "xelatex"            # Unicode text (nu, alpha, Angstrom, <=) without extra packages
+latex_documents = [
+    ("book", "pySASfit.tex", "pySASfit documentation", author, "manual", False),
+]
+latex_toplevel_sectioning = "part"  # tools = parts, their pages = chapters, function sheets = sections
+latex_logo = None
+latex_show_urls = "no"
+latex_show_pagerefs = False
+latex_domain_indices = False        # no Python module index in print
+latex_elements = {
+    "papersize": "a4paper",
+    "pointsize": "10pt",
+    "extraclassoptions": "openany",  # chapters start on the next page, not the next right-hand page
+    "figure_align": "H",            # figures stay where they are in the text (function sheets)
+    "printindex": "",               # no general index (tectonic does not run makeindex)
+    "preamble": r"""
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{3}
+\usepackage{amssymb}
+""",
+    "sphinxsetup": "hmargin={2cm,2cm}, vmargin={2.5cm,2.5cm}",
+}
+
 # ---------------------------------------------------------------------------
 # Stand-ins for the sphinx-design directives used on the landing page
 # (only when sphinx-design is not installed).
@@ -287,8 +330,18 @@ def _process_docstring(app, what, name, obj, options, lines):
     lines[:] = _escape_pipes(lines)
 
 
+def _drop_dark_images(app, doctree, docname):
+    """In print, the dark-mode variants of the logos (class only-dark) would appear next to the light ones."""
+    if app.builder.format != "latex":
+        return
+    for node in list(doctree.findall(_nodes.image)):
+        if "only-dark" in node.get("classes", []):
+            node.parent.remove(node)
+
+
 def setup(app):
     app.connect("autodoc-process-docstring", _process_docstring)
+    app.connect("doctree-resolved", _drop_dark_images)
     if not _HAVE_SPHINX_DESIGN:
         app.add_directive("grid", _GridFallback)
         app.add_directive("grid-item-card", _CardFallback)

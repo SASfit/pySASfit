@@ -15,10 +15,12 @@ q = k (cos φ sin θ, sin φ sin θ, 1 - cos θ) with θ = 2 asin(qλ/4π), and 
 R = Rz(yaw) Ry(pitch) Rx(roll) (Tait-Bryan z-y'-x'' convention of the C code). Psi (deg) >= 0: x = q and the
 detector angle φ = Psi; Psi < 0: q = -Psi and x is φ in degrees (C convention).
 
-The normalisation K of the azimuthal peak L_ψ, K = ∫_0^π f(ψ) sin ψ dψ, is evaluated by adaptive quadrature. The C
-code uses closed forms: exact (complex error function) for the Gaussian, truncated Taylor series of sin ψ for the
-Lorentzian and the Pearson VII shape (relative deviations <= 1e-10 for the Lorentzian, up to 5e-6 for the Pearson VII
-shape with nu = 1; see the notes of the specs). The argument of K of the Pearson VII shape is (B g/Δψ)², B = B(ν-1/2, 1/2), as required by the peak shape;
+Peak shapes, the azimuthal normalisation K = ∫_0^π f(ψ) sin ψ dψ, the Debye-Waller factor and the prefactors come
+from :mod:`pysasfit.scatter.ops_core`, the core shared with pySCAtter (2026-12-13). K is evaluated in closed form
+there, as in the C code: Gaussian exactly (Dawson / Faddeeva functions; C: complex error function), Lorentzian and
+Pearson VII by the Taylor series of sin ψ with exact moments (C: truncated series of the same kind; relative
+deviations <= 1e-10 for the Lorentzian, up to 5e-6 for the Pearson VII shape with nu = 1; see the notes of the
+specs). The argument of K of the Pearson VII shape is (B g/Δψ)², B = B(ν-1/2, 1/2), as required by the peak shape;
 the C code used (B/Δψ)² (g/Δψ)² (fixed 2026-11-28).
 """
 
@@ -29,6 +31,8 @@ import warnings
 
 import numpy as np
 from scipy import integrate, special
+
+from pysasfit.scatter import ops_core
 
 from .common import make_spec
 from .thin_objects import rod_pprime
@@ -141,46 +145,25 @@ def reflections(lat, maxhkl, iso):
 
 # ================================================================================================== peak shapes
 def _pearson_b(nu):
-    return special.beta(nu - 0.5, 0.5)
+    return ops_core.pearson_b(nu)
 
 
 def peak(shape, x, delta, nu=None, aniso=False):
-    """Normalised radial peak L(x) (∫ L dx = 1) of the C functions L_hkl_iso / Lq_hkl."""
-    if shape == "gaussian":
-        return 2.0 / (math.pi * delta) * np.exp(-4.0 * x * x / (delta * delta * math.pi))
-    if shape == "lorentzian":
-        if aniso:
-            return 2.0 / (math.pi * delta) / (1.0 + 4.0 * x * x / (delta * delta))
-        return delta / (2 * math.pi) / (x * x + (0.5 * delta) ** 2)
-    return (1.0 + (_pearson_b(nu) * x / delta) ** 2) ** (-nu) / delta
+    """Normalised radial peak L(x) (∫ L dx = 1) of the C functions L_hkl_iso / Lq_hkl (ops_core.radial_peak; the
+    isotropic Lorentzian δ/2π/(x² + δ²/4) of the C code is the same function)."""
+    return ops_core.radial_peak(shape, x, delta, nu)
 
 
 def k_norm(shape, arg, nu=None):
-    """K = ∫_0^π f(ψ) sin ψ dψ, f = exp(-a ψ²), 1/(1 + b ψ²) or (1 + c ψ²)^-ν."""
+    """K = ∫_0^π f(ψ) sin ψ dψ, f = exp(-a ψ²), 1/(1 + b ψ²) or (1 + c ψ²)^-ν (closed forms of ops_core)."""
     if shape == "gaussian":
-        f = lambda t: math.exp(-arg * t * t) * math.sin(t)  # noqa: E731
-    elif shape == "lorentzian":
-        f = lambda t: math.sin(t) / (1.0 + arg * t * t)  # noqa: E731
-    else:
-        f = lambda t: math.sin(t) * (1.0 + arg * t * t) ** (-nu)  # noqa: E731
-    w = 1.0 / math.sqrt(arg) if arg > 0 else math.pi
-    pts = sorted({min(math.pi, s * w) for s in (0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0)} - {math.pi})
-    return integrate.quad(f, 0.0, math.pi, points=pts or None, epsabs=0.0, epsrel=1e-13, limit=500)[0]
+        return ops_core.k_gauss(arg)
+    return ops_core.k_power(arg, 1.0 if shape == "lorentzian" else nu)
 
 
 def _psi_peak(shape, x, g, dpsi, nu):
     """Azimuthal peak L_ψ(x = q ψ_hkl) normalised on the sphere |q| = g (scalar) (C: Lpsi_hkl)."""
-    if shape == "gaussian":
-        arg = 4.0 * (g / dpsi) ** 2 / math.pi
-        prof = np.exp(-((2.0 * x / dpsi) ** 2) / math.pi)
-    elif shape == "lorentzian":
-        arg = 4.0 * (g / dpsi) ** 2
-        prof = 1.0 / (1.0 + (2.0 * x / dpsi) ** 2)
-    else:
-        bb = _pearson_b(nu)
-        arg = (bb * g / dpsi) ** 2
-        prof = (1.0 + (bb * x / dpsi) ** 2) ** (-nu)
-    return prof / (2.0 * math.pi * g * g * k_norm(shape, arg, nu))
+    return ops_core.azimuthal_peak(shape, x, g, dpsi, nu)
 
 
 # ============================================================================================ structure factors
@@ -212,8 +195,8 @@ def ops_iso(kind, shape, q, p):
     with np.errstate(divide="ignore", invalid="ignore"):
         L = peak(shape, q[:, None] - gm[None, :], p[4], nu)
         z = (L * f2[None, :]).sum(axis=1)
-        z = z * (2 * math.pi / q) ** (lat["dim"] - 1) * p[6] / (lat["n"] * lat["vd"] * lat["omega"])
-    G = np.exp(-((p[3] * lat["abar"] * q) ** 2))
+        z = z * ops_core.powder_prefactor(q, lat["dim"], lat["n"], lat["vd"], c_l=p[6], omega=lat["omega"])
+    G = ops_core.debye_waller(q, p[3], lat["abar"])
     return _out(q, (z - 1.0) * G + 1.0)
 
 
@@ -246,8 +229,8 @@ def ops_aniso(kind, shape, x, p, psi=None):
         for j, gj in enumerate(ug):
             sel = inv == j
             lpsi[:, sel] = _psi_peak(shape, qm[:, None] * psi_hkl[:, sel], float(gm[sel][0]), p[5], nu)
-        z = (lq * lpsi * f2[None, :]).sum(axis=1) * (2 * math.pi) ** 3 / (lat["n"] * lat["vd"])
-    G = np.exp(-((p[3] * lat["abar"] * qm) ** 2))
+        z = (lq * lpsi * f2[None, :]).sum(axis=1) * ops_core.oriented_prefactor(lat["n"], lat["vd"])
+    G = ops_core.debye_waller(qm, p[3], lat["abar"])
     return _out(x, z * G + (1.0 - G))
 
 
@@ -302,9 +285,10 @@ def _make(kind, shape, aniso):
 
     fa.__name__ = name
     fa.__doc__ = f"Anisotropic {shape} {kind} lattice factor (ordered_particle_systems), ψ = p[10] (deg)."
-    notes = {"gaussian": "azimuthal normalisation K by quadrature (C: complex error function, same value)",
-             "lorentzian": "K by quadrature; C: series / closed form (relative deviation <= 1e-10)",
-             "pearson": "K by quadrature with the argument (B g/Δψ)² (C before 2026-11-28: (B/Δψ)² (g/Δψ)²; "
+    notes = {"gaussian": "azimuthal normalisation K in closed form (ops_core: Dawson/Faddeeva; C: complex error "
+                         "function, same value)",
+             "lorentzian": "K in closed form (ops_core); C: truncated series (relative deviation <= 1e-10)",
+             "pearson": "K in closed form (ops_core) with the argument (B g/Δψ)² (C before 2026-11-28: (B/Δψ)² (g/Δψ)²; "
                         "the C closed forms are truncated series: deviations up to 5e-6 for nu = 1, < 1e-8 for nu >= 3)"}[shape]  # fmt: skip
     return {"name": name, "intensity": fa, "parameters": pars, "psi_index": 10, "psi_unit": "deg",
             "sample": _sample(kind, shape, True), "rtol": {"gaussian": 1e-9, "lorentzian": 1e-8, "pearson": 2e-5}[shape],

@@ -160,6 +160,36 @@ def test_dolgushev_against_dblquad_and_forward():
     assert M.dolgushev_krutyeva(np.array([0.0]), pm)[0] == pytest.approx(1.3, rel=1e-12)
 
 
+def test_dolgushev_continuum_equals_discrete():
+    # 2026-12-12: the continuous chain (cubature branch) is the continuum limit of the discrete Rouse sums with the
+    # same d, l, N (before: coefficient 1 at cosh a and a too small by 2 sqrt(N): I(q) grew with q)
+    q = np.array([0.01, 0.03, 0.06, 0.1])
+    for d in (20.0, 40.0, 200.0):
+        p = np.array([1.0, d, 4.0, 200.0, 1.0])
+        pm = p.copy()
+        pm[4] = -1.0
+        np.testing.assert_allclose(M.dolgushev_krutyeva(q, p), M.dolgushev_krutyeva(q, pm), rtol=2e-3)
+    # no confinement (d -> inf): the Debye function of R² = N l²
+    p = np.array([1.0, 1e9, 4.0, 200.0, 1.0])
+    z = (q * 4.0) ** 2 * 200.0 / 6.0
+    np.testing.assert_allclose(M.dolgushev_krutyeva(q, p), 2 * (np.expm1(-z) + z) / z**2, rtol=1e-9)
+    # strong confinement: I(q) decreases monotonically
+    p = np.array([1.0, 5.0, 4.0, 1000.0, 1.0])
+    v = M.dolgushev_krutyeva(np.geomspace(1e-3, 1.0, 30), p)
+    assert np.all(np.diff(v) < 0)
+
+
+def test_dolgushev_discrete_free_chain():
+    # Rouse eigenvectors cos(p π (n - 1/2)/N): without confinement B_nm = |n - m| l²/6 exactly
+    N, l = 50, 3.0
+    pp = np.arange(1, N)
+    X23 = 1.0 / (24 * N / (l * l) * np.sin(math.pi * pp / (2 * N)) ** 2)
+    c = np.cos(np.outer(pp, np.arange(1, N + 1) - 0.5) * math.pi / N)
+    B = 2 * np.tensordot(X23, (c[:, :, None] - c[:, None, :]) ** 2, axes=1)
+    n = np.arange(N)
+    np.testing.assert_allclose(B, np.abs(n[:, None] - n[None, :]) * l * l / 6, atol=1e-12)
+
+
 def test_bottlebrush_hankel():
     p = np.array([1.0, 10.0, 1.3, 40.0, 5.0])
     for qi in (0.0, 0.05, 0.3):

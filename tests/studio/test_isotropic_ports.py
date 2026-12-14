@@ -602,3 +602,102 @@ def test_ribbon_forward_scattering_and_sd_limit():
     q = np.logspace(-3, 0, 20)
     pn = [2.0, 1e-4, 20.0, 1e-3, 200.0, 0.0, 1.3]
     np.testing.assert_allclose(ribbon.ribbon_w_sd(q, pn), ribbon.ribbon_mono(q, p), rtol=1e-5)
+
+
+# ------------------------------------------------------------------------- polymer_chains, patch 15z3 (2026-12-13)
+@pytest.mark.parametrize("name", ["ff_gauss", "ff_gauss2", "ff_gauss3"])
+def test_gauss_volume_is_the_hydrodynamic_sphere(portref, name):
+    """_v = 4π/3 R_h³ with R_h/R_g = 3√π/8 (C before 2026-12-13: 8/3/√π with integer division, 2.37× larger)."""
+    spec = ports.get(name)
+    p = spec.defaults()
+    rh = 3.0 * np.sqrt(np.pi) / 8.0 * p[0]
+    v = spec.volume(np.array([1.0]), p, 0)[0]
+    assert v == pytest.approx(4.0 / 3.0 * np.pi * rh**3, rel=1e-14)
+    f = getattr(portref, "sasfit_" + name + "_v")
+    f.restype = ctypes.c_double
+    f.argtypes = [ctypes.c_double, ctypes.POINTER(_Param), ctypes.c_int]
+    s = _Param()
+    s.p[: len(p)] = [float(x) for x in p]
+    assert f(1.0, ctypes.byref(s), 0) == pytest.approx(v, rel=1e-14)
+
+
+def test_ggc3_amplitude_like_ggc2(portref):
+    """generalized_gaussian_coil_3 _f returned 0 before 2026-12-13; now |b_p - V eta_s| u^-a γ(a,u)/(2ν)."""
+    p3 = [10.0, 0.588, 2e-10, 1e5, 1.05, 6e10] + [0.0] * 44
+    v = p3[3] / p3[4] / polymers.NA
+    p2 = [10.0, 0.588, 2e-10, v, 0.0, 6e10] + [0.0] * 44
+    q = np.logspace(-3, 1, 30)
+    f3 = ports.get("ff_generalized_gaussian_coil_3").amplitude(q, p3)
+    np.testing.assert_allclose(f3, ports.get("ff_generalized_gaussian_coil_2").amplitude(q, p2), rtol=1e-13)
+    np.testing.assert_allclose(_ref(portref, "ff_generalized_gaussian_coil_3", "_f")(q, p3), f3, rtol=1e-12)
+    assert f3[0] == pytest.approx(abs(p3[2] - v * p3[5]), rel=1e-5)
+
+
+def test_gauspoly_requires_mw_ge_mn(portref):
+    with pytest.raises(ValueError):
+        polymers.gauspoly(np.array([0.1]), [10.0, 1e4, 2e4, 1.0])
+    with pytest.raises(ValueError):
+        polymers.gauspoly(np.array([0.1]), [10.0, 1e4, 0.0, 1.0])
+    with pytest.raises(RuntimeError):
+        _ref(portref, "ff_gauspoly")(np.array([0.1]), [10.0, 1e4, 2e4, 1.0] + [0.0] * 46)
+
+
+# ------------------------------------------------------------------------- polymer_stars, patch 15z4 (2026-12-13)
+def test_dozierstar2_continuous_at_q0(portref):
+    """C before 2026-12-13 returned I0 at q = 0; the limit is I0 (f - 1 + Γ(1 + μ))/f."""
+    from scipy.special import gamma
+
+    p = [2.0, 10.0, 0.0, 0.588, 6.0] + [0.0] * 45
+    mu = 1 / 0.588 - 1
+    expect = 2.0 * (5.0 + gamma(1 + mu)) / 6.0
+    c = _ref(portref, "ff_dozierstar2")(np.array([0.0, 1e-7]), p)
+    np.testing.assert_allclose(c, expect, rtol=1e-12)
+    np.testing.assert_allclose(polymers.dozierstar2(np.array([0.0, 1e-7]), p), expect, rtol=1e-12)
+
+
+@pytest.mark.parametrize("name, p", [("ff_benoitstar", [1.0, 10.0, 0, 0, 2.0 / 3.0]),
+                                     ("ff_polydispersestar", [1.0, 10.0, 0, 0, 0.0]),
+                                     ("ff_dozierstar2", [1.0, 10.0, 0, 0.0, 6.0])])
+def test_star_division_by_zero_rejected(portref, name, p):
+    with pytest.raises(ValueError):
+        ports.get(name)(np.array([0.1]), p)
+    with pytest.raises(RuntimeError):
+        _ref(portref, name)(np.array([0.1]), p + [0.0] * 45)
+
+
+# ------------------------------------------------------------------------- polymer_rings, patch 15z5 (2026-12-13)
+@pytest.mark.parametrize("name", ["ff_ringpolymerBMB", "ff_ringpolymerBZ"])
+def test_ring_c_keeps_caller_parameters(portref, name):
+    """Before 2026-12-13 the C code stored Q, KEPS, EPS, MU in p[MAXPAR-4 .. MAXPAR-1] of the caller."""
+    f = getattr(portref, "sasfit_" + name)
+    f.restype = ctypes.c_double
+    f.argtypes = [ctypes.c_double, ctypes.POINTER(_Param)]
+    s = _Param()
+    s.p[:4] = [10.0, 0.0, 0.588, 1.0]
+    v = f(0.3, ctypes.byref(s))
+    assert list(s.p[46:50]) == [0.0, 0.0, 0.0, 0.0]
+    assert v == pytest.approx(ports.get(name)(np.array([0.3]), [10.0, 0.0, 0.588, 1.0])[0], rel=1e-9)
+
+
+# ------------------------------------------------------------------- polymer_semi_flexible, patch 15z6 (2026-12-13)
+@pytest.mark.parametrize("name", ["ff_worms_ps1_", "ff_worms_ps2_", "ff_worms_ps3_", "ff_kholodenko_worm",
+                                  "ff_koyama_worm", "ff_freely_joined_chain_of_rods"])
+def test_worm_c_keeps_caller_parameters(portref, name):
+    """Before 2026-12-13 the thin_objects worm functions left Q, N, CLB in p[MAXPAR-13 .. MAXPAR-1] of the caller."""
+    f = getattr(portref, "sasfit_" + name)
+    f.restype = ctypes.c_double
+    f.argtypes = [ctypes.c_double, ctypes.POINTER(_Param)]
+    s = _Param()
+    s.p[:4] = [20.0, 100.0, 1.0, 1.0]
+    v = f(0.3, ctypes.byref(s))
+    assert all(x == 0.0 for x in s.p[4:])
+    assert v == pytest.approx(ports.get(name)(np.array([0.3]), [20.0, 100.0, 1.0, 1.0])[0], rel=1e-8)
+
+
+@pytest.mark.parametrize("L", [5.0, 20.0, 100.0])
+def test_kholodenko_asymptote_continuous(portref, L):
+    """Beyond q = 10 pi/lb (10 pi/L) pi/(L sqrt(q^2 - 9/lb^2)) - 2/(qL)^2 continues the integral to 2e-4."""
+    lb = 20.0
+    qc = 10 * np.pi / lb if L > lb else 10 * np.pi / L
+    c = _ref(portref, "ff_kholodenko_worm")(np.array([qc * (1 - 1e-9), qc * (1 + 1e-9)]), [lb, L, 0, 1.0] + [0.0] * 46)
+    assert c[1] == pytest.approx(c[0], rel=3e-4)

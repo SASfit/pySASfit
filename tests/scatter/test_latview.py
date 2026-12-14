@@ -9,7 +9,7 @@ def _p(**kw):
     p = params.defaults()
     p.update(ComboBoxParticle=0, EditRadius=3, EditSigma=0.08, uca=20, ucb=20, ucc=20, ucalpha=90, ucbeta=90,
              ucgamma=90, HKLmax=3, EditDomainSize=150, Ordis=6, ucn1=1, ucn2=1, ucn3=1, ucpsi=0,
-             EditQmax=1.5, EditQmaxPreset=True, EditDebyeWaller=0.5)
+             EditQmax=1.5, EditQmaxPreset=True, EditDebyeWaller=0.02)
     p.update(kw)
     return p
 
@@ -106,7 +106,7 @@ def test_marks_do_not_depend_on_radial_width():
     """CrystalScatter form: the radial width smears a reflection along its own direction only; whether it reaches
     the detector is set by the azimuthal width (EditAzi), and it appears at |q| = g along the projection of G."""
     base = dict(LType=17, uca=30, ucb=30, ucc=42, ucalpha=94, ucbeta=94, ComboBoxPeak=0, HKLmax=6, EditQmax=2,
-                EditRadius=1, EditDebyeWaller=1)
+                EditRadius=1, EditDebyeWaller=0.03)
     sharp = latview.build_scene(_p(**base, RadButDebyeScherrer=True, EditDomainSize=140))
     broad = latview.build_scene(_p(**base, RadButDebyeScherrer=False))                  # fixed width 1 1/nm
     assert np.array_equal(sharp.on_detector, broad.on_detector)

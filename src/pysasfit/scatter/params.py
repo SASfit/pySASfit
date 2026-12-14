@@ -87,8 +87,8 @@ _g("Structure factor", [
     ("SFXi", "fractal xi:", 50.0, 1e-3, 1e6, 4, "fractal cut-off length (nm)"),
 ])
 _g("Peak Shape", [
-    ("EditPeakPar", "EditPeakPar:", 0, 0, 1e6, 4, "Peak shape parameter (Pseudo-Voigt: eta, Pearson VII: beta, Gamma: nu)"),
-    ("EditDebyeWaller", "EditDebyeWaller:", 2, 0, 100, 3, "Average displacement from ideal lattice point (nm)"),
+    ("EditPeakPar", "EditPeakPar:", 0, 0, 1e6, 4, "Peak shape parameter (Pseudo-Voigt: 100 eta, Pearson VII: nu > 1/2, Gamma: nu)"),
+    ("EditDebyeWaller", "EditDebyeWaller:", 0.05, 0, 1, 4, "Relative rms displacement sigma_a of the particles from their lattice points, in units of the nearest-neighbour distance abar (SASfit convention): Debye-Waller factor exp(-(sigma_a abar q)^2); paracrystal width 4/D + sigma_a^2 abar q^2"),
     ("EditAzi", "EditAzi:", 180, 0, 1e6, 4, "Azimuthal domain size D_psi (nm): reflections spread over an arc of width 4/D_psi on the sphere |q| = g (0: no azimuthal dependence, rings). Oriented lattices only: this is their orientational spread"),
     ("EditDomainSize", "EditDomainSize:", 400, 0, 5000, 2, "Radial domain size D (nm); peak width delta = 4/D"),
     ("VAx1", "x:", 1, -1000, 1000, 3, "u1 (x)"), ("VAx2", "y:", 0, -1000, 1000, 3, "u1 (y)"),
@@ -213,7 +213,7 @@ LABELS = {
     "Alpha": "exponent p", "EditRho": "ρ shell", "EditDbeta": "particle axis: width (°)", "theta": "director θ (°)",
     "phi": "director φ (°)", "ucpsi": "ψ about zone axis (°)", "ucn1": "zone axis u", "ucn2": "zone axis v",
     "ucn3": "zone axis w", "uca": "a", "ucb": "b", "ucc": "c", "ucalpha": "α (°)", "ucbeta": "β (°)",
-    "ucgamma": "γ (°)", "EditPeakPar": "peak parameter", "EditDebyeWaller": "Debye-Waller σ_DW",
+    "ucgamma": "γ (°)", "EditPeakPar": "peak parameter", "EditDebyeWaller": "Debye-Waller σ_a (rel. to ā)",
     "EditDomainSize": "domain size D", "EditAzi": "lattice: azimuthal domain D_ψ", "HKLmax": "hkl max", "EditBFactor": "B factor", "I0": "I₀", "Base": "background",
     "EditQmax": "q max", "EditQmin": "q min", "EditQsteps": "q points (1D)", "GridPoints": "grid points (2D)",
     "Editqz": "q offset (vertical)", "EditWavelength": "λ (nm)", "EditDet": "SD (m)", "EditPixelX": "pixel x (m)",

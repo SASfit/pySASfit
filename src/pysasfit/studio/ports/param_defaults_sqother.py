@@ -67,7 +67,7 @@ OVERRIDES["sq_mass_fractal_incl__nn_pertubation"] = {k: dict(v) for k, v in _MF.
 for _n in ("sq_rlca_incl_nn_pertubation", "sq_dlca_incl_nn_pertubation"):
     OVERRIDES[_n] = {"R": {"default": 5.0, **_NN}, "N": {"default": 100.0, "lower": 1.0}}
 OVERRIDES["sq_oneyukawa_on_fractal_incl_nn"] = {
-    "Rcluster": {"default": 50.0, **_NN}, "K": {"default": -1.0}, "lambda": {"default": 0.5, **_NN},  # as sq_one_yukawa
+    "Rcluster": {"default": 50.0, **_NN}, "K": {"default": -1.0}, "lambda": {"default": 0.5, **_POS},  # as sq_one_yukawa
     "phi": {"default": 0.1, **_NN}, "molarity": {"default": 0.0}, **{k: dict(v) for k, v in _MF.items()}}
 
 RULES = {}

@@ -140,8 +140,46 @@ def test_lamellar_sd_bruteforce(name):
         f = lambda x: math.exp(-((x - mu) / s) ** 2 / 2) / (s * math.sqrt(2 * math.pi)) * \
             (single.intensity(np.array([qq]), np.array([x, p[1], p[2], 0.0]))[0])  # noqa: E731
         pts = np.arange(math.ceil(mu - 2 * s), math.floor(mu + 12 * s) + 1)
-        ref = integrate.quad(f, mu - 2 * s, mu + 12 * s, points=pts, limit=500)[0] + p[3]
+        wgt = 0.5 * (math.erf(12 / math.sqrt(2)) + math.erf(2 / math.sqrt(2)))  # truncated Gaussian (2026-12-13)
+        ref = integrate.quad(f, mu - 2 * s, mu + 12 * s, points=pts, limit=500)[0] / wgt + p[3]
         assert sd.intensity(np.array([qq]), p)[0] == pytest.approx(ref, rel=1e-9)
+
+
+@pytest.mark.parametrize("N", [1.2, 1.5, 3.0, 7.4, 30.0])
+def test_lamellar_size_distribution_normalised(portref, N):
+    # 2026-12-13: the weights of the N distribution summed to 0.96 (|N| >= 5) ... 8 (|N| -> 1) in the _sum and to
+    # 0.977 in the _sd functions. Paracrystal at q Delta >> 1: S_n = n, so S = mean stack size.
+    q = np.array([20.0])
+    p = [N, 50.0, 3.0, 0.0]
+    NN, w = math.floor(N), N - math.floor(N)
+    s = math.sqrt(N) if N >= 5 else 0.5 * (N - 1)
+    n = np.arange(sqother._lround(NN - 2 * s), sqother._lround(NN + 2 * s) + 1)
+    g = np.exp(-(((n - NN) / s) ** 2) / 2)
+    mean_sum = g @ (n + w) / g.sum()
+    from scipy import special
+
+    a, b = N - 2 * s, N + 12 * s
+    P = 0.5 * (special.erf((b - N) / (s * math.sqrt(2))) - special.erf((a - N) / (s * math.sqrt(2))))
+    mean_sd = N - s * (math.exp(-((b - N) / s) ** 2 / 2) - math.exp(-((a - N) / s) ** 2 / 2)) / math.sqrt(2 * math.pi) / P
+    for sfx, ref in (("_sum", mean_sum), ("_sd", mean_sd)):
+        name = "sq_paracrystalline" + sfx
+        assert get(name).intensity(q, np.array(p))[0] == pytest.approx(ref, rel=1e-12), name
+        assert _c(portref, name, q, p)[0] == pytest.approx(ref, rel=1e-12), name
+
+
+@pytest.mark.parametrize("name", ["sq_" + m + s for m in ("perfect_ordered", "thermaldisorder", "paracrystalline",
+                                                          "modifiedcaille") for s in ("_sum", "_sd")])  # fmt: skip
+def test_c_lamellar_keeps_parameter_block(portref, name):
+    # 2026-12-13: sigma (and q, mean, sign of N) were written into p[MAXPAR-4..MAXPAR-1] of the caller
+    f = getattr(portref, "sasfit_" + name)
+    f.restype, f.argtypes = ctypes.c_double, [ctypes.c_double, ctypes.POINTER(_Param)]
+    s = _Param()
+    s.p[:4] = [7.3, 50.0, 1.0, 0.1]
+    for q in (0.0, 0.01, 0.13):
+        f(q, ctypes.byref(s))
+        assert not s.errStatus, s.errStr
+    assert list(s.p[:4]) == [7.3, 50.0, 1.0, 0.1]
+    assert list(s.p[4:]) == [0.0] * 46
 
 
 # ------------------------------------------------------------------------------------------------- paracrystal 1d
@@ -271,3 +309,65 @@ def test_solid_angle_limit():
 def test_clusters_forward():
     assert get("sq_cluster__linear_chain_").intensity(np.array([0.0]), np.array([5.0, 7.0]))[0] == pytest.approx(7.0)
     assert get("sq_cluster__tetrahedron_").intensity(np.array([0.0]), np.array([5.0, 4.0]))[0] == pytest.approx(4.0)
+
+
+_SCRATCH = [("sq_mass_fractal__exp__x_a__cut_off_", [2, 50, 2.2, 1.5]), ("sq_mass_fractal__overapsph_cut_off_", [2, 50, 2.2]),
+            ("sq_mass_fractal_incl__nn_pertubation", [5, 3, 30, 2.0, 50]), ("sq_dlca_incl_nn_pertubation", [5, 50]),
+            ("sq_rlca_incl_nn_pertubation", [5, 50]), ("sq_random_flight", [50, 10]), ("sq_pc_random_flight", [50, 10, 5])]
+
+
+@pytest.mark.parametrize("name,p", _SCRATCH)
+def test_c_fractal_keeps_parameter_block(portref, name, p):
+    # 2026-12-13: q (and qD, qΔ) were written into p[MAXPAR-1..3] of the caller's parameter block
+    f = getattr(portref, "sasfit_" + name)
+    f.restype, f.argtypes = ctypes.c_double, [ctypes.c_double, ctypes.POINTER(_Param)]
+    s = _Param()
+    s.p[: len(p)] = [float(v) for v in p]
+    for q in (0.0, 0.01, 0.05):
+        f(q, ctypes.byref(s))
+        assert not s.errStatus, s.errStr
+    assert list(s.p[len(p):]) == [0.0] * (50 - len(p))
+
+
+def test_c_fractal_q0(portref):
+    # 2026-12-13: q = 0 gave NaN (exp cut-off: 0/0; nn shell, DLCA, RLCA: oscillatory quadrature at q = 0)
+    for name, p, s0 in [("sq_mass_fractal__exp_cut_off_", [2, 50, 2.2], 1 + math.gamma(3.2) * 25 ** 2.2),
+                        ("sq_mass_fractal_incl__nn_pertubation", [5, 3, 30, 2.0, 50], 50.0),
+                        ("sq_dlca_incl_nn_pertubation", [5, 50], 50.0), ("sq_rlca_incl_nn_pertubation", [5, 80], 80.0)]:
+        c = _c(portref, name, [0.0], p)[0]
+        assert c == pytest.approx(s0, rel=1e-12), name
+        assert get(name).intensity(np.array([0.0]), np.array(p, float))[0] == pytest.approx(s0, rel=1e-9), name
+
+
+def test_c_sub_function_errors_are_passed_on(portref):
+    # 2026-12-13: clusteryukawa / oneyukawa_on_fractal / extended_cluster lost the errors of their sub-functions
+    for name, p in [("sq_clusteryukawa", [20, -1, 0.5, 0.1, 0, 50, 3, 0.0]),  # Delta = 0: paracrystal refuses
+                    ("sq_oneyukawa_on_fractal_incl_nn", [50, -1, 0.5, 0.1, 0, 5, 3, 0.0, 2.0, 50])]:  # xi = 0
+        f = getattr(portref, "sasfit_" + name)
+        f.restype, f.argtypes = ctypes.c_double, [ctypes.c_double, ctypes.POINTER(_Param)]
+        s = _Param()
+        s.p[: len(p)] = [float(v) for v in p]
+        f(0.05, ctypes.byref(s))
+        assert s.errStatus, name
+
+
+def test_fractal_cutoff_families_agree():
+    # alpha = 1 / 2 of the stretched exponential cut-off are the Teixeira / Gaussian closed forms; S(0) of the
+    # overlap-sphere cut-off is 1 + 3 (2 xi/r0)^D / ((D+1)(D+3))
+    q = np.array([0.0, 1e-3, 0.01, 0.03, 0.1, 0.3, 1.0])
+    p = [2.0, 50.0, 2.2]
+    xa = get("sq_mass_fractal__exp__x_a__cut_off_").intensity
+    assert np.allclose(get("sq_mass_fractal__exp_cut_off_").intensity(q, np.array(p)), xa(q, np.array(p + [1.0])), rtol=1e-9)
+    assert np.allclose(get("sq_mass_fractal__gaussian_cut_off_").intensity(q, np.array(p)), xa(q, np.array(p + [2.0])),
+                       rtol=1e-9)
+    s0 = get("sq_mass_fractal__overapsph_cut_off_").intensity(np.array([0.0]), np.array(p))[0]
+    assert s0 == pytest.approx(1 + 3 * (2 * 50 / 2) ** 2.2 / (3.2 * 5.2), rel=1e-10)
+
+
+@pytest.mark.parametrize("name", ["sq_modifiedcaille", "sq_modifiedcaille_sum", "sq_modifiedcaille_sd"])
+def test_c_modifiedcaille_negative_N(portref, name):
+    # 2026-12-13: N < 0 was refused only by the modified Caillé functions; |N| is used as in the other models
+    q = np.array([0.01, 0.12, 0.3])
+    p = [7.3, 50.0, 0.1, 0.2]
+    np.testing.assert_allclose(_c(portref, name, q, [-7.3] + p[1:]), _c(portref, name, q, p), rtol=1e-14)
+    np.testing.assert_allclose(_c(portref, name, q, p), get(name).intensity(q, np.array(p)), rtol=1e-10)

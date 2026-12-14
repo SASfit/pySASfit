@@ -4,7 +4,11 @@ Generated from the docstrings.
 
 ```{eval-rst}
 .. automodule:: pysasfit.scatter.engine
-   :members: make_particle, make_lattice, peak_delta, debye_waller, cpp_lattice_factor, director_lab, intensity_1d, smeared_1d, calc_1d, q_grid_2d, calc_2d, intensity_2d, CalcError
+   :members: make_particle, make_lattice, lattice_abar, peak_delta, debye_waller, core_shape, cpp_lattice_factor, director_lab, intensity_1d, smeared_1d, calc_1d, q_grid_2d, calc_2d, intensity_2d, CalcError
+
+.. automodule:: pysasfit.scatter.ops_core
+   :members: radial_peak, azimuthal_profile, azimuthal_peak, azimuthal_norm, azimuthal_arg, k_gauss, k_power,
+             pearson_b, debye_waller, nearest_neighbour, powder_prefactor, oriented_prefactor
 
 .. automodule:: pysasfit.scatter.fit
    :members: Data1D, Data2D, FitResult, fit, model_for, chi2_reduced

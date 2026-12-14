@@ -276,18 +276,20 @@ class Crystal(Lattice):
         out = np.zeros(q.shape)
         d = self.dim
         for g, w in zip(uniq, wsum):
-            radial = (self.powder_mode in ("radial", "radial_g") or self.peak_shape == "gamma") and d in (2, 3)
+            radial = ((self.powder_mode in ("radial", "radial_g") and d in (1, 2, 3))
+                      or (self.peak_shape == "gamma" and d in (2, 3)))
             # paracrystal: width at q in the radial form (CrystalScatter), at the reflection otherwise
             self.width = (self._width0 + self.para * q * q) if (radial and self.para) else self._width0 + self.para * g * g
             if radial:
-                # CrystalScatter/Foerster powder form: a 1D radial shape L(q-g) spread over the sphere/circle,
-                # Z = (2pi)^d/V * sum w L(q-g)/(Omega_d q^(d-1)),  Omega_3 = 4 pi, Omega_2 = 2 pi
+                # Foerster 2005 / SASfit powder form (eq. 23 with c_L = 2 pi): a 1D radial shape L(q-g) spread over
+                # the sphere/circle, Z = (2pi)^d/V * sum w L(q-g)/(Omega_d q^(d-1)),  Omega_3 = 4 pi, Omega_2 = 2 pi,
+                # Omega_1 = 2 (+-g); 'radial_g' (CrystalScatter): g^(d-1) in place of q^(d-1)
                 if self.peak_shape == "gamma":
                     L1 = gamma_peak(q - g, self.width * np.sqrt(8 / np.pi), self.nu)
                 else:
                     L1 = peak(q - g, self.width, self.peak_shape, 1, self.m, self.eta)
                 qn = np.full_like(q, g) if self.powder_mode == "radial_g" else q    # CrystalScatter: 1/g^2 (g3)
-                out += w * L1 / ((4 * np.pi * qn ** 2) if d == 3 else (2 * np.pi * qn))
+                out += w * L1 / ((4 * np.pi * qn ** 2) if d == 3 else (2 * np.pi * qn) if d == 2 else 2.0)
             elif self.peak_shape == "gamma" and d == 1:
                 # <L(q mu - g)>_mu over mu in [0,1] = [C(q-g) - C(-g)]/q with C the CDF of the 1D shape (both +-g)
                 delta = self.width * np.sqrt(8 / np.pi)

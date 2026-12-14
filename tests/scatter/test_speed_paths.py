@@ -18,7 +18,7 @@ def test_sizequad_gauss_legendre_matches_dense():
 def test_lattice_factor_shell_grouping_against_direct_sum():
     p = params.defaults()
     p.update(LType=17, uca=30, ucb=30, ucc=42, ucalpha=94, ucbeta=94, HKLmax=4, Ordis=6, EditDomainSize=140,
-             EditDebyeWaller=1, ComboBoxPeak=0, EditAzi=60)
+             EditDebyeWaller=0.05, ComboBoxPeak=0, EditAzi=60)
     cc = engine._oriented_lattice(p, engine.make_lattice(p))
     rng = np.random.default_rng(1)
     Q = rng.uniform(-1.5, 1.5, (3, 400))
@@ -27,13 +27,15 @@ def test_lattice_factor_shell_grouping_against_direct_sum():
     q2 = (Q * Q).sum(0)
     q = np.sqrt(q2) + 1e-9
     ref = np.zeros(400)
-    for G, wt in zip(cc.G.T, cc.weights):                       # the former per-reflection loop
+    from pysasfit.scatter import ops_core
+    for G, wt in zip(cc.G.T, cc.weights):                       # per-reflection loop, SASfit form (ops_core)
         g = np.linalg.norm(G)
-        sq = engine._cpp_shape(0, (q - g) ** 2 / delta ** 2, delta, 0)
-        cosp = np.clip(G @ Q / (q * g), -1, 1)
-        A = engine._cpp_azimuthal(0, np.arccos(cosp) ** 2, q2, 4 / 60, 0)
-        ref += wt * sq * (2 * np.pi / g ** 2) * A / engine._cpp_norm(0, float(g), 4 / 60, 0.0)
-    ref *= 2 * np.pi / cc.v0
+        L = ops_core.radial_peak("lorentzian", q - g, delta)
+        cosp = np.clip(G @ Q / (np.sqrt(q2) * g), -1, 1)
+        A = ops_core.azimuthal_profile("lorentzian", q * np.arccos(cosp), 4 / 60) / (
+            2 * np.pi * g * g * ops_core.k_power(4 * (g * 60 / 4) ** 2, 1.0))
+        ref += wt * L * A
+    ref *= (2 * np.pi) ** 3 / cc.v0
     assert np.allclose(Z, ref, rtol=1e-10, atol=0)
 
 

@@ -9,12 +9,26 @@ Guinier branches; documented in docs/studio_manual/python_ports.md):
 
 * generalized_gaussian_coil(_2, _3): exp(-q²Rg²/3) for q Rg < 0.1 (relative error up to ~3e-6);
   fract_branched_polym: the same for q Rg < 0.01.
-* gauss, gauss2, gauss3 ``_f``: (1 - e^{+u})/u instead of (1 - e^{-u})/u. ``_v``: 8/3/√π is evaluated with integer
-  division (ρ = 2/√π), still as in C (to be checked).
+* gauss, gauss2, gauss3 ``_f``: (1 - e^{+u})/u instead of (1 - e^{-u})/u.
 * gauss(2,3), gauspoly, benoitstar lost digits by cancellation for small q; fract_branched_polym lost all digits for
   small q Rg (Γ - Γ_inc).
 * dozierstar: for ν = 1 the Gaussian term I0 exp(-q²Rg²/3) lost its exp factor.
 * gauss_exvol_star overwrote its parameter p[3] ("dummy") with 0.
+
+Fixed on 2026-12-13 (patch 15z3):
+
+* gauss, gauss2, gauss3 ``_v``: ρ = 8/3/√π was evaluated with integer division (ρ = 2/√π); now
+  ρ = R_g/R_h = 8/(3√π) of the non-draining Gaussian coil, V = 4π/3 (R_g/ρ)³ (the old volume was (4/3)³ = 2.37
+  times larger).
+* generalized_gaussian_coil_3 ``_f`` returned 0; now the end-referenced amplitude as for _2.
+* gauspoly: Mn = 0 and Mw < Mn are rejected (division by zero, NaN for large q).
+
+Fixed on 2026-12-13 (patch 15z4, polymer_stars):
+
+* dozierstar2 returned I0 at q = 0, while the limit q -> 0 is I0 (f - 1 + Γ(1 + μ))/f (a jump unless ν = 1/2 or 1);
+  ν = 0 is rejected.
+* benoitstar rejects f = 2/3, polydispersestar f = 0 (division by zero).
+* broken_worms_star (port in micelles_b10) integrated on the caller's parameters (p[MAXPAR-1], moreparam).
 """
 
 from __future__ import annotations
@@ -48,7 +62,7 @@ def _qrg1(q, p):
 
 # ------------------------------------------------------------------------------------------------ Gaussian chains
 def _gauss_v(x, p, dist):
-    rho = 2.0 / math.sqrt(math.pi)  # C: 8/3/M_SQRTPI with integer division 8/3 = 2
+    rho = 8.0 / (3.0 * math.sqrt(math.pi))  # R_g/R_h of a Gaussian coil (C before 2026-12-13: 2/√π)
     return 4.0 / 3.0 * math.pi * (p[0] / rho) ** 3 + 0.0 * np.asarray(x, float)
 
 
@@ -94,8 +108,10 @@ def gauss3_f(q, p):
 def gauspoly(q, p):
     """p = [Rg, Mw, Mn, I0]: polydisperse (Zimm-Schulz) Gaussian coil, w = Mw/Mn - 1:
     2[(1 + w k)^(-1/w) + k - 1]/((1 + w) k²), k = u/(1 + 2w)."""
-    if min(p[0], p[1], p[2]) < 0:
-        raise ValueError("Rg, Mw, Mn >= 0 required")
+    if p[0] < 0 or p[1] < 0 or p[2] <= 0:
+        raise ValueError("Rg, Mw >= 0 and Mn > 0 required")
+    if p[1] < p[2]:
+        raise ValueError("Mw >= Mn required")
     q = np.asarray(q, float)
     w = p[1] / p[2] - 1.0
     u = (q * p[0]) ** 2
@@ -176,12 +192,16 @@ def ggc3(q, p, c_compat=False):
     return _beta3(p) ** 2 * generalized_gaussian_coil(q, p[0], p[1], c_compat)
 
 
+def ggc3_f(q, p):
+    return abs(_beta3(p)) * generalized_gaussian_coil_amplitude(q, p[0], p[1])
+
+
 # ------------------------------------------------------------------------------------------------ stars
 def benoitstar(q, p):
     """p = [I0, Rg, dummy, dummy, f]: Benoit star of f Gaussian arms, v = u f/(3f - 2)."""
     f = p[4]
-    if f < 2.0 / 3.0 or p[1] < 0:
-        raise ValueError("f >= 2/3 and Rg >= 0 required")
+    if f <= 2.0 / 3.0 or p[1] < 0:
+        raise ValueError("f > 2/3 and Rg >= 0 required")
     v = (np.asarray(q, float) * p[1]) ** 2 * f / (3.0 * f - 2.0)
     vs = np.where(v == 0, 1.0, v)
     a = 0.5 * debye(v) * v * v  # v - 1 + e^-v, accurate
@@ -228,17 +248,15 @@ def dozierstar(q, p):
 
 
 def dozierstar2(q, p):
-    """p = [I0, Rg, dummy, nu, f]: I0/f [(f - 1) exp(-q²Rg²/3) + Γ(μ) sin(μ atan qξ)/(qξ (1+q²ξ²)^(μ/2))]."""
+    """p = [I0, Rg, dummy, nu, f]: I0/f [(f - 1) exp(-q²Rg²/3) + Γ(μ) sin(μ atan qξ)/(qξ (1+q²ξ²)^(μ/2))];
+    I(0) = I0 (f - 1 + Γ(1 + μ))/f (C before 2026-12-13 returned I0 at q = 0 exactly)."""
     i0, rg, nu, f = p[0], p[1], p[3], p[4]
-    if i0 < 0 or rg < 0 or f < 1 or nu < 0:
-        raise ValueError("I0, Rg, nu >= 0 and f >= 1 required")
+    if i0 < 0 or rg < 0 or f < 1 or nu <= 0:
+        raise ValueError("I0, Rg >= 0, nu > 0 and f >= 1 required")
     q = np.asarray(q, float)
     mu = 1.0 / nu - 1.0
     xi = 2.0 * rg / math.sqrt(f)
-    out = (
-        i0 / f * ((f - 1.0) * np.exp(-((rg * q) ** 2) / 3.0) + _dozier_term(q, xi, mu))
-    )
-    return np.where(q == 0, i0, out)
+    return i0 / f * ((f - 1.0) * np.exp(-((rg * q) ** 2) / 3.0) + _dozier_term(q, xi, mu))
 
 
 def _gauss_exvol_star(q, p, c_compat=False):
@@ -252,8 +270,8 @@ def _gauss_exvol_star(q, p, c_compat=False):
 
 def polydispersestar(q, p):
     """p = [I0, Rg, dummy, dummy, f]: I0 (1 + u/(3f))/(1 + u(1+f)/(6f))², u = (q Rg)²."""
-    if p[1] < 0 or p[4] < 0:
-        raise ValueError("Rg, f >= 0 required")
+    if p[1] < 0 or p[4] <= 0:
+        raise ValueError("Rg >= 0 and f > 0 required")
     u = (np.asarray(q, float) * p[1]) ** 2
     f = p[4]
     return p[0] * (1.0 + u / (3.0 * f)) / (1.0 + u * (1.0 + f) / (6.0 * f)) ** 2
@@ -372,7 +390,7 @@ SPECS = [
     make_spec("ff_generalized_gaussian_coil_3", ggc3, ["Rg", "nu", "b_p", "Mw", "rho_p", "eta_s"],
               {0: _RG, 1: (0.3, 0.8, "lin"), 2: (1e-12, 1e-11, "lin"), 3: (1e4, 1e6, "log"), 4: (0.8, 1.5, "lin"),
                5: (0.0, 1e10, "lin")},
-              source=_PC + "ff_generalized_gaussian_coil_3.c", reduced=_qrg, reduced_label="q Rg", c_compat=False,
+              amplitude=ggc3_f, source=_PC + "ff_generalized_gaussian_coil_3.c", reduced=_qrg, reduced_label="q Rg", c_compat=False,
               notes=_GGC_NOTE),
     make_spec("ff_benoitstar", benoitstar, ["I0", "Rg", "dummy", "dummy", "f"],
               {0: (0.1, 10.0, "log"), 1: _RG, 4: (1.0, 30.0, "lin")}, source=_PS + "ff_benoitstar.c", reduced=_qrg1, reduced_label="q Rg", rtol=1e-7, notes="C before 2026-11-18: digits lost for small q"),

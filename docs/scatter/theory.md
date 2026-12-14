@@ -22,20 +22,27 @@ where:
   approximation (Kotlarchyk & Chen 1983);
 * I₀ is the scale (`I0`) and B the flat background (`Base`).
 
-With a lattice, the structure factor is replaced by the lattice factor Z(q) of the CrystalScatter form:
+With a lattice, the structure factor is replaced by the lattice factor Z(q) in the form of SASfit's plugin
+*ordered_particle_systems* (Förster et al. 2005; see [Lattice factor](conventions-of-the-lattice-factor)):
 
 $$
 I(\mathbf q) = I_0 \left[ S_\mathrm{lat}(\mathbf q)\,\langle P(\mathbf q)\rangle \right] + B,
 \qquad
 S_\mathrm{lat} = 1 + \beta(q)\,\bigl(Z(\mathbf q) - 1\bigr)\,G(q),
 \qquad
-G(q) = \exp\!\left(-\tfrac{1}{3}\sigma_\mathrm{DW}^2 q^2\right).
+G(q) = \exp\!\left(-\sigma_a^2\,\bar a^2 q^2\right).
 $$
 
-G(q) is the Debye–Waller factor. σ_DW (`EditDebyeWaller`, nm) is the root-mean-square displacement of a particle
-from its lattice point (Förster 2005, eq. 25; C++ `dwfactor = σ²/3`). At high q it damps the Bragg peaks and
-returns the intensity to the diffuse ⟨P⟩. `EditBFactor` in `.ini` files is not used by the C++ code, and pySCAtter
-ignores it too.
+G(q) is the Debye–Waller factor (Förster 2005, eq. 25). σ_a (`EditDebyeWaller`, dimensionless) is the relative
+root-mean-square displacement of a particle from its lattice point, in units of the nearest-neighbour distance ā of
+the lattice (table below). At high q it damps the Bragg peaks and returns the intensity to the diffuse ⟨P⟩.
+`EditBFactor` in `.ini` files is not used by the C++ code, and pySCAtter ignores it too.
+
+:::{note}
+Until 2026-12-13 pySCAtter used the CrystalScatter convention G = exp(−σ²q²/3) with the absolute displacement σ
+in nm. σ_a = σ/(√3 ā) gives the same damping. Values of `EditDebyeWaller` in older `.ini` and session files are
+read as σ_a and must be converted by hand.
+:::
 
 ## Size distribution
 
@@ -206,56 +213,75 @@ The q map of a 2D image is built in one of two ways:
 * **Detector mode**: q is computed from the detector distance, the pixel size and the wavelength. The beam
   component q_beam = −q²/(2k) comes from the Ewald sphere.
 
+(conventions-of-the-lattice-factor)=
 ## Lattice factor
 
-For every reflection **G** (Miller indices hkl, multiplicity m, structure factor f), the lattice factor adds a
-radial peak in |q| − g, with g = |G|, multiplied by an azimuthal factor in the angle ψ between **q** and **G**
-(Förster 2005, 2011; C++ `sc_gpu_generic.h`):
+pySCAtter and the pySASstudio ports of SASfit's *ordered_particle_systems* (`sq_<lattice>_<iso|aniso>_<shape>`)
+compute the lattice factor with one shared module, `pysasfit.scatter.ops_core`. Since 2026-12-13 it follows the
+conventions of SASfit and of Förster et al. (2005), eqs. 23–28; before, pySCAtter used those of CrystalScatter
+(`sc_gpu_generic.h`). The changes are listed at the end of this section.
+
+For every reflection **G** (Miller indices hkl, structure factor f_hkl, g = |**G**|) the lattice factor adds a
+radial peak L in |q| − g. An oriented crystal multiplies it by an azimuthal peak L_ψ in the arc length |q|ψ, ψ being
+the angle between **q** and **G**:
 
 $$
-Z(\mathbf q) = \frac{2\pi}{n V} \sum_{\mathbf G} m\, |f_{hkl}|^2\; s_q\bigl(|\mathbf q| - g\bigr)\;
-\frac{g_3\, A(\psi)}{N(g)},
-\qquad g_3 = \frac{2\pi}{g^2}.
+Z(\mathbf q) = \frac{(2\pi)^3}{n V_d} \sum_{\mathbf G} |f_{hkl}|^2\; L\bigl(|\mathbf q| - g\bigr)\;
+L_\psi\bigl(|\mathbf q|\psi\bigr),
+\qquad
+L_\psi = \frac{f(|\mathbf q|\psi)}{2\pi g^2 K(g)},
+\qquad
+K = \int_0^\pi f(g\psi)\,\sin\psi\,d\psi .
 $$
 
-* V is the unit-cell volume (the cell area in 2D) and n the number of particles per cell.
-* A(ψ) is a Gaussian (or the matching peak shape) in the arc length qψ with width φ_w = 4/`EditAzi` (1/nm), for
-  example A = exp(−4q²ψ²/(π φ_w²)). `EditAzi` is an azimuthal domain size in nm, the analogue of D for the radial
-  width.
-* N(g) = ∫₀^π A(ψ) sin ψ dψ normalises A over the sphere. It is computed with Gauss–Legendre quadrature.
-* With `EditAzi` = 0 there is no azimuthal dependence, A = 1 and N = 2, which gives the powder pattern.
-* For the isotropic orientation (`Ordis` = isotropic) the same holds whatever `EditAzi` is: the average of
-  A(ψ)/N(g) over all orientations of the crystal is 1/2, so every reflection is spread uniformly over its sphere
-  |q| = g and the 2D pattern shows Debye–Scherrer rings. The 1D curve I(q) is always this powder average.
+* V_d is the volume (3D), area (2D) or period (1D) of the unit cell and n the number of particles per cell.
+* f is the azimuthal profile of the chosen peak shape with width δ_ψ = 4/`EditAzi` (1/nm), for example
+  f = exp(−4x²/(π δ_ψ²)) (Gaussian), 1/(1 + 4x²/δ_ψ²) (Lorentzian), (1 + (Bx/δ_ψ)²)^−ν (Pearson VII,
+  B = B(ν − ½, ½)). `EditAzi` is an azimuthal domain size in nm, the analogue of D for the radial width.
+* L_ψ is normalised on the sphere of radius g. **K is evaluated in closed form**, as in SASfit's C function `K()`:
+  - Gaussian, f = exp(−aψ²) with a = 4g²/(πδ_ψ²):
+    K = F(y)/√a + √π/(2√a) · e^{−π²a} · Im w(y + iπ√a), y = 1/(2√a), with Dawson's integral F and the Faddeeva
+    function w;
+  - power laws f = (1 + aψ²)^−b (Lorentzian b = 1, a = 4g²/δ_ψ²; Pearson VII b = ν, a = (Bg/δ_ψ)²): the Taylor
+    series of sin ψ with the exact moments ∫₀^π ψ^{2n+1}(1 + aψ²)^−b dψ (Gauss hypergeometric or incomplete beta
+    function).
 
-The factor g₃ = 2π/g² is evaluated at the reflection, not at q (the 1/q² of the textbook powder average). Near a
-peak the two agree. In the tails, the C++ form keeps the peak symmetric in q.
+  Both are exact to ≤ 4·10⁻¹³ for 10⁻¹⁰ ≤ a ≤ 10¹⁰ (tests/scatter/test_ops_core.py). Förster et al. (2011) and
+  CrystalScatter normalise numerically; pySCAtter used 200-point Gauss–Legendre quadrature until 2026-12-13, which
+  is exact up to a ≈ 10⁴ but off by 0.2 % at a = 10⁶, 19 % at 10⁷ and 83 % at 10⁸ (narrow azimuthal peaks, large
+  `EditAzi` and g).
+* With `EditAzi` = 0 there is no azimuthal dependence and the pattern is the powder pattern.
+
+**Powder (isotropic orientation, and always the 1D curve).** Every reflection is spread uniformly over its sphere
+|q| = g, which gives Debye–Scherrer rings in 2D (Förster 2005, eq. 23):
+
+$$
+Z(q) = \left(\frac{2\pi}{q}\right)^{d-1} \frac{c_L}{n V_d\, \Omega_d} \sum_{\mathbf G} |f_{hkl}|^2\, L(q - g),
+\qquad c_L = 2\pi,
+$$
+
+with Ω₃ = 4π, Ω₂ = 2π and Ω₁ = 2 (the sum runs over ±h; SASfit sums over h > 0 with Ω₁ = 1). c_L = 2π normalises
+the average of Z over q to 1; in SASfit c_L is a fit parameter (`cL`). For d = 3 this is the textbook powder average
+with 1/q²; lamellae (d = 1) have no Lorentz factor 1/q² in Z, as in SASfit.
 
 ### Peak shapes
 
-With x = |q| − g, δ the width and the C++ constants c₁ = 4, c₂ = 4(√2 − 1), c₃ = 4(2^{2/3} − 1),
-c₄ = 2^{1/β} − 1, the radial peak shapes are:
+With x = |q| − g and the width δ, all radial shapes have unit area (SASfit convention, `ops_core.radial_peak`):
 
-| `ComboBoxPeak` | s_q(x) | area | FWHM |
-|---|---|---|---|
-| 0 Lorentzian | √c₁ / (πδ [1 + c₁x²/δ²]) | 1 | δ |
-| 1 Gaussian | exp(−4x²/(πδ²)) / (πδ/2) | 1 | √(π ln 2) δ = 1.476 δ |
-| 2 modified Lorentzian I | 2√c₂ / (πδ [1 + c₁x²/δ²]²) | 0.64 | 0.64 δ |
-| 3 modified Lorentzian II | √c₃ / (2δ [1 + c₁x²/δ²]^{3/2}) | 0.77 | 0.77 δ |
-| 4 pseudo-Voigt | η·Lorentzian + (1 − η) exp(−x²/δ²)/(√π δ), η = PeakPar/100 | see below | — |
-| 5 Pearson VII | Γ(β) 2c₄ / (Γ(β−½) π δ [1 + 4c₄x²/δ²]^β), β = PeakPar | √(c₄/π) | δ |
-| 6 Gamma | Förster 2005 generalised shape | — | — |
-| 7 anisotropic Gaussian | Gaussian with δ = \|(4/σ_x, 4/σ_y, 4/σ_z)\|/3 | 1 | 1.476 δ |
+| `ComboBoxPeak` | L(x) | δ is |
+|---|---|---|
+| 0 Lorentzian | 2/(πδ) · 1/(1 + 4x²/δ²) | FWHM |
+| 1 Gaussian | 2/(πδ) · exp(−4x²/(πδ²)) | FWHM/√(π ln 2) (σ = √(π/8) δ) |
+| 2 modified Lorentzian I | Pearson VII with ν = 2 | integral breadth |
+| 3 modified Lorentzian II | Pearson VII with ν = 3/2 | integral breadth |
+| 4 pseudo-Voigt | η·Lorentzian + (1 − η)·Gaussian, same δ, η = PeakPar/100 | — |
+| 5 Pearson VII | (1 + (Bx/δ)²)^−ν / δ, B = B(ν − ½, ½), ν = PeakPar > ½ | integral breadth (area/height) |
+| 6 Gamma | Förster 2005 generalised shape (eq. 27) | Lorentzian FWHM (ν → 0) |
+| 7 anisotropic Gaussian | Gaussian with δ = \|(4/σ_x, 4/σ_y, 4/σ_z)\|/3, powder form | as Gaussian |
 
-These are the shapes as the C++ code implements them, constants included:
-
-* **Modified Lorentzians.** The denominator uses c₁ but the prefactor uses c₂ or c₃. The peak areas are therefore
-  0.64 and 0.77 instead of 1, and the widths shrink by the same factors.
-* **Pseudo-Voigt.** The C++ normalisation `peaknorm2` of the Gaussian part is never set. The summed term is
-  therefore divided by η·N_L only, and the intensity scales as 1/η. pySCAtter reproduces this, so that fits give
-  the same I₀.
-* **Gamma peak.** It is switched off in the C++ code (`#ifdef undef`), which gives s_q = 1. pySCAtter evaluates the
-  Förster (2005) shape instead.
+The azimuthal profiles have the same forms in |q|ψ with δ_ψ (pseudo-Voigt: both parts normalised separately).
+Gamma, the anisotropic Gaussian with an oriented crystal and the fibre pattern (`Ordis` = 13) use the peak shapes
+of the `Crystal` class (3D-normalised peaks of the same FWHM; Pearson VII converted from the integral breadth).
 
 ### Peak width
 
@@ -264,7 +290,7 @@ The width δ is set by two radio buttons, as in the C++ code:
 | mode | δ |
 |---|---|
 | Debye–Scherrer (`RadButDebyeScherrer`, default) | δ = 4/D |
-| paracrystal (`RadioButtonPara`) | δ(q) = 4/D + (σ_DW/d_nn)²·d_nn·q² |
+| paracrystal (`RadioButtonPara`) | δ(q) = 4/D + σ_a²·ā·q² |
 | neither | δ = 1 nm⁻¹ (fixed) |
 
 D (`EditDomainSize`) is the domain size in nm, an absolute length and not a multiple of the unit cell. The relation
@@ -273,14 +299,39 @@ lattice. δ is therefore the same for every reflection and every lattice constan
 √(π ln 2)·4/D = 5.90/D. The C++ code does not check D against the lattice constant. A domain smaller than about
 three unit cells has no physical meaning, and the peaks then merge into a broad hump.
 
-In the paracrystal mode, d_nn is the nearest-neighbour distance:
+The paracrystal width grows as q², so higher orders broaden (Hosemann's paracrystal, cumulative disorder);
+σ_a (`EditDebyeWaller`) sets both this width and the Debye–Waller factor. It equals CrystalScatter's
+(σ/d_nn)²·d_nn·q² with the absolute displacement σ = σ_a ā.
 
-* a for sc, lamellae, cylinder packings, hcp and bct;
-* a√2/2 for fcc and Fd3m;
-* a√3/2 for bcc, Ia3d and Im3m.
+Nearest-neighbour distance ā (Förster 2005, Table 3, and SASfit):
 
-The width grows as q², so higher orders broaden (Hosemann's paracrystal, cumulative disorder). σ_DW
-(`EditDebyeWaller`) sets both this width and the Debye–Waller factor.
+| lattice | ā |
+|---|---|
+| sc, hcp, lamellae, hexagonal and square cylinders, Pn3m | a |
+| bcc, bct, Ia3d, Im3m | a√3/2 |
+| fcc | a√2/2 |
+| Fd3m (diamond) | a√3/4 (CrystalScatter: a√2/2) |
+| centred rectangular | min(a, b) |
+| orthorhombic | min(a, b, c) |
+
+### Changes of 2026-12-13 (CrystalScatter → SASfit conventions)
+
+| item | before (CrystalScatter) | now (SASfit / Förster 2005) |
+|---|---|---|
+| Debye–Waller | exp(−σ²q²/3), σ in nm | exp(−σ_a²ā²q²), σ_a relative (σ_a = σ/(√3 ā)) |
+| paracrystal width | 4/D + (σ/d_nn)² d_nn q² | 4/D + σ_a² ā q² |
+| `EditDebyeWaller` default | 2 nm | 0.05 |
+| powder 1/q^(d−1) | 1/g² for all d (g₃ = 2π/g²) | (2π/q)^(d−1) c_L/(nV_dΩ_d), c_L = 2π |
+| lamellae, rod packings (powder) | 3D spreading 1/(2g²) with the cell period/area | Förster eq. 23 with d = 1, 2 |
+| modified Lorentzians | C++ constants c₁…c₃: areas 0.64 and 0.77 | Pearson VII ν = 2, 3/2, area 1, δ = integral breadth |
+| Pearson VII | δ = FWHM, area √(c₄/π) | δ = integral breadth, area 1 |
+| pseudo-Voigt | Gaussian part exp(−x²/δ²), intensity ∝ 1/η | SASfit Gaussian, area 1 |
+| azimuthal norm K | 200-point Gauss–Legendre | closed form |
+| narrow azimuthal peaks | cos ψ ≤ 1 − 10⁻⁹/q (unit vector with offset) cut the peak top | exact unit vector |
+
+Gaussian and Lorentzian peaks (radial and azimuthal), the oriented prefactor and the 3D powder lattice factor at a
+reflection are unchanged. The powder lattice factor equals the SASfit functions `sq_<lattice>_iso_<shape>` with
+c_L = 2π and the same δ (test `test_powder_is_sasfit_iso_with_cL_2pi`).
 
 ### Lattices
 
