@@ -8,14 +8,13 @@ version = "0.2.0"
 description = "Python tools for small-angle scattering from the SASfit project: SASfit plugin functions, Ornstein-Zernike structure factors, SLD profiles, size distributions and p(r) by inversion, 3D two- and multi-phase morphologies (SASmorph), shared resolution/background/IO."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { file = "LICENSE" }
+license = "BSD-3-Clause"
 authors = [{ name = "Joachim Kohlbrecher", email = "joachim.kohlbrecher@psi.ch" }]
 keywords = ["small-angle scattering", "SANS", "SAXS", "SASfit", "SLD profile",
             "size distribution", "pair distance distribution", "indirect Fourier transform"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: BSD License",
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering :: Physics",
 ]

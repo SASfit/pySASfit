@@ -529,7 +529,7 @@ def test_load_model_bodies_from_stl_and_step(tmp_path):
     w.Transfer(doc, STEPControl_AsIs)
     ps = str(tmp_path / "asm.step")
     assert w.Write(ps)
-    M = pc.load_model(ps, unit="nm", reader="ocp")
+    M = pc.load_model(ps, unit="nm", reader="ocp", deflection=1e-3, angular=0.1)   # the sphere volume to 0.5 %
     assert [b.name for b in M.bodies] == ["matrix", "core"]
     assert M.surfaces[M.bodies[1].surfaces[0]].parent == M.bodies[0].surfaces[0]       # core inside the matrix
     assert M.body_volume(1) == pytest.approx(4 / 3 * np.pi * 8, rel=5e-3)

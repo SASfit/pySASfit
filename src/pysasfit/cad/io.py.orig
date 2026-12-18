@@ -410,7 +410,7 @@ def _read_step_ocp(path, deflection, angular, repair=False):
         warnings.warn(f"STEP repair: {len(s2s.REPAIR_NOTES)} solid(s) made of loose surfaces"
                       + (" (" + "; ".join(s2s.REPAIR_NOTES[:6]) + (" ..." if len(s2s.REPAIR_NOTES) > 6 else "") + ")"
                          if s2s.REPAIR_NOTES else "") + "; caps are approximations, check the model", RuntimeWarning)
-    s2s.mesh([sh for sh, _ in parts], deflection, angular)
+    s2s.mesh_parts(parts, deflection, angular)
     meshes = [s2s.triangles(sh) for sh, _ in parts]
     if not any(len(t) for _, t in meshes):
         raise ValueError("tessellation produced no triangles")

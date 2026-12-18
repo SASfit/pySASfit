@@ -904,10 +904,10 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         f.addRow("Coordinates in", self.unit)
         self.factor = _spin(1e-9, 1e9, 1.0, 0.1, 6, "extra factor (1 = none), e.g. to scale a model drawn in other units")
         f.addRow("× factor", self.factor)
-        self.deflection = _spin(1e-5, 0.1, 1e-3, 1e-4, 5,
+        self.deflection = _spin(1e-5, 0.1, 3e-3, 1e-4, 5,
                                 "STEP: tessellation tolerance of curved faces relative to the bounding-box diagonal")
         f.addRow("STEP tolerance", self.deflection)
-        self.angular = _spin(0.01, 1.0, 0.1, 0.01, 3, "STEP: largest angle between neighbouring facets (rad)")
+        self.angular = _spin(0.01, 1.0, 0.2, 0.01, 3, "STEP: largest angle between neighbouring facets (rad)")
         f.addRow("STEP angle / rad", self.angular)
         self.repair = QtWidgets.QCheckBox("repair STEP (loose surfaces → solids)")
         self.repair.setToolTip("Parts that the STEP file holds as loose surfaces (screws, nuts, ...) are sewn together, "

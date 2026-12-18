@@ -36,6 +36,7 @@ pip = "*"
 
 [pypi-dependencies]
 pysasfit = { path = ".", editable = true }
+denss = ">=1.8.7, <2"
 
 [tasks]
 gui = "pysasfit-gui"
@@ -165,16 +166,18 @@ pdf = "python tools/build_pdf.py"
 pdf-clean = "python tools/build_pdf.py --clean"
 
 # ---- environments -----------------------------------------------------------------------------------------------
+# default, dev and gpu carry every runtime feature (pyvista, sasview included), so that the packs made by
+# tools/pack.py contain all of them; only docs (Sphinx, TeX) and dev (pytest) are not needed by users
 [environments.default]
-features = ["cpu", "gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld", "fit", "export", "cad"]
+features = ["cpu", "gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld", "fit", "export", "cad", "pyvista", "sasview"]
 solve-group = "main"
 
 [environments.dev]
-features = ["cpu", "gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld", "fit", "export", "cad", "dev"]
+features = ["cpu", "gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld", "fit", "export", "cad", "pyvista", "sasview", "dev"]
 solve-group = "main"
 
 [environments.gpu]
-features = ["gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld", "fit", "export", "cad", "gpu"]
+features = ["gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld", "fit", "export", "cad", "pyvista", "sasview", "gpu"]
 
 [environments.full]
 features = ["cpu", "gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld", "fit", "export", "cad", "pyvista", "sasview", "dev", "docs"]

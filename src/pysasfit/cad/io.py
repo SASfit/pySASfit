@@ -60,6 +60,10 @@ STEP_HELP = ("Reading STEP files needs OpenCASCADE. Any one of these works (Sett
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+#: default STEP tessellation: tolerance relative to the model diagonal and largest angle between facets (rad);
+#: chosen with tools/cad_benchmark.py: about 0.8 % change of I(q) against the 1e-3 / 0.1 mesh at 1/7 of the facets
+DEFAULT_DEFLECTION, DEFAULT_ANGULAR = 3e-3, 0.2
+
 def _scale_from(scale, unit):
     if unit is not None:
         if unit not in UNITS_NM:
@@ -549,14 +553,14 @@ def _set_last(name):
     last_step_reader = name
 
 
-def read_step(path, deflection=1e-3, angular=0.1, reader=None):
+def read_step(path, deflection=DEFAULT_DEFLECTION, angular=DEFAULT_ANGULAR, reader=None):
     """Tessellate a STEP file; returns (vertices, triangles) in the file's (mm) coordinates.
 
     ``reader``: 'auto' (default: the preference ``cad.step.reader``) or one of :data:`STEP_READERS`."""
     return read_step_bodies(path, deflection, angular, reader)[:2]
 
 
-def read_step_bodies(path, deflection=1e-3, angular=0.1, reader=None, repair=False):
+def read_step_bodies(path, deflection=DEFAULT_DEFLECTION, angular=DEFAULT_ANGULAR, reader=None, repair=False):
     """Tessellate a STEP file, keeping its solids apart: (vertices, triangles, body id per triangle or None,
     names of the bodies or None). The converter step2stl built before this version gives only one body."""
     if not os.path.isfile(str(path)):
@@ -600,7 +604,7 @@ def read_step_bodies(path, deflection=1e-3, angular=0.1, reader=None, repair=Fal
                       "or Settings -> Preferences -> pyCADsas):\n  " + "\n  ".join(tried) + "\n\n" + STEP_HELP)
 
 
-def load_model(path, scale=None, unit=None, deflection=1e-3, angular=0.1, merge_coplanar=True, reader=None,
+def load_model(path, scale=None, unit=None, deflection=DEFAULT_DEFLECTION, angular=DEFAULT_ANGULAR, merge_coplanar=True, reader=None,
                solvent=0.0, sld=None, repair=False):
     """Load an STL/STEP file as a :class:`~pysasfit.cad.bodies.Model`: several bodies with their own SLDs
     (STEP solids, ASCII-STL solid blocks; otherwise every separate closed solid). Lengths in nm.
@@ -767,7 +771,7 @@ def find_overlaps(model, path=None, deflection=1e-3, angular=0.1, scale=1.0, eng
     return "none", notes
 
 
-def load(path, scale=None, unit=None, deflection=1e-3, angular=0.1, merge_coplanar=True,
+def load(path, scale=None, unit=None, deflection=DEFAULT_DEFLECTION, angular=DEFAULT_ANGULAR, merge_coplanar=True,
          reader=None) -> Polyhedron:
     """Load an STL/STEP file (by extension) as a Polyhedron, lengths in nm.
 
