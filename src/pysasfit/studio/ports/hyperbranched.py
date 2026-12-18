@@ -14,17 +14,22 @@ g(z) = (e^{-z} - 1 + z)/z² and h(z) = (1 - e^{-z})/z, so that no terms cancel,
 algebraically identical to the C formulas (which subtract O(x²) terms to get O(x⁴) and returned 2 I0/x² or
 2 I0/(x⁴(1 + (1-K)²/f)) where their 0/0 gave NaN, e.g. for K = 0).
 
-* ff_ideal_dendrimer: closed forms of SASfit for generations 1-9 (0: Debye), I = (2/u²) Σ_k c_k (e^{-λ_k u}
-  - 1 + λ_k u) = 2 Σ_k c_k λ_k² g(λ_k u), u = (q a)²; non-integer g interpolates linearly between floor(g) and
-  floor(g) + 1. The C code summed the exponentials directly (coefficients up to 786432 cancel: 2e-4 relative error
-  at u = 1e-3 for g = 9), rounded g to the nearest integer (extrapolating for fractional parts > 0.5) and read
-  past its table for g = 9.
+* ff_ideal_dendrimer: ideal (Gaussian) tri-functional dendrimer with g branching shells (Burchard, Kajiwara &
+  Nerger 1982): n = 3(2^g - 1) segments of equal length, u = (q a)², v = u/n,
+  I = [2 n g(v) + h(v)² Σ_d N_d e^{-d v}]/n², N_d the number of ordered segment pairs with d segments between them
+  (closed form, equal to the path counts of Jura & Bishop 2023); g = 0 is a linear chain (Debye). Non-integer g
+  interpolates linearly between floor(g) and floor(g) + 1. Before 2026-12-18 (C and port) the closed forms of
+  generations 1-9 were tabulated and the table skipped the 45-segment dendrimer: g = 4 ... 9 were the dendrimers of
+  5 ... 10 shells.
 * ff_fract_hyperbranched_polym: I0 P_DB(q ξ_b)/P_lin(q ξ_l), P_lin(u) = sin((d - 1) atan u)/((d - 1) u
   (1 + u²)^{(d-1)/2}), P_DB = P_lin², ξ_b² = (C + 1) Rg²/(d(d + 1)), ξ_l² = 2C Rg²/(d(d + 1)).
-* ff_f_funct_homo_polym: f-functional homopolymer (branching probability alpha, segment length sigma), type
-  0: I0/(1 + x²/3), 1: I0 α f φ/(1 - α(f - 1)φ) (1 - α(f - 1))/(α f), φ = e^{-x²/6}, x² = q² σ²/(2(1 - (f-1)α)),
-  2 and 3: I0 ∫_0^∞ (1 - α_s) exp(-(1 - α_s) n - (σq)² n^{2ν}/6) dn (Gaussian-like, ν = 0.588) and with the
-  exponent 2.18 ν and 6.2 (α_s = α(1 - f)). C before 2026-11-24: types 2 and 3 were not multiplied by I0.
+* ff_f_funct_homo_polym: randomly branched f-functional polycondensate (extent of reaction alpha, bond length
+  sigma; Burchard 1983, eqs. C.28-C.30, Kajiwara, Burchard & Gordon), z-average ⟨S²⟩_z = σ² f α/(2(1 + α)(1 - α(f-1))),
+  type 0: I0/(1 + q²⟨S²⟩_z/3) (Zimm form), 1: I0 (1 + αφ)(1 - α(f-1))/((1 + α)(1 - α(f-1)φ)), φ = e^{-q²σ²/6},
+  2 and 3: I0 ∫_0^∞ (1 - α_s) exp(-(1 - α_s) n - (σq)² n^{2ν}/6) dn (ν = 0.588) and with the exponent 2.18 ν and
+  6.2 (α_s = α(1 - f); SASfit's own approximations). C before 2026-11-24: types 2 and 3 were not multiplied by I0;
+  before 2026-12-18: types 0 and 1 used ⟨S²⟩ = σ²/(2(1 - α(f-1))) and type 1 lacked the self term of the units
+  (I = I0 φ'(1 - α(f-1))/(1 - α(f-1)φ'), φ' = e^{-q²⟨S²⟩/6}).
 """
 
 from __future__ import annotations
@@ -122,37 +127,42 @@ def comb_regular(q, p):
     return np.where(x2 == 0, p[3], 2.0 * p[3] * T / x4)
 
 
-# generation -> [(c_k, numerator, denominator of λ_k)] of I = 2 Σ c_k λ_k² g(λ_k u)
-_DENDRIMER = {
-    0: [(-1, 1, 1)],
-    1: [(-3, 1, 3), (3, 2, 3)],
-    2: [(-3, 1, 9), (-12, 1, 3), (12, 4, 9)],
-    3: [(-3, 1, 21), (6, 2, 21), (-12, 1, 7), (-48, 5, 21), (48, 2, 7)],
-    4: [(-3, 1, 93), (42, 2, 93), (-12, 1, 31), (72, 4, 93), (-48, 5, 93), (96, 2, 31), (-192, 7, 93), (-768, 3, 31), (768, 10, 93)],
-    5: [(-3, 1, 189), (90, 2, 189), (-12, 1, 63), (168, 4, 189), (-48, 5, 189), (288, 2, 63), (-192, 1, 27), (384, 8, 189), (-768, 1, 21), (-3072, 11, 189), (3072, 4, 63)],
-    6: [(672, 2, 127), (360, 4, 381), (-12, 1, 127), (-3, 1, 381), (-3072, 11, 381), (-12288, 13, 381), (1152, 8, 381), (-48, 5, 381), (186, 2, 381), (1536, 10, 381), (-768, 3, 127), (-192, 7, 381), (12288, 14, 381)],
-    7: [(6144, 4, 255), (-768, 1, 85), (2688, 8, 765), (-48, 1, 153), (-12, 1, 255), (378, 2, 765), (-3, 1, 765), (-192, 7, 765), (-3072, 11, 765), (-12288, 13, 765), (-49152, 1, 51), (1440, 2, 255), (4608, 2, 153), (744, 4, 765), (49152, 16, 765)],
-    8: [(-196608, 17, 1533), (24576, 2, 219), (-12288, 13, 1533), (10752, 10, 1533), (5760, 8, 1533), (-192, 1, 219), (-48, 5, 1533), (762, 2, 1533), (-3, 1, 1533), (-3072, 11, 1533), (-49152, 5, 511), (1512, 4, 1533), (18432, 4, 511), (-768, 3, 511), (2976, 2, 511), (-12, 1, 511), (196608, 6, 511)],
-    9: [(-48, 5, 3069), (-49152, 5, 1023), (-12288, 13, 3069), (43008, 4, 1023), (23040, 10, 3069), (-192, 7, 3069), (6048, 2, 1023), (3048, 4, 3069), (-12, 1, 1023), (-768, 1, 341), (-3, 1, 3069), (-3072, 1, 279), (1530, 2, 3069), (-196608, 17, 3069), (-786432, 19, 3069), (73728, 14, 3069), (11904, 8, 3069), (98304, 16, 3069), (786432, 20, 3069)],
-}
+def dendrimer_pairs(gen):
+    """Segments n = 3(2^gen - 1) of the tri-functional dendrimer with gen branching shells and the number N_d of
+    ordered pairs of different segments with d segments between them, {d: N_d} (sum n(n - 1))."""
+    gen = int(gen)
+    n = 3 * (2**gen - 1)
+    pairs = {}
+    for li in range(1, gen + 1):
+        for lj in range(1, gen + 1):
+            if lj > li:  # j in the subtree hanging below i (and the reverse order)
+                pairs[lj - li - 1] = pairs.get(lj - li - 1, 0) + 2 * 3 * 2 ** (lj - 1)
+            d = li + lj - 2  # i and j on different branches of the core
+            pairs[d] = pairs.get(d, 0) + 6 * 2 ** (li + lj - 2)
+            for m in range(1, min(li, lj)):  # i and j below different children of a branch point in shell m
+                d = li + lj - 2 * m - 2
+                pairs[d] = pairs.get(d, 0) + 3 * 2 ** (li + lj - m - 2)
+    return n, pairs
 
 
 def _dendrimer_gen(u, gen):
     if gen == 0:
         return 2.0 * g_aux(u)
-    out = np.zeros_like(u)
-    for c, n, d in _DENDRIMER[gen]:
-        lam = n / d
-        out = out + c * lam * lam * g_aux(lam * u)
-    return 2.0 * out
+    n, pairs = dendrimer_pairs(gen)
+    v = u / n
+    s = sum(c * np.exp(-d * v) for d, c in pairs.items())
+    return (2.0 * n * g_aux(v) + h_aux(v) ** 2 * s) / (n * n)
+
+
+GMAX_DENDRIMER = 10
 
 
 def ideal_dendrimer(q, p):
-    """p = [a (Rg), dummy, g (generation 0 ... 9), I0]."""
-    if p[0] <= 0 or not 0 <= p[2] <= 9:
-        raise ValueError("ideal_dendrimer: a > 0 and 0 <= g <= 9 required")
+    """p = [a (R_g of the linear chain of all segments), dummy, g (branching shells 0 ... 10), I0]."""
+    if p[0] <= 0 or not 0 <= p[2] <= GMAX_DENDRIMER:
+        raise ValueError(f"ideal_dendrimer: a > 0 and 0 <= g <= {GMAX_DENDRIMER} required")
     u = (np.asarray(q, float) * p[0]) ** 2
-    gl = min(int(math.floor(p[2])), 9)
+    gl = min(int(math.floor(p[2])), GMAX_DENDRIMER)
     w = p[2] - gl
     res = _dendrimer_gen(u, gl)
     if w > 0:
@@ -182,18 +192,18 @@ def fract_hyperbranched_polym(q, p):
 def f_funct_homo_polym(q, p):
     """p = [sigma, f, alpha, I0, type]."""
     sig, f, al, I0, typ = p[0], p[1], p[2], p[3], int(round(p[4]))
-    if sig <= 0 or f <= 1 or not 0 <= al <= 1 or (al > 0 and f >= (1.0 + al) / al):
-        raise ValueError("f_funct_homo_polym: sigma > 0, f > 1, 0 <= alpha <= 1, f < (1+alpha)/alpha required")
-    if al >= 1.0 / (f - 1.0):
-        raise ValueError("f_funct_homo_polym: alpha < 1/(f-1) required")
+    if sig <= 0 or f <= 1 or not 0 <= al <= 1:
+        raise ValueError("f_funct_homo_polym: sigma > 0, f > 1 and 0 <= alpha <= 1 required")
+    if al * (f - 1.0) >= 1.0:
+        raise ValueError("f_funct_homo_polym: alpha (f - 1) < 1 required (below the gel point)")
     q = np.atleast_1d(np.asarray(q, float))
-    s2z = sig * sig / (2.0 * (1.0 - (f - 1.0) * al))
-    x2 = q * q * s2z
+    A = al * (f - 1.0)
     if typ == 0:
-        out = I0 / (1.0 + x2 / 3.0)
+        s2z = sig * sig * f * al / (2.0 * (1.0 + al) * (1.0 - A))
+        out = I0 / (1.0 + q * q * s2z / 3.0)
     elif typ == 1:
-        phi = np.exp(-x2 / 6.0)
-        out = I0 * al * f * phi / (1.0 - al * (f - 1.0) * phi) * (1.0 - al * (f - 1.0)) / (al * f)
+        phi = np.exp(-(q * sig) ** 2 / 6.0)
+        out = I0 * (1.0 + al * phi) * (1.0 - A) / ((1.0 + al) * (1.0 - A * phi))
     elif typ in (2, 3):
         a_s = al * (1.0 - f)
         e, den = (2.0 * 0.588, 6.0) if typ == 2 else (2.18 * 0.588, 6.2)
@@ -226,7 +236,7 @@ SPECS = [
     make_spec("ff_comb_regular", comb_regular, ["Rg", "zeta", "lambda", "I0"], _CS, source=_SRC + "comb_regular.c",
               reduced=_red, reduced_label="q Rg", rtol=1e-9, group=_GROUP),
     make_spec("ff_ideal_dendrimer", ideal_dendrimer, ["a", "dummy", "g", "I0"],
-              {0: (1.0, 30.0, "log"), 2: (0.0, 9.0, "int"), 3: (0.5, 2.0, "lin")}, source=_SRC + "ideal_dendrimer.c",
+              {0: (1.0, 30.0, "log"), 2: (0.0, 10.0, "int"), 3: (0.5, 2.0, "lin")}, source=_SRC + "ideal_dendrimer.c",
               reduced=_red, reduced_label="q a", rtol=1e-9, group=_GROUP),
     make_spec("ff_fract_hyperbranched_polym", fract_hyperbranched_polym, ["Rg", "d", "C", "I0"],
               {0: (1.0, 30.0, "log"), 1: (1.1, 2.9, "lin"), 2: (0.05, 1.0, "lin"), 3: (0.5, 2.0, "lin")},

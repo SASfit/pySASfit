@@ -128,3 +128,40 @@ def test_ps3_excluded_volume_vs_sasmodels_rg():
     for L, tol in ((100.0, 0.006), (400.0, 0.01), (2000.0, 0.02)):
         dev = np.max(np.abs(worms.worm_ps3(q, 20.0, L, 1) / ps_worm.sk_wr(q, L, 20.0) - 1))
         assert dev < tol
+
+
+def _seb_dendrimer(shells, a):
+    n = 3 * (2**shells - 1)
+    prm = {}
+    for g in range(shells):
+        prm[f"beta_g{g}"] = 1.0
+        prm[f"Rg_g{g}"] = a / np.sqrt(n)
+    return builders.dendrimer(shells, functionality=3).form_factor(Q, prm)
+
+
+@pytest.mark.parametrize("shells", [1, 2, 3, 4, 5])
+def test_ideal_dendrimer_is_seb_dendrimer(shells):
+    """Tri-functional dendrimer of equal Gaussian segments (a = R_g of the linear chain of all segments)."""
+    a = 4.0
+    np.testing.assert_allclose(ports.get("ff_ideal_dendrimer")(Q, [a, 0, shells, 1.0]), _seb_dendrimer(shells, a),
+                               rtol=1e-11)
+
+
+def _seb_regular_comb(f, lam, rg):
+    """Casassa-Berry regular comb: backbone in f + 1 equal sections, a side chain at each of the f junctions."""
+    s = Structure("comb")
+    s.add("GaussianPolymer", "bb0", tag="bb")
+    for i in range(1, f + 1):
+        s.link("GaussianPolymer", f"bb{i}.end1", f"bb{i-1}.end2", tag="bb")
+    for i in range(f):
+        s.link("GaussianPolymer", f"sc{i}.end1", f"bb{i}.end2", tag="sc")
+    prm = {"beta_bb": lam / (f + 1), "Rg_bb": rg * np.sqrt(lam / (f + 1)),
+           "beta_sc": (1 - lam) / f, "Rg_sc": rg * np.sqrt((1 - lam) / f)}
+    return s.form_factor(Q, prm)
+
+
+@pytest.mark.parametrize("f, lam", [(2, 0.5), (3, 0.2), (10, 0.5), (20, 0.8)])
+def test_regular_comb_is_seb_comb(f, lam):
+    rg = 8.0
+    np.testing.assert_allclose(ports.get("ff_comb_regular")(Q, [rg, f, lam, 1.0]), _seb_regular_comb(f, lam, rg),
+                               rtol=1e-11)

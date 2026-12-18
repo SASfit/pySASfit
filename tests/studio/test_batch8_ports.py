@@ -198,16 +198,95 @@ def test_hyperbranched_against_c(portref, name):
     assert r.passed, str(r)
 
 
-@pytest.mark.parametrize("g", [1, 4, 9])
-def test_dendrimer_small_q_against_mpmath(g):
-    mp.mp.dps = 50
-    terms = hyperbranched._DENDRIMER[g]
-    a = 3.0
-    for qi in (1e-4, 1e-2, 0.3):
-        u = mp.mpf(qi * a) ** 2
-        ref = 2 / u**2 * mp.fsum(mp.mpf(c) * (mp.exp(-mp.mpf(n) / d * u) - 1 + mp.mpf(n) / d * u) for c, n, d in terms)
-        got = hyperbranched.ideal_dendrimer(np.array([qi]), _vec([a, 0, g, 1.0]))[0]
-        assert got == pytest.approx(float(ref), rel=1e-13)
+# Jura & Bishop (2023), J. Chem. Phys. 159, 034906, Table I: number of paths w_k of k bonds between two branch
+# segments (k = d + 2 for d segments in between) of the dendrimers with 9 ... 3069 segments (2 ... 10 shells)
+_JURA_PATHS = {
+    2: [12, 12, 12],
+    3: [30, 36, 48, 48, 48],
+    4: [66, 84, 120, 144, 192, 192, 192],
+    5: [138, 180, 264, 336, 480, 576, 768, 768, 768],
+    10: [4602, 6132, 9192, 12240, 18336, 24384, 36480, 48384, 72192, 95232, 141312, 184320, 270336, 344064,
+         491520, 589824, 786432, 786432, 786432],
+}
+# Table II: g ratio <S²>/<S²>_linear of the same mass, shells 2 ... 10
+_JURA_G = [0.6049, 0.4415, 0.3051, 0.2009, 0.1271, 0.0777, 0.0462, 0.0269, 0.0153]
+
+
+@pytest.mark.parametrize("gen", sorted(_JURA_PATHS))
+def test_dendrimer_path_counts_jura_bishop(gen):
+    n, pairs = hyperbranched.dendrimer_pairs(gen)
+    assert n == 3 * (2**gen - 1) and sum(pairs.values()) == n * (n - 1)
+    assert [pairs[d] // 2 for d in range(2 * gen - 1)] == _JURA_PATHS[gen]
+
+
+def test_dendrimer_g_ratio_jura_bishop():
+    q = np.array([1e-5])
+    for gen, ref in zip(range(2, 11), _JURA_G):
+        i = hyperbranched.ideal_dendrimer(q, _vec([1.0, 0, gen, 1.0]))[0]
+        assert (1.0 - i) * 3 / q[0] ** 2 == pytest.approx(ref, abs=6e-5)
+
+
+def _tree_segments(gen):
+    """Explicit tree: segments as (parent node, child node); core node 0 with three branches, every further
+    branch point with two."""
+    edges, nodes, front = [], 1, [0]
+    for shell in range(gen):
+        nxt = []
+        for nd in front:
+            for _ in range(3 if shell == 0 else 2):
+                edges.append((nd, nodes))
+                nxt.append(nodes)
+                nodes += 1
+        front = nxt
+    return edges
+
+
+@pytest.mark.parametrize("gen", [1, 2, 3, 4, 5])
+def test_dendrimer_against_explicit_pair_sum(gen):
+    """Double sum over all segment pairs of the explicit tree (breadth-first distances) in mpmath."""
+    from collections import deque
+
+    mp.mp.dps = 40
+    edges = _tree_segments(gen)
+    n = len(edges)
+    inc = {}
+    for i, (a, b) in enumerate(edges):
+        inc.setdefault(a, []).append(i)
+        inc.setdefault(b, []).append(i)
+    hist = {}
+    for s0 in range(n):
+        dist = [-1] * n
+        dist[s0] = 0
+        dq = deque([s0])
+        while dq:
+            x = dq.popleft()
+            for nd in edges[x]:
+                for y in inc[nd]:
+                    if dist[y] < 0:
+                        dist[y] = dist[x] + 1
+                        dq.append(y)
+        for t in range(n):
+            if t != s0:
+                hist[dist[t] - 1] = hist.get(dist[t] - 1, 0) + 1
+    a = 2.0
+    for qi in (1e-3, 0.3, 1.0, 4.0):
+        v = mp.mpf(qi * a) ** 2 / n
+        debye = 2 * (mp.exp(-v) - 1 + v) / v**2
+        h = (1 - mp.exp(-v)) / v
+        ref = (n * debye + h**2 * mp.fsum(c * mp.exp(-d * v) for d, c in hist.items())) / n**2
+        got = hyperbranched.ideal_dendrimer(np.array([qi]), _vec([a, 0, gen, 1.0]))[0]
+        assert got == pytest.approx(float(ref), rel=1e-12)
+
+
+def test_dendrimer_shells_0_and_1():
+    q = np.array([0.0, 0.2, 1.0, 5.0])
+    u = (q * 1.5) ** 2
+    with np.errstate(invalid="ignore", divide="ignore"):
+        debye = np.where(u == 0, 1.0, 2 * (np.exp(-u) - 1 + u) / u**2)
+        v = u / 3  # Benoit star of three arms
+        star = np.where(v == 0, 1.0, 2 / (3 * v**2) * (v - (1 - np.exp(-v)) + (1 - np.exp(-v)) ** 2))
+    assert np.allclose(hyperbranched.ideal_dendrimer(q, _vec([1.5, 0, 0, 1.0])), debye, rtol=1e-12)
+    assert np.allclose(hyperbranched.ideal_dendrimer(q, _vec([1.5, 0, 1, 1.0])), star, rtol=1e-12)
 
 
 def test_combs_limits():
@@ -233,6 +312,39 @@ def test_f_funct_excluded_volume_against_quad(typ, ex):
         ref = i0 * integrate.quad(g, 0, np.inf, epsabs=0, epsrel=1e-12, limit=400)[0]
         got = hyperbranched.f_funct_homo_polym(np.array([qi]), _vec([sig, f, al, i0, typ]))[0]
         assert got == pytest.approx(ref, rel=1e-8)
+
+
+def test_f_funct_cascade_series():
+    """Type 1 against the cascade sum of Kajiwara, Burchard & Gordon (1970), eq. 12: DP_w P_z = 1 + f α Σ_n
+    [α(f-1)]^n φ^(n+1), and the initial slopes of types 0 and 1 against <S²>_z (eq. 17)."""
+    for sig, f, al in ((1.0, 3.0, 0.2), (2.0, 4.0, 0.3), (0.5, 6.0, 0.15)):
+        A = al * (f - 1)
+        dpw = (1 + al) / (1 - A)
+        for qi in (0.01, 0.5, 2.0):
+            phi = math.exp(-(qi * sig) ** 2 / 6)
+            ref = (1 + f * al * sum(A**n * phi ** (n + 1) for n in range(4000))) / dpw
+            got = hyperbranched.f_funct_homo_polym(np.array([qi]), _vec([sig, f, al, 1.0, 1]))[0]
+            assert got == pytest.approx(ref, rel=1e-12)
+        s2z = sig**2 * f * al / (2 * (1 + al) * (1 - A))
+        q = np.array([1e-3])
+        for typ in (0, 1):
+            i = hyperbranched.f_funct_homo_polym(q, _vec([sig, f, al, 1.0, typ]))[0]
+            assert 3 * (1 - i) / q[0] ** 2 == pytest.approx(s2z, rel=1e-4)
+    with pytest.raises(ValueError):
+        hyperbranched.f_funct_homo_polym(np.array([0.1]), _vec([1.0, 3.0, 0.5, 1.0, 1]))  # gel point
+
+
+def test_f_funct_c_keeps_caller_parameters(portref):
+    f = portref.sasfit_ff_f_funct_homo_polym
+    f.restype = ctypes.c_double
+    f.argtypes = [ctypes.c_double, ctypes.POINTER(_Param)]
+    for typ in (2, 3):
+        p = _Param()
+        vals = [1.5, 3.0, 0.2, 1.0, float(typ)]
+        p.p[: len(vals)] = vals
+        p.p[49] = -7.0
+        f(0.3, ctypes.byref(p))
+        assert p.errStatus == 0 and p.p[49] == -7.0 and list(p.p[:5]) == vals
 
 
 # ------------------------------------------------------------------ helix

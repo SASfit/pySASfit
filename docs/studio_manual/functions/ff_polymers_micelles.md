@@ -1,6 +1,6 @@
 # Form factors: polymers & micelles
 
-Functions of the menu group **polymers & micelles** that have a sheet so far (25).
+Functions of the menu group **polymers & micelles** that have a sheet so far (34).
 
 ## polymer chains
 
@@ -13,6 +13,8 @@ Functions of the menu group **polymers & micelles** that have a sheet so far (25
 | `ff_generalized_gaussian_coil` | [Generalized Gaussian coil (excluded volume)](polymer_chains/ff_generalized_gaussian_coil.md) | `polymer_chains` |
 | `ff_generalized_gaussian_coil_2` | [Generalized Gaussian coil, I(0) from scattering length and volume](polymer_chains/ff_generalized_gaussian_coil_2.md) | `polymer_chains` |
 | `ff_generalized_gaussian_coil_3` | [Generalized Gaussian coil, I(0) from molar mass and density](polymer_chains/ff_generalized_gaussian_coil_3.md) | `polymer_chains` |
+| `ff_polymer_confined` | [Gaussian chain under strong confinement (channel, film)](polymer_confined/ff_polymer_confined.md) | `polymer_confined` |
+| `ff_dolgushev_krutyeva_polymer` | [Rouse chain in a harmonic radial potential (Dolgushev–Krutyeva)](polymer_confined/ff_dolgushev_krutyeva_polymer.md) | `polymer_confined` |
 
 ## polymer stars
 
@@ -47,6 +49,18 @@ Functions of the menu group **polymers & micelles** that have a sheet so far (25
 | `ff_freely_joined_chain_of_rods` | [Freely jointed chain of rods](polymer_semi_flexible/ff_freely_joined_chain_of_rods.md) | `polymer_semi_flexible` |
 | `ff_koyama_worm` | [Worm-like chain (Koyama)](polymer_semi_flexible/ff_koyama_worm.md) | `polymer_semi_flexible` |
 
+## branched polymers
+
+| function | sheet | plugin |
+|---|---|---|
+| `ff_fract_branched_polym` | [Branched polymer, mass-fractal scaling model (Hammouda)](hammouda_branched/ff_fract_branched_polym.md) | `hammouda_branched` |
+| `ff_fract_hyperbranched_polym` | [Hyperbranched polymer, fractal approach (Burchard 2004)](hyperbranched_polymer/ff_fract_hyperbranched_polym.md) | `hyperbranched_polymer` |
+| `ff_f_funct_homo_polym` | [Randomly branched f-functional polycondensate (cascade theory)](hyperbranched_polymer/ff_f_funct_homo_polym.md) | `hyperbranched_polymer` |
+| `ff_comb_regular` | [Regular comb of Gaussian chains (Casassa–Berry)](hyperbranched_polymer/ff_comb_regular.md) | `hyperbranched_polymer` |
+| `ff_comb_random` | [Comb with randomly grafted side chains (Casassa–Berry)](hyperbranched_polymer/ff_comb_random.md) | `hyperbranched_polymer` |
+| `ff_comb_hetero` | [Heterogeneous comb (random grafting, binomial number of side chains)](hyperbranched_polymer/ff_comb_hetero.md) | `hyperbranched_polymer` |
+| `ff_ideal_dendrimer` | [Ideal tri-functional dendrimer](hyperbranched_polymer/ff_ideal_dendrimer.md) | `hyperbranched_polymer` |
+
 :::{toctree}
 :hidden:
 :maxdepth: 1
@@ -58,6 +72,8 @@ polymer_chains/ff_gauspoly
 polymer_chains/ff_generalized_gaussian_coil
 polymer_chains/ff_generalized_gaussian_coil_2
 polymer_chains/ff_generalized_gaussian_coil_3
+polymer_confined/ff_polymer_confined
+polymer_confined/ff_dolgushev_krutyeva_polymer
 polymer_stars/ff_benoitstar
 polymer_stars/ff_polydispersestar
 polymer_stars/ff_gauss_exvol_star
@@ -76,4 +92,11 @@ polymer_semi_flexible/ff_worms_ps3_
 polymer_semi_flexible/ff_kholodenko_worm
 polymer_semi_flexible/ff_freely_joined_chain_of_rods
 polymer_semi_flexible/ff_koyama_worm
+hammouda_branched/ff_fract_branched_polym
+hyperbranched_polymer/ff_fract_hyperbranched_polym
+hyperbranched_polymer/ff_f_funct_homo_polym
+hyperbranched_polymer/ff_comb_regular
+hyperbranched_polymer/ff_comb_random
+hyperbranched_polymer/ff_comb_hetero
+hyperbranched_polymer/ff_ideal_dendrimer
 :::

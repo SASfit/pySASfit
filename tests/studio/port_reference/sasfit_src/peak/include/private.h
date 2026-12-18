@@ -1,0 +1,254 @@
+/* shim: replaces the SASfit private.h of plugin peak (tests/studio/port_reference/import_plugin.py) */
+#ifndef SHIM_PEAK_PRIVATE_H
+#define SHIM_PEAK_PRIVATE_H
+#include <sasfit_shim.h>
+
+scalar sasfit_peak_QENS_ConfinementWithGaussianPotential(scalar energy, sasfit_param * param);
+scalar sasfit_peak_beta_help(scalar x, sasfit_param * param);
+scalar sasfit_peak_beta_mode(sasfit_param * param);
+scalar sasfit_peak_beta_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_beta_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_beta_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_beta_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_beta_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_beta_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_chi_squared_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_chi_squared_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_chi_squared_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_chi_squared_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_chi_squared_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_chi_squared_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_erfc_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_erfc_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_erfc_amplitude_v(scalar q, sasfit_param * param, int dist);
+
+scalar sasfit_peak_erfc_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_erfc_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_erfc_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_error_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_error_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_error_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_error_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_error_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_error_area_v(scalar q, sasfit_param * param, int dist);
+
+scalar sasfit_peak_ExponentiallyModifiedGaussianMode(sasfit_param * param);
+scalar sasfit_peak_exponentially_modified_gaussian_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_exponentially_modified_gaussian_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_exponentially_modified_gaussian_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_exponentially_modified_gaussian_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_exponentially_modified_gaussian_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_exponentially_modified_gaussian_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_extreme_value_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_extreme_value_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_extreme_value_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_extreme_value_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_extreme_value_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_extreme_value_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_f_variance_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_f_variance_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_f_variance_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_f_variance_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_f_variance_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_f_variance_area_v(scalar q, sasfit_param * param, int dist);
+
+
+scalar sasfit_peak_fatique_life_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_fatique_life_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_fatique_life_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_fatique_life_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_fatique_life_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_fatique_life_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_gamma_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_gamma_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_gamma_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_gamma_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_gamma_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_gamma_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_gaussian_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_gaussian_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_gaussian_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_gaussian_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_gaussian_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_gaussian_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_gaussian_lorentzian_cross_product_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_gaussian_lorentzian_cross_product_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_gaussian_lorentzian_cross_product_amplitude_v(scalar q, sasfit_param * param, int dist);
+
+scalar sasfit_peak_gaussian_lorentzian_cross_product_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_gaussian_lorentzian_cross_product_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_gaussian_lorentzian_cross_product_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_gaussian_lorentzian_sum_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_gaussian_lorentzian_sum_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_gaussian_lorentzian_sum_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_gaussian_lorentzian_sum_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_gaussian_lorentzian_sum_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_gaussian_lorentzian_sum_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_generalized_gaussian1_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_generalized_gaussian1_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_generalized_gaussian1_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_generalized_gaussian1_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_generalized_gaussian1_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_generalized_gaussian1_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_generalized_gaussian2_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_generalized_gaussian2_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_generalized_gaussian2_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_generalized_gaussian2_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_generalized_gaussian2_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_generalized_gaussian2_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_generalized_maxwell_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_generalized_maxwell_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_generalized_maxwell_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_generalized_maxwell_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_generalized_maxwell_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_generalized_maxwell_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_gex_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_gex_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_gex_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_gex_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_gex_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_gex_area_v(scalar q, sasfit_param * param, int dist);
+
+scalar sasfit_peak_GiddingsMode(sasfit_param * param);
+scalar sasfit_peak_giddings_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_giddings_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_giddings_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_giddings_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_giddings_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_giddings_area_v(scalar q, sasfit_param * param, int dist);
+
+
+scalar sasfit_peak_haarhoff_vander_linde_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_haarhoff_vander_linde_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_haarhoff_vander_linde_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_half_gaussian_modified_gaussian_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_half_gaussian_modified_gaussian_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_half_gaussian_modified_gaussian_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_inverted_gamma_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_inverted_gamma_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_inverted_gamma_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_inverted_gamma_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_inverted_gamma_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_inverted_gamma_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_kumaraswamy_help(scalar x, sasfit_param * param);
+scalar sasfit_peak_kumaraswamy_mode(sasfit_param * param);
+scalar sasfit_peak_kumaraswamy_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_kumaraswamy_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_kumaraswamy_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_kumaraswamy_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_kumaraswamy_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_kumaraswamy_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_laplace_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_laplace_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_laplace_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_laplace_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_laplace_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_laplace_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_logistic_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_logistic_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_logistic_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_logistic_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_logistic_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_logistic_area_v(scalar q, sasfit_param * param, int dist);
+
+
+
+
+
+scalar sasfit_peak_logit_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_logit_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_logit_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_logit_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_logit_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_logit_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_loglogistic_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_loglogistic_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_loglogistic_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_loglogistic_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_loglogistic_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_loglogistic_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_lognormal4parameter_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_lognormal4parameter_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_lognormal4parameter_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_lognormal4parameter_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_lognormal4parameter_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_lognormal4parameter_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_lognormal_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_lognormal_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_lognormal_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_log_normal_mode(scalar x, sasfit_param * param);
+scalar sasfit_peak_lognormal_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_lognormal_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_lognormal_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_lorentzian_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_lorentzian_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_lorentzian_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_lorentzian_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_lorentzian_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_lorentzian_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_maxwell_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_maxwell_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_maxwell_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_maxwell_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_maxwell_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_maxwell_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_pearsonIV_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_pearsonIV_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_pearsonIV_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_pearsonIV_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_pearsonIV_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_pearsonIV_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_pearsonVII_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_pearsonVII_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_pearsonVII_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_pearsonVII_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_pearsonVII_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_pearsonVII_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_powerlognormal_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_powerlognormal_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_powerlognormal_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_powernormal_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_powernormal_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_powernormal_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_pulse_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_pulse_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_pulse_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_pulse_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_pulse_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_pulse_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_pulse_with_2nd_width_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_pulse_with_2nd_width_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_pulse_with_2nd_width_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_pulse_with_2nd_width_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_pulse_with_2nd_width_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_pulse_with_2nd_width_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_pulse_with_power_term_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_pulse_with_power_term_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_pulse_with_power_term_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_pulse_with_power_term_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_pulse_with_power_term_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_pulse_with_power_term_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_student_t_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_student_t_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_student_t_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_student_t_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_student_t_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_student_t_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_voigt_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_voigt_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_voigt_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_voigt_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_voigt_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_voigt_area_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_weibull_amplitude(scalar x, sasfit_param * param);
+scalar sasfit_peak_weibull_amplitude_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_weibull_amplitude_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_peak_weibull_area(scalar x, sasfit_param * param);
+scalar sasfit_peak_weibull_area_f(scalar q, sasfit_param * param);
+scalar sasfit_peak_weibull_area_v(scalar q, sasfit_param * param, int dist);
+
+//
+// add local defines here:
+// #define P0 param->p[0]
+//
+#endif

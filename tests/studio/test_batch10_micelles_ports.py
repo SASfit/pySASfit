@@ -179,6 +179,27 @@ def test_dolgushev_continuum_equals_discrete():
     assert np.all(np.diff(v) < 0)
 
 
+def test_dolgushev_large_q():
+    # 2026-12-18: the integrand is concentrated in t = nu - mu <~ 6/(q² N l²): the former 96 x 96 grid on the triangle
+    # was 30 % low at q R0 = 400. Free chain = Debye function up to q R0 = 10^3; strong confinement against dblquad.
+    q = np.geomspace(1.0, 25.0, 6)
+    p = np.array([1.0, 1e9, 4.0, 100.0, 1.0])
+    z = (q * 4.0) ** 2 * 100.0 / 6.0
+    np.testing.assert_allclose(M.dolgushev_krutyeva(q, p), 2 * (np.expm1(-z) + z) / z**2, rtol=1e-9)
+    p = np.array([1.0, 0.4, 4.0, 100.0, 1.0])
+    for qi in (2.0, 10.0):
+        def inner(t, qi=qi):  # mu in [0, 1 - t] with the boundary layers (width ~1/a) at both chain ends
+            f = lambda mu: float(M._dk_kernel(qi, np.array(mu), np.array(mu + t), p))  # noqa: E731
+            L = 1.0 - t
+            pts = [0.0, 1e-6 * L, 1e-4 * L, 1e-2 * L, 0.5 * L, L - 1e-2 * L, L - 1e-4 * L, L - 1e-6 * L, L]
+            return sum(integrate.quad(f, x0, x1, epsabs=0, epsrel=1e-11, limit=200)[0]
+                       for x0, x1 in zip(pts[:-1], pts[1:]))
+
+        tp = [0.0, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 0.1, 1.0]
+        ref = sum(integrate.quad(inner, x0, x1, epsabs=0, epsrel=1e-10, limit=200)[0] for x0, x1 in zip(tp[:-1], tp[1:]))
+        ref *= p[4] * math.sqrt(math.pi)
+        assert M.dolgushev_krutyeva(np.array([qi]), p)[0] == pytest.approx(ref, rel=1e-7)
+
 def test_dolgushev_discrete_free_chain():
     # Rouse eigenvectors cos(p π (n - 1/2)/N): without confinement B_nm = |n - m| l²/6 exactly
     N, l = 50, 3.0

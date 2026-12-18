@@ -14,6 +14,11 @@ factor and PEGylated vesicles.
   a = sqrt(2N/3) l/d instead of the continuum limit sqrt(8/3) N l/d of the discrete modes; fixed in C and here, the
   continuous branch now agrees with the discrete one. I0 < 0: discrete Rouse sums (C branch, eigenvectors
   cos(pπ(n-1/2)/N) since 2026-12-12), I(0) = |I0|.
+  2026-12-18: the double integral is taken in t = ν - μ on geometric panels, μ on panels graded towards both
+  chain ends (C: t = x⁴ substitution); the former
+  96 x 96 Gauss-Legendre grid on the triangle was too coarse for q R0 >~ 100 (30 % at q R0 = 400). C works on a
+  local copy of the parameters (Q and a/π were written into p[MAXPAR-2..-1] of the caller); d <= 0 and Nl <= 0
+  are rejected.
 * ``ff_bottlebrush_emp`` / ``_sim``: squared Hankel transform 2π ∫ r ρ(r) J0(qr) dr of the empirical / simulated
   radial profile (``ff_bottlebrush_profile_*``: the profile itself).
 * ``ff_boucher_planar``: Δη √π x Γ(α/2)/Γ((α+1)/2) ₀F₁((α+1)/2; -(qx)²/4) averaged (squared) over a log-normal
@@ -213,16 +218,23 @@ def dolgushev_krutyeva(q, p):
             f = np.where(small, 2 / math.sqrt(math.pi) - 2 / (3 * math.sqrt(math.pi)) * x * x, special.erf(xs) / xs)
             out[i] = np.sum(f * np.exp(-A * qi * qi))
         return -p[4] * out * math.sqrt(math.pi) / (2 * N * N)
-    # triangle mu < nu: nu = mu + (1 - mu) s
-    mu, wm = gauss_legendre(_DK_N, np.array(0.0), np.array(1.0))
-    mu, wm = mu.ravel(), wm.ravel()
-    s, ws = gauss_legendre(_DK_N, np.array(0.0), np.array(1.0))
-    s, ws = s.ravel(), ws.ravel()
-    MU = mu[:, None]
-    NU = MU + (1.0 - MU) * s[None, :]
-    W = wm[:, None] * ws[None, :] * (1.0 - MU)
+    # triangle mu < nu as t = nu - mu in [0, 1], mu in [0, 1 - t]. The integrand is concentrated in a layer
+    # t <~ 6/(q² N l²) at large q: geometric panels in t (before 2026-12-18 a 96 x 96 Gauss-Legendre grid on the
+    # triangle, which was too low for q R0 >~ 100, e.g. 30 % at q R0 = 400).
+    edges = np.concatenate([[0.0], np.geomspace(1e-10, 1.0, 41)])
+    t, wt = gauss_legendre(8, edges[:-1], edges[1:])
+    t, wt = t.ravel(), wt.ravel()
+    # mu in [0, 1 - t]: for strong confinement A has boundary layers of width ~1/a at the chain ends: panels graded
+    # geometrically towards both ends (fractions of 1 - t)
+    g = np.geomspace(1e-8, 0.5, 18)
+    fe = np.concatenate([[0.0], g, 1.0 - g[-2::-1], [1.0]])
+    fs, fw = gauss_legendre(8, fe[:-1], fe[1:])
+    fs, fw = fs.ravel(), fw.ravel()
+    m = (1.0 - t)[:, None] * fs[None, :]  # (nt, nmu)
+    T = t[:, None]
+    W = wt[:, None] * (1.0 - t)[:, None] * fw[None, :]
     for i, qi in enumerate(q):
-        out[i] = np.sum(W * _dk_kernel(qi, MU, NU, p))
+        out[i] = np.sum(W * _dk_kernel(qi, m, m + T, p))
     return p[4] * math.sqrt(math.pi) * out
 
 
@@ -693,8 +705,8 @@ SPECS = [
               rtol=1e-9, group="ff_polymer_confined"),
     make_spec("ff_dolgushev_krutyeva_polymer", dolgushev_krutyeva, ["R0", "d", "l", "Nl", "I0"],
               {0: (1.0, 2.0, "lin"), 1: (20.0, 60.0, "lin"), 2: (2.0, 6.0, "lin"), 3: (20.0, 200.0, "log"),
-               4: (0.5, 5.0, "log")}, source=_PC + "dolgushev_krutyeva_polymer.c", rtol=2e-4, c_integrates=True,
-              notes="the C nested cubature (QAGS in nu across the kink at nu = mu) deviates up to 1e-4; the port agrees with scipy dblquad to 1e-13",
+               4: (0.5, 5.0, "log")}, source=_PC + "dolgushev_krutyeva_polymer.c", rtol=1e-6, c_integrates=True,
+              notes="since 2026-12-18 C integrates in t = nu - mu (t = x^4); port and C with reference quadrature agree to 4e-8",
               group="ff_polymer_confined"),
     make_spec("ff_bottlebrush_emp", bottlebrush_emp, ["eta", "Rc", "k", "Rs", "sigma_s"],
               {0: (0.5, 2.0, "lin"), 1: (5.0, 20.0, "lin"), 2: (0.5, 2.0, "lin"), 3: (30.0, 60.0, "lin"),

@@ -18,6 +18,11 @@ HAMMOUDA93 = Ref("Hammouda, B. (1993). SANS from homogeneous polymer mixtures: a
 KIRKWOOD48 = Ref("Kirkwood, J. G. & Riseman, J. (1948). The intrinsic viscosities and diffusion constants of flexible "
                  "macromolecules in solution. J. Chem. Phys. 16, 565–573.")
 
+ZORN14 = Ref("Zorn, R. (2014). Closed-form expressions for the form factor of a polymer under strong confinement. "
+             "Macromol. Theory Simul. 23, 84–89.", doi="10.1002/mats.201300135")
+DK12 = Ref("Dolgushev, M. & Krutyeva, M. (2012). Coherent dynamic structure factor of a polymer chain confined into a "
+           "harmonic radial potential. Macromol. Theory Simul. 21, 565–572.", doi="10.1002/mats.201200045")
+
 # Example for the absolute-scale variants: deuterated polystyrene (C8D8, 112.2 g/mol, b = 1.0654e-11 cm per
 # monomer, 1.12 g/cm³), M_w = 1e5 g/mol, in toluene (h: 0.94e10 cm⁻², d8: 5.66e10 cm⁻²).
 _DPS_B = 9.5e-9  # cm, 891 monomers
@@ -156,6 +161,65 @@ _KR_GAUSS = ("kratky", "Kratky plot q²I(q)/I(0) for three radii of gyration: th
 _KR_NU = ("kratky", "Kratky plot q²I(q)/I(0) for ν = 1/3, 1/2 and 0.588 (R_g = 10 nm): only ν = 1/2 has a plateau; "
           "for ν > 1/2 q²I rises like q^{2−1/ν}, for ν < 1/2 it falls.",
           _kratky(1, [1.0 / 3.0, 0.5, 0.588], lambda v: f"$\\nu$ = {v:.3g}"), (5.2, 3.0))
+
+def _port(name, p):
+    from pysasfit.studio import ports
+
+    spec = ports.get(name)
+    pv = np.zeros(50)
+    pv[: len(p)] = p
+    return lambda q: spec(np.asarray(q, float), pv)
+
+
+def _confined_curves(curves, title_x=r"$q R_0$"):
+    """Log-log I/I(0) against q R0 for [(label, callable(x), style)]."""
+
+    def draw(fig, spec, p):
+        from .. import figures
+
+        ax = fig.add_subplot(111)
+        x = np.logspace(-1, 3, 300)
+        cols = (figures.INK, *figures.SERIES, "#9b59b6", "#7f8c8d")
+        for (lab, fn, ls), col in zip(curves, cols):
+            xs = x[x >= 3.0] if lab[0] in "0123456789(" else x  # asymptotes only where they apply
+            ax.loglog(xs, fn(xs), color=col, lw=1.4, ls=ls, label=lab)
+        ax.set_xlabel(title_x)
+        ax.set_ylabel(r"$I(q)/I(0)$")
+        ax.set_xlim(x[0], x[-1])
+        ax.set_ylim(1e-6, 2)
+        ax.legend(fontsize=8)
+
+    return draw
+
+
+_R0 = 40.0  # = sqrt(N) l for N = 100, l = 4 (defaults of the Dolgushev-Krutyeva function)
+
+
+def _pc(D):
+    f = _port("ff_polymer_confined", [_R0, D, 1.0])
+    return lambda x: f(np.asarray(x) / _R0)
+
+
+def _dk(d):
+    f = _port("ff_dolgushev_krutyeva_polymer", [1.0, d, 4.0, 100.0, 1.0])
+    return lambda x: f(np.asarray(x) / _R0)
+
+
+_PC_DIMS = ("asymptotes", "Strong confinement: D = 1 (channel), 2 (film) and 3 (free chain), with the large-q "
+            "asymptotes 4√(6π)/(3qR₀) (channel), (ln z − 1 + γ + 2 ln 2)/z with z = (qR₀)²/6 (film) and 12/(qR₀)² (Debye).",
+            _confined_curves([("D = 1 (channel)", _pc(1.0), "-"), ("D = 2 (film)", _pc(2.0), "-"),
+                              ("D = 3 (free)", _pc(3.0), "-"),
+                              ("4√(6π)/(3qR₀)", lambda x: 4 * np.sqrt(6 * np.pi) / (3 * x), "-."),
+                              ("(ln z − 1 + γ + 2 ln 2)/z", lambda x: (np.log(x**2 / 6) - 1 + np.euler_gamma + 2 * np.log(2)) / (x**2 / 6),
+                               ":"),
+                              ("12/(qR₀)²", lambda x: 12 / x**2, "--")]), (5.2, 3.2))
+_DK_CROSS = ("limits", "Dolgushev–Krutyeva chain (N = 100, l = 4 nm, R₀ = √N l = 40 nm) for decreasing d, compared with "
+             "the free chain (D = 3) and the channel limit (D = 1) of `ff_polymer_confined` (dotted): strong "
+             "confinement shows the channel behaviour at small q and returns to the free chain at large q.",
+             _confined_curves([("d = 10⁴ nm", _dk(1e4), "-"), ("d = 4 nm", _dk(4.0), "-"),
+                               ("d = 0.4 nm", _dk(0.4), "-"), ("d = 0.04 nm", _dk(0.04), "-"),
+                               ("D = 3", _pc(3.0), ":"), ("D = 1", _pc(1.0), ":")]), (5.2, 3.2))
+
 
 SHEETS = [
     Sheet(
@@ -304,5 +368,144 @@ chain computed from its molar mass and the mass density of the polymer.
         history=GGC_HISTORY + ["2026-12-13: `_f` returned 0; now the end-referenced amplitude, as for `_2`."],
         see_also=_see("ff_generalized_gaussian_coil_3"),
         keywords=["polymer", "excluded volume", "Flory exponent", "molar mass", "absolute scale"],
+    ),
+
+    Sheet(
+        name="ff_polymer_confined",
+        title="Gaussian chain under strong confinement (channel, film)",
+        summary="""
+Form factor of an ideal chain whose segments can move freely in only $D$ of the three directions (Zorn 2014): $D = 1$
+a chain in a narrow channel, $D = 2$ a chain in a thin film, $D = 3$ the free chain (Debye function). Strong
+confinement means that the channel or film is narrow compared with the size of the chain; the orientation of the
+confinement is averaged (powder average).
+""",
+        params={0: P("rms end-to-end distance R₀ of the free (bulk) chain, R₀² = N l²", "nm", "[0, ∞)"),
+                1: P("number D of unconfined dimensions (1 channel, 2 film, 3 free; non-integer values allowed)", "–",
+                     "[0, ∞)"),
+                2: P("forward scattering I(q = 0)", "[I]")},
+        math=r"""
+In each of the $D$ free directions the distance of two segments is Gaussian with the bulk variance
+$|i-j|\,l^2/3$; in the confined directions it is (nearly) zero. The anisotropic form factor of an oriented channel is
+$P^{(2)} = {}_1F_1(1; 3; -q_x^2R_0^2/6)$; averaging over the orientation of the confinement gives for all $D$ one
+hypergeometric function (Zorn 2014, eq. 26)
+
+$$
+I(q) = I_0\;{}_2F_2\!\left(\frac D2, 1;\ \frac32, 3;\ -\frac{q^2R_0^2}{6}\right) .
+$$
+
+$D = 3$ is the Debye function with $R_g^2 = R_0^2/6$, $D = 1$ has the closed form
+$P = \big[4\sqrt\pi z^{3/2}\mathrm{erf}\sqrt z - 6z + 2 - 2e^{-z}(1-2z)\big]/(3z^2)$, $z = q^2R_0^2/6$ (eq. 14). In
+general the confined chain has
+
+$$
+\langle R^2\rangle = \frac{D}{3}R_0^2,\qquad R_g^2 = \frac{D}{18}R_0^2,\qquad
+I \simeq I_0\Big(1 - \frac{q^2R_g^2}{3}\Big) .
+$$
+
+At large $q$ the channel behaves like a thin rod, $P \simeq 4\sqrt{6\pi}/(3qR_0) \propto q^{-1}$, the film like a
+free chain with a logarithmic correction, $P \simeq (\ln z - 1 + \gamma + 2\ln 2)/z \approx 12\ln(qR_0)/(qR_0)^2$ (eqs. 16, 24, 25; $\gamma$ Euler's constant), the free chain as
+$12/(qR_0)^2$.
+
+**Numerics.** Power series of ${}_2F_2$ for $q^2R_0^2 < 1$; above it a closed form through
+${}_1F_1(D/2-2; -1/2; -z)$, which for $z > 40$ is evaluated by its asymptotic series (GSL fails there for
+$D \geq 4$). At $D = 2$ and $D = 4$ the closed form is 0/0: the port uses mpmath there.
+""",
+        plot=Plot(kind="ff", q=(1e-3, 10.0), vary=(1, [1.0, 3.0])),
+        sketch=lambda fig, p: sketches.polymer_confined(
+            fig, p, kind={1: "tube", 2: "slit"}.get(int(round(float(p[1]))), "free"), width=2.5,
+            note="chain squeezed into a channel / film (side view)" if round(float(p[1])) < 3 else "free chain"),
+        extra_plots=[_PC_DIMS],
+        references=[ZORN14, DK12, SASFIT],
+        notes=["The model is the limit of infinitely strong confinement: it does not describe the return to the free "
+               "chain at q larger than the inverse width of the channel or film. For finite harmonic confinement use "
+               "`ff_dolgushev_krutyeva_polymer`.",
+               "D > 3 is allowed by the code but has no physical meaning.",
+               "No amplitude and no volume function (`_f`, `_v` return 0)."],
+        history=["2026-11-27: port; at D = 2 and D = 4 the closed form is 0/0 (series / mpmath).",
+                 "2026-12-12: GSL ₁F₁(D/2 − 2; −1/2; −z) failed for z ≳ 40 (I = −∞ for D ≥ 4 at qR₀ ≳ 100); replaced by "
+                 "the asymptotic series (agreement with mpmath ≤ 10⁻⁹)."],
+        see_also=["ff_dolgushev_krutyeva_polymer", "ff_gauss", "ff_generalized_gaussian_coil"],
+        keywords=["polymer", "confinement", "channel", "thin film", "nanopore", "hypergeometric"],
+    ),
+    Sheet(
+        name="ff_dolgushev_krutyeva_polymer",
+        title="Rouse chain in a harmonic radial potential (Dolgushev–Krutyeva)",
+        summary="""
+Form factor of a Gaussian (Rouse) chain of $N$ segments held near the axis of a cylindrical pore by a harmonic
+radial potential (Dolgushev & Krutyeva 2012), orientation averaged. It goes over continuously from the free chain
+(Debye function, weak confinement) to the strong-confinement channel limit of `ff_polymer_confined` (D = 1).
+""",
+        params={0: P("not used (R₀² = N l²)", "–"),
+                1: P("confinement length d (DK's d̃, of the order of the pore diameter); confinement term 16N/d²",
+                     "nm", "(0, ∞)"),
+                2: P("rms length l of one segment (spring)", "nm", "[0, ∞)"),
+                3: P("number of segments N (rounded for the discrete sums)", "–", "(0, ∞)"),
+                4: P("forward scattering I(q = 0); I₀ < 0 selects the discrete Rouse sums with I(0) = |I₀|", "[I]")},
+        math=r"""
+**Discrete chain** (Zorn 2014, appendix, after Dolgushev & Krutyeva 2012). With the normal modes $p$ of the Rouse
+chain, the transverse (confined, $X_{1p}$) and axial (free, $X_{3p}$) mode amplitudes are
+
+$$
+\langle X_{1p}^2\rangle = \Big[\frac{24N}{l^2}\sin^2\frac{p\pi}{2N} + \frac{16N}{d^2}\Big]^{-1},\qquad
+\langle X_{3p}^2\rangle = \Big[\frac{24N}{l^2}\sin^2\frac{p\pi}{2N}\Big]^{-1},
+$$
+
+and for the segments $m, n$ (eigenvectors $\cos[p\pi(n-\tfrac12)/N]$)
+
+$$
+A_{mn} = 2\sum_{p=1}^{N-1}\langle X_{1p}^2\rangle\Big(\cos\tfrac{p\pi(n-\frac12)}{N} - \cos\tfrac{p\pi(m-\frac12)}{N}\Big)^2,
+\qquad B_{mn}\ \text{the same with}\ X_{3p} .
+$$
+
+$2A$ and $2B$ are the mean square distances per transverse and along the axial direction. The orientation average of
+$\exp(-q_\perp^2 A - q_\parallel^2 B)$ gives
+
+$$
+I(q) = \frac{|I_0|\sqrt\pi}{2N^2}\sum_{m,n=1}^{N}\frac{\mathrm{erf}\big(q\sqrt{B_{mn}-A_{mn}}\big)}{q\sqrt{B_{mn}-A_{mn}}}
+\,e^{-A_{mn}q^2} .
+$$
+
+**Continuous chain** ($I_0 > 0$, the default): the continuum limit for contour positions $0 \le \mu \le \nu \le 1$,
+with $a = \sqrt{8/3}\,Nl/d$,
+
+$$
+B = \frac{Nl^2}{6}(\nu-\mu),\qquad
+A = \frac{Nl^2}{12\,a\sinh a}\big[2\cosh a - 2\cosh a(1-\nu-\mu) - 2\cosh a(1-\nu+\mu) + \cosh a(1-2\nu) + \cosh a(1-2\mu)\big],
+$$
+
+$$
+I(q) = I_0\sqrt\pi\int_0^1\!\!\int_\mu^1 \frac{\mathrm{erf}\big(q\sqrt{B-A}\big)}{q\sqrt{B-A}}\,e^{-Aq^2}\,
+\mathrm d\nu\,\mathrm d\mu .
+$$
+
+For $a \to 0$, $A \to B$ and $I$ is the Debye function of $R_g^2 = Nl^2/6$. For strong confinement $A$ saturates at
+$\approx Nl^2/(6a)$ (the transverse excursion), and at small $q$ the curve follows the channel limit
+${}_2F_2(\tfrac12, 1; \tfrac32, 3; -q^2R_0^2/6)$ with $R_0^2 = Nl^2$ (see the second plot).
+
+**Parameter d.** Zorn (2014) defines the confinement by the rms displacement $d_Z$ of the segments from the axis,
+$d_Z = d/(2\sqrt N)$ in terms of the length $d$ used here (DK's $\tilde d$); the potential acts more strongly on long
+chains for fixed $d$.
+""",
+        plot=Plot(kind="ff", q=(1e-3, 10.0), vary=(1, [1e4, 0.4])),
+        sketch=lambda fig, p: sketches.polymer_confined(fig, p, kind="harmonic", width=3.0,
+                                                        note="Rouse chain in a harmonic radial potential (side view)"),
+        extra_plots=[_DK_CROSS],
+        references=[DK12, ZORN14, SASFIT],
+        notes=["The continuous (I₀ > 0) and the discrete (I₀ < 0) chains agree within 10⁻⁵ at small q and within "
+               "0.1–2 % at large q for very strong confinement only.",
+               "Numerics: the integral over the triangle μ < ν is taken in t = ν − μ, where the integrand is "
+               "concentrated in a layer t ≲ 6/(q²Nl²) at large q: C with the substitution t = x⁴ and "
+               "`sasfit_cubature`, the port with geometric panels in t (C and port agree to 4·10⁻⁸).",
+               "No amplitude and no volume function."],
+        history=["2026-11-27: the double integral covered only the half square μ < ν without the factor 2 "
+                 "(I(0) = I₀/2).",
+                 "2026-12-12: the coefficient of cosh a in A was 1 instead of 2 (A < 0, I(q) grew with q), and "
+                 "a = √(2N/3) l/d instead of √(8/3) N l/d (fitted d change by about 2√N); discrete eigenvectors "
+                 "cos(pπ(n − ½)/N) (was n).",
+                 "2026-12-18: C integrates in t = ν − μ (t = x⁴); the port's 96 × 96 grid on the triangle was too "
+                 "coarse for qR₀ ≳ 100 (30 % low at qR₀ = 400). C works on a local copy of the parameters (q and a/π "
+                 "were written into p[MAXPAR−2..−1] of the caller); d ≤ 0 and N ≤ 0 are rejected."],
+        see_also=["ff_polymer_confined", "ff_gauss"],
+        keywords=["polymer", "confinement", "nanopore", "Rouse", "harmonic potential", "cylindrical pore"],
     ),
 ]

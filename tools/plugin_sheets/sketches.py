@@ -796,3 +796,183 @@ def euler_sequence(fig, p=None, *, angles=(45.0, 60.0, 40.0), mu=0.5, nu=2.0):
 
 def triangle(ax, pts, **kw):  # small helper kept for later sheets (polyhedra)
     ax.add_patch(Polygon(pts, closed=True, **kw))
+
+
+def _bridge(p0, p1, rng, n=24, wiggle=0.18):
+    """Wiggly 2D line from p0 to p1 (straight line plus a Brownian bridge across it): a flexible chain section."""
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    d = p1 - p0
+    ln = float(np.hypot(*d)) or 1.0
+    t = np.linspace(0.0, 1.0, n)
+    w = np.cumsum(rng.normal(size=(n, 2)), axis=0)
+    w -= np.outer(t, w[-1])  # bridge: zero at both ends
+    w *= wiggle * math.sqrt(ln / n)
+    return p0 + np.outer(t, d) + w
+
+
+def _rg_circle(ax, pts):
+    com = pts.mean(axis=0)
+    rg = math.sqrt(np.mean(np.sum((pts - com) ** 2, axis=1)) * 1.5)  # 3D R_g of a 2D projection
+    ax.add_patch(Circle(tuple(com), rg, fc="none", ec=INK, lw=0.8, ls=(0, (3, 2)), zorder=1))
+
+
+def polymer_comb(fig, p, *, f, lam, placement="regular", note="", seed=6):
+    """Comb: a backbone (blue) with f side chains (orange); lam = fraction of the segments in the backbone.
+    placement "regular" (equal backbone sections, Casassa-Berry), "random" (random grafting points) or "hetero"
+    (three combs with binomially distributed numbers of side chains)."""
+    rng = np.random.default_rng(seed)
+    f = max(1, min(int(round(float(f))), 14))
+    lam = min(max(float(lam), 0.05), 0.95)
+    combs = [f] if placement != "hetero" else [max(1, f - 2), f, f + 3]
+    L = 10.0  # backbone length on the drawing
+    side = (1 - lam) / lam * L / f  # contour of one side chain relative to the backbone
+    rows = []
+    for k in combs:
+        if placement == "regular":
+            xs = [-L / 2 + L * (i + 1) / (k + 1) for i in range(k)]
+        else:
+            xs = sorted(-L / 2 + L * rng.random(k))
+        rows.append(xs)
+    h = 1.6 * math.sqrt(side) + 1.0
+    H = h * 2.2 * len(rows)
+    ax = _ax(fig, (-0.62 * L - 0.5, 0.62 * L + 0.5), (-H / 2 - 1.6, H / 2 + 0.4))
+    allp = []
+    for r, xs in enumerate(rows):
+        y0 = H / 2 - h * 1.1 - r * 2.2 * h
+        bb = _bridge((-L / 2, y0), (L / 2, y0), rng, n=80, wiggle=0.25)
+        ax.plot(bb[:, 0], bb[:, 1], color=CORE_EDGE, lw=1.3, solid_joinstyle="round", zorder=2)
+        allp.append(bb)
+        for i, x in enumerate(xs):
+            j = int(np.argmin(np.abs(bb[:, 0] - x)))
+            up = 1 if i % 2 == 0 else -1
+            end = bb[j] + np.array([0.25 * rng.normal(), up * 1.25 * math.sqrt(side) + up * 0.2])
+            sc = _bridge(bb[j], end, rng, n=26, wiggle=0.3)
+            ax.plot(sc[:, 0], sc[:, 1], color=SHELL_EDGE, lw=1.0, solid_joinstyle="round", zorder=2)
+            ax.add_patch(Circle(tuple(bb[j]), 0.12, fc=INK, ec="none", zorder=3))
+            allp.append(sc)
+    if len(rows) == 1:
+        _rg_circle(ax, np.vstack(allp))
+    caption(ax, 0, -H / 2 - 1.1, note or f"backbone (blue) with f = {f} side chains, λ = {lam:g}")
+    return ax
+
+
+def polymer_dendrimer(fig, p, *, shells, note="", seed=9):
+    """Tri-functional dendrimer: three branches from the core, every segment ends in a branch point with two
+    further segments; shells drawn radially (colours alternate by shell). Dashed: R_g of the drawing."""
+    rng = np.random.default_rng(seed)
+    g = max(0, min(int(math.floor(float(shells))), 6))
+    if g == 0:
+        return polymer_coil(fig, p, note=note or "g = 0: linear chain")
+    ax = _ax(fig, (-g - 0.6, g + 0.6), (-g - 1.5, g + 0.6))
+    nodes = [(0.0, 0.0, 0.0, 2 * math.pi)]  # x, y, angular sector
+    allp = []
+    for k in range(1, g + 1):
+        new = []
+        for x, y, a0, a1 in nodes:
+            m = 3 if k == 1 else 2
+            for i in range(m):
+                b0 = a0 + (a1 - a0) * i / m
+                b1 = a0 + (a1 - a0) * (i + 1) / m
+                phi = 0.5 * (b0 + b1)
+                end = (k * math.cos(phi), k * math.sin(phi))
+                seg = _bridge((x, y), end, rng, n=20, wiggle=0.22)
+                ax.plot(seg[:, 0], seg[:, 1], color=CORE_EDGE if k % 2 else SHELL_EDGE, lw=1.0 if g < 5 else 0.7,
+                        solid_joinstyle="round", zorder=2)
+                allp.append(seg)
+                new.append((end[0], end[1], b0, b1))
+        nodes = new
+    ax.add_patch(Circle((0, 0), 0.1, fc=INK, ec="none", zorder=4))
+    _rg_circle(ax, np.vstack(allp))
+    n = 3 * (2**g - 1)
+    caption(ax, 0, -g - 1.0, note or f"g = {g} shells, n = {n} segments; dashed: R_g")
+    return ax
+
+
+def polymer_hyperbranched(fig, p, *, kind="hyperbranched", f=3, alpha=0.3, note="", seed=21):
+    """Randomly branched molecule: kind "hyperbranched" (AB2 monomers: every unit has two B groups, branching
+    with probability alpha) or "polycondensate" (f-functional monomers, every group has reacted with probability
+    alpha; unreacted groups drawn as short ticks). Grown as a cascade tree in 2D; dashed: R_g of the drawing."""
+    f = max(2, min(int(round(float(f))), 6))
+    alpha = min(max(float(alpha), 0.05), 0.9)
+    for trial in range(200):  # a molecule of a size that shows the branching
+        pos, edges, stubs = _grow_cascade(np.random.default_rng(seed + trial), kind, f, alpha)
+        if 18 <= len(pos) <= 70:
+            break
+    rng = np.random.default_rng(seed)
+    P = np.array(pos)
+    P -= P.mean(axis=0)
+    ext = np.abs(P).max() + 1.0
+    ax = _ax(fig, (-ext, ext), (-1.2 * ext, ext))
+    for a, b in edges:
+        seg = _bridge(P[a], P[b], rng, n=10, wiggle=0.15)
+        ax.plot(seg[:, 0], seg[:, 1], color=CORE_EDGE, lw=1.0, zorder=2)
+    for idx, ang in stubs:
+        d = 0.28 * np.array([math.cos(ang), math.sin(ang)])
+        ax.plot([P[idx, 0], P[idx, 0] + d[0]], [P[idx, 1], P[idx, 1] + d[1]], color=SHELL_EDGE, lw=1.0, zorder=2)
+    for c in P:
+        ax.add_patch(Circle(tuple(c), 0.13, fc=CORE, ec=CORE_EDGE, lw=0.6, zorder=3))
+    _rg_circle(ax, P)
+    caption(ax, 0, -1.12 * ext, note)
+    return ax
+
+
+def _grow_cascade(rng, kind, f, alpha):
+    pos = [np.zeros(2)]
+    edges, stubs = [], []
+    front = [(0, None)]
+    while front and len(pos) < 70:
+        new = []
+        for idx, came in front:
+            ngroups = (f if came is None else f - 1) if kind == "polycondensate" else (2 if came is not None else 3)
+            base = rng.random() * 2 * math.pi if came is None else came
+            for gi in range(ngroups):
+                if came is None:
+                    ang = base + 2 * math.pi * (gi + 0.5) / ngroups
+                else:
+                    ang = base + (gi - (ngroups - 1) / 2) * 1.1 + 0.3 * rng.normal()
+                prob = alpha if kind == "polycondensate" else (0.92 if gi == 0 else alpha)
+                if rng.random() < prob and len(pos) < 70:
+                    pos.append(pos[idx] + np.array([math.cos(ang), math.sin(ang)]))
+                    edges.append((idx, len(pos) - 1))
+                    new.append((len(pos) - 1, ang))
+                elif kind == "polycondensate":
+                    stubs.append((idx, ang))
+        front = new
+    return pos, edges, stubs
+
+
+def polymer_confined(fig, p, *, kind="slit", width=3.0, note="", seed=13):
+    """Gaussian chain between walls: kind "free" (no walls), "slit" (two walls, the chain is free along x and z) or
+    "tube" (narrow channel along x, drawn in side view). "harmonic": a channel with a soft (harmonic) wall, drawn as
+    a shaded band whose darkness grows with the potential. width: confined size in units of the step length; the
+    transverse coordinate of the random walk is squeezed into it (projection of a strongly confined chain)."""
+    rng = np.random.default_rng(seed)
+    w = _walk(260, rng, False)
+    w -= w.mean(axis=0)
+    xs = w[:, 0] * 1.25
+    if kind == "free":
+        ys = w[:, 1]
+    else:
+        y = w[:, 1] - w[:, 1].mean()
+        ys = y / (np.abs(y).max() + 1e-9) * 0.45 * width if kind != "harmonic" else np.tanh(y / 3.0) * 0.45 * width
+    half = max(np.abs(xs).max(), 4.0) + 0.8
+    ax = _ax(fig, (-half, half), (-0.75 * half, 0.6 * half))
+    if kind in ("slit", "tube"):
+        for s in (-1, 1):
+            yw = s * 0.5 * width
+            ax.add_patch(Rectangle((-half, yw if s > 0 else yw - 0.35), 2 * half, 0.35, fc=GRID, ec=MUTED, lw=0.8,
+                                   hatch="////", zorder=1))
+        dim(ax, (half - 0.6, -0.5 * width), (half - 0.6, 0.5 * width), r"$\ll R_0$",
+            offset=(-0.5, 0.0))
+    elif kind == "harmonic":
+        for k in range(1, 7):
+            yb = 0.5 * width * (0.55 + 0.12 * k)
+            for s in (-1, 1):
+                ax.add_patch(Rectangle((-half, s * yb if s > 0 else -yb - 0.12 * 0.5 * width), 2 * half,
+                                       0.12 * 0.5 * width, fc=SHELL, ec="none", alpha=0.12 * k, zorder=1))
+        ax.plot([-half, half], [0, 0], color=MUTED, lw=0.6, ls=(0, (4, 3)), zorder=1)
+        caption(ax, -half + 0.3, 0.5 * width + 0.6, "harmonic potential ∝ r²", ha="left")
+    ax.plot(xs, ys, color=CORE_EDGE, lw=1.0, solid_joinstyle="round", zorder=2)
+    ax.add_patch(Circle((xs[0], ys[0]), 0.25, fc=CORE_EDGE, ec="none", zorder=3))
+    caption(ax, 0, -0.68 * half, note)
+    return ax

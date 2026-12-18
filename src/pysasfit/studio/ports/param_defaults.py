@@ -812,21 +812,21 @@ for _n in ("ff_ellsh_sd_homoxs", "ff_ellsh_sd_bilayergauss", "ff_cylsh_sd_homoxs
 _CB8 = {"zeta": {"default": 10.0, "lower": 1.0, "lower_open": True, "kind": "count", "doc": "side chains per backbone"},
         "lambda": {"default": 0.5, "lower": 0.0, "upper": 1.0, "kind": "fraction", "doc": "backbone mass fraction"},
         "I0": {"default": 1.0}}
-OVERRIDES["ff_comb_hetero"] = {"a": _L8(5.0, "radius of gyration"), **_CB8}
-OVERRIDES["ff_comb_random"] = {"a": _L8(5.0, "radius of gyration"), **_CB8}
-OVERRIDES["ff_comb_regular"] = {"Rg": _L8(5.0, "radius of gyration"), **_CB8}
-OVERRIDES["ff_ideal_dendrimer"] = {"a": _L8(1.0, "segment radius of gyration"),
-                                   "g": {"default": 3.0, "lower": 0.0, "upper": 9.0, "kind": "count",
-                                         "doc": "generation (fractional values interpolate)"}}
+OVERRIDES["ff_comb_hetero"] = {"a": _L8(5.0, "R_g of the linear chain of the same total mass"), **_CB8}
+OVERRIDES["ff_comb_random"] = {"a": _L8(5.0, "R_g of the linear chain of the same total mass"), **_CB8}
+OVERRIDES["ff_comb_regular"] = {"Rg": _L8(5.0, "R_g of the linear chain of the same total mass"), **_CB8}
+OVERRIDES["ff_ideal_dendrimer"] = {"a": _L8(1.0, "R_g of the linear chain of all segments"),
+                                   "g": {"default": 3.0, "lower": 0.0, "upper": 10.0, "kind": "count",
+                                         "doc": "branching shells (fractional values interpolate)"}}
 OVERRIDES["ff_fract_hyperbranched_polym"] = {
     "Rg": _L8(5.0, "radius of gyration"),
     "d": {"default": 2.0, "lower": 1.0, "upper": 3.0, "kind": "dimensionless", "doc": "fractal dimension"},
     "C": {"default": 0.5, "lower": 0.0, "upper": 1.0, "kind": "dimensionless", "doc": "branching parameter"}}
 OVERRIDES["ff_f_funct_homo_polym"] = {
-    "sigma": {"default": 1.0, "lower": 0.0, "lower_open": True, "kind": "length", "doc": "segment length"},
+    "sigma": {"default": 1.0, "lower": 0.0, "lower_open": True, "kind": "length", "doc": "bond length (rms distance of linked units)"},
     "f": {"default": 3.0, "lower": 1.0, "lower_open": True, "kind": "count", "doc": "functionality"},
-    "alpha": {"default": 0.2, "lower": 0.0, "upper": 1.0, "kind": "fraction", "doc": "branching probability"},
-    "type": {"default": 1.0, "lower": 0.0, "upper": 3.0, "kind": "count", "doc": "0: Zimm, 1: Burchard, 2, 3: excl. vol."}}
+    "alpha": {"default": 0.2, "lower": 0.0, "upper": 1.0, "kind": "fraction", "doc": "extent of reaction (fraction of reacted groups)"},
+    "type": {"default": 1.0, "lower": 0.0, "upper": 3.0, "kind": "count", "doc": "0: Zimm form, 1: cascade theory, 2, 3: excl. vol."}}
 _HX8 = {"P": _L8(5.0, "pitch"), "H": _L8(50.0, "height of the helix"), "eta_solv": {"default": 0.0}}
 OVERRIDES["ff_round_helix"] = {**_HX8, "r1": _L8(0.5, "strand radius 1"), "delta_1": _L8(1.5, "helix radius 1"),
                                "r2": _L8(0.5, "strand radius 2"), "delta_2": _L8(1.5, "helix radius 2"),
