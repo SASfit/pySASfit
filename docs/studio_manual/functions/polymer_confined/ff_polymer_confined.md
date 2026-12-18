@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_polymer_confined)=
 # Gaussian chain under strong confinement (channel, film)
 

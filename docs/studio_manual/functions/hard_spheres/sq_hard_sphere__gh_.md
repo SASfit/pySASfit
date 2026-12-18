@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_hard_sphere__gh_)=
 # Hard spheres, Verlet–Weis / Henderson–Grundke
 

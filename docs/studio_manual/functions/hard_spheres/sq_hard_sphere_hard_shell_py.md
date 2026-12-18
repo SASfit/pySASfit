@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_hard_sphere_hard_shell_py)=
 # Hard spheres with a hard shell, Percus–Yevick
 

@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_paracrystalline)=
 # Paracrystalline finite stack
 

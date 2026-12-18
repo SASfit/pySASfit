@@ -1,0 +1,28 @@
+# Form factors: deformed and partly oriented obj.
+
+Functions of the menu group **deformed and partly oriented obj.** that have a sheet so far (8).
+
+| function | sheet | plugin |
+|---|---|---|
+| `ff_we__deformed_polym__netw_` | [Labelled chain in a stretched network (Warner–Edwards tube model)](deformed_polymer_network/ff_we__deformed_polym__netw_.md) | `deformed_polymer_network` |
+| `ff_hsh__deformed_polym__netw_` | [Labelled chain in a stretched network (Heinrich–Straube–Helmis tube model)](deformed_polymer_network/ff_hsh__deformed_polym__netw_.md) | `deformed_polymer_network` |
+| `ff_we__deformed_ringpolym__netw_` | [Labelled ring in a stretched network (Warner–Edwards tube model)](deformed_polymer_network/ff_we__deformed_ringpolym__netw_.md) | `deformed_polymer_network` |
+| `ff_hsh__deformed_ringpolym__netw_` | [Labelled ring in a stretched network (Heinrich–Straube–Helmis tube model)](deformed_polymer_network/ff_hsh__deformed_ringpolym__netw_.md) | `deformed_polymer_network` |
+| `ff_deformed_ring_polymer__bmb_` | [Affinely deformed ring polymer (Bensafi–Maschke–Benmouna)](deformed_polymers/ff_deformed_ring_polymer__bmb_.md) | `deformed_polymers` |
+| `ff_deformed_generalized_gaussian_chain` | [Affinely deformed generalized Gaussian chain](deformed_polymers/ff_deformed_generalized_gaussian_chain.md) | `deformed_polymers` |
+| `ff_deformed_ring_polymer__bz_` | [Affinely deformed ring polymer (Bloomfield–Zimm distances)](deformed_polymers/ff_deformed_ring_polymer__bz_.md) | `deformed_polymers` |
+| `ff_reptating_chain` | [Reptating chain after a stretching step (Hong–Noolandi)](reptating_chain/ff_reptating_chain.md) | `reptating_chain` |
+
+:::{toctree}
+:hidden:
+:maxdepth: 1
+
+deformed_polymer_network/ff_we__deformed_polym__netw_
+deformed_polymer_network/ff_hsh__deformed_polym__netw_
+deformed_polymer_network/ff_we__deformed_ringpolym__netw_
+deformed_polymer_network/ff_hsh__deformed_ringpolym__netw_
+deformed_polymers/ff_deformed_ring_polymer__bmb_
+deformed_polymers/ff_deformed_generalized_gaussian_chain
+deformed_polymers/ff_deformed_ring_polymer__bz_
+reptating_chain/ff_reptating_chain
+:::

@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_mass_fractal_incl__nn_pertubation)=
 # Mass fractal with nearest-neighbour shell (Dimon et al.)
 

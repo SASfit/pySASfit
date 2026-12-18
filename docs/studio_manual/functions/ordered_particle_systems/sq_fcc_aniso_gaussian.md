@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_fcc_aniso_lorentzian)=
 (sq_fcc_aniso_pearson)=
 (sq_fcc_aniso_gaussian)=

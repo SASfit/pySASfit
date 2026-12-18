@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_fcc_iso_lorentzian)=
 (sq_fcc_iso_pearson)=
 (sq_fcc_iso_gaussian)=

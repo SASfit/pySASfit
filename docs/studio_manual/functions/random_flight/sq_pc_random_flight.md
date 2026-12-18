@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_pc_random_flight)=
 # Random flight with fluctuating step length
 

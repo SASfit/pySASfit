@@ -82,8 +82,8 @@ Gaussian ring) and against the large-q asymptotics.
 | ff_ringpolymerBMB | polymer_rings | ~1e-14 | isotropic; = pySEB FloryLoop (1e-11). C fixed 2026-12-13: scratch values in the caller's p[MAXPAR-4..-1] (now a local copy) |
 | ff_ringpolymerBZ | polymer_rings | ~1e-14 | isotropic; C fixed 2026-12-13 as BMB |
 | ff_we/hsh__deformed_polym__netw_ | deformed_polymer_network | ~1e-12 | tube models, split at the end-point layer |
-| ff_we/hsh__deformed_ringpolym__netw_ | deformed_polymer_network | ~1e-12 | rings, symmetric half interval |
-| ff_reptating_chain | reptating_chain | ~1e-15 | C ignores I0 and loses digits in D(x) for q Rg < ~0.01 |
+| ff_we/hsh__deformed_ringpolym__netw_ | deformed_polymer_network | ~1e-12 | rings, symmetric half interval; 2026-12-18 C: q, ψ in a local parameter copy (were written into the caller's p[MAXPAR-2..-1]); same for the deformed_polymers ψ and the reptating chain |
+| ff_reptating_chain | reptating_chain | ~1e-14 | C fixed 2026-11-17 (I0, D(x)); 2026-12-18 C and port add the tail of the H series (n > 99; at t = 0 the truncation gave up to 2 % at q Rg = 60, now I = D(β) exactly) |
 | ff_polymer/ring_under_shearflow | shearflow | ~1e-15 | sector average with 32 Gauss-Legendre nodes |
 | ff_polymer/ring_under_shearflow1 | shearflow | ~1e-15 | |
 | ff_polymer/ring_under_shearflow2 | shearflow | ~1e-11 | two-stage form factor in closed form (polymer), kinks as segment edges (ring) |

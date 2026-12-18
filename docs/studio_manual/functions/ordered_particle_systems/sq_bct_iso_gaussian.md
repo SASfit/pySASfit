@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_bct_iso_lorentzian)=
 (sq_bct_iso_pearson)=
 (sq_bct_iso_gaussian)=

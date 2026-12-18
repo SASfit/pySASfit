@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_sq_aniso_lorentzian)=
 (sq_sq_aniso_pearson)=
 (sq_sq_aniso_gaussian)=

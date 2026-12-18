@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_crec_iso_lorentzian)=
 (sq_crec_iso_pearson)=
 (sq_crec_iso_gaussian)=

@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_paracrystalline_sum)=
 # Paracrystalline finite stack — Gaussian distribution of N (sum)
 

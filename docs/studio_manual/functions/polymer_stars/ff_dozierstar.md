@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_dozierstar)=
 # Star polymer after Dozier (Guinier + blob term)
 

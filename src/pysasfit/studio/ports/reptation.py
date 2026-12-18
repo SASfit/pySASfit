@@ -16,7 +16,8 @@ Differences to the C code:
 * the C function never multiplies with I0 (p[0] is ignored);
 * D(x) = 2(x-1+e^{-x})/x² loses all digits for small x (relative error ~1e-16/x², i.e. 1e-4 at q Rg = 1e-3);
 * ``psi < 0`` is checked on the scratch value before it is set, θ0 < 0 and ψ < 0 are rejected;
-* H stops when a term changes the sum by less than 1e-10 (the port sums n = 1 ... 99).
+* H: n = 1 ... 99 plus the closed-form tail (C since 2026-12-18 the same; before, C stopped when a term changed the
+  sum by less than 1e-10).
 
 ``c_compat=True`` reproduces the first two points (used for the comparison with the C library).
 """
@@ -58,17 +59,36 @@ def _debye_c(x):
         return np.where(x == 0, 1.0, 2 * (x - 1 + np.exp(-x)) / (x * x))
 
 
+def _h0(x):
+    """H(x, t = 0) = 96/π² Σ_odd 1/(n²(n²π² + x²)) = 12/x² - 24 tanh(x/2)/x³ (from Σ_odd 1/(n²π² + x²) = tanh(x/2)/(4x))."""
+    x = np.abs(np.asarray(x, float))
+    small = x < 0.1
+    xs = np.where(small, 1.0, x)
+    x2 = x * x
+    ser = 1.0 - x2 / 10.0 + 17.0 * x2**2 / 1680.0 - 31.0 * x2**3 / 30240.0 + 1.0386e-4 * x2**4
+    return np.where(small, ser, 12.0 / xs**2 - 24.0 * np.tanh(xs / 2.0) / xs**3)
+
+
+_HTAIL_N = _N[-1] + 2.0  # first omitted odd n
+
+
 def _h(x, y, ttau):
-    """H(x, y); x and y broadcast, n on a new last axis."""
+    """H(x y, t/(τ y²)) = Σ_{n odd} 96/(πn)² / ((nπ)² + (xy)²) exp(-(n/y)² t/τ); x and y broadcast.
+
+    Terms n <= 99 are summed; the rest (which decays only like n⁻⁴ for t -> 0) is added as the exact t = 0 tail
+    H(xy, 0) - Σ_{n<=99} times the damping exp(-(101/y)² t/τ) of the first omitted term (2026-12-18; before, the
+    truncation made S(t = 0) deviate from D(β) by up to 2 % at q R_g = 60)."""
     y0 = np.asarray(y, float)
     x = np.asarray(x, float)[..., None]
     y = y0[..., None]
     n = _N
     term = 96.0 / (math.pi * n) ** 2 / ((n * math.pi) ** 2 + (x * y) ** 2)
+    tail = _h0(x[..., 0] * y0) - np.sum(term, axis=-1)
     if ttau != 0.0:
         with np.errstate(divide="ignore", over="ignore"):
             term = term * np.exp(-((n / y) ** 2) * ttau)
-    return np.where(y0 == 0, 0.0, np.sum(term, axis=-1))
+            tail = tail * np.exp(-((_HTAIL_N / y0) ** 2) * ttau)
+    return np.where(y0 == 0, 0.0, np.sum(term, axis=-1) + tail)
 
 
 def ff_reptating_chain(q, p, psi=None, c_compat=False):

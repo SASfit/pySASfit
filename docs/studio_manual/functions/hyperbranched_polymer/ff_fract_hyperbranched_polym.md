@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_fract_hyperbranched_polym)=
 # Hyperbranched polymer, fractal approach (Burchard 2004)
 

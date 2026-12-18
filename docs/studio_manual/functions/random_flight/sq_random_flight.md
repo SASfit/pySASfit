@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_random_flight)=
 # Random flight of n points
 

@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_two_yukawa)=
 # Two-Yukawa fluid (MSA)
 

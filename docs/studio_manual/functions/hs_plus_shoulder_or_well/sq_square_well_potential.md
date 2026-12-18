@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_square_well_potential)=
 # Square-well potential (Sharma & Sharma)
 

@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_hard_sphere__cs_)=
 # Hard spheres, rational-function approximation (Carnahan–Starling)
 

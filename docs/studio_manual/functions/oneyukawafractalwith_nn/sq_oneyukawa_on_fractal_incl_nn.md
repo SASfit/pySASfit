@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_oneyukawa_on_fractal_incl_nn)=
 # Yukawa fluid of fractal clusters
 

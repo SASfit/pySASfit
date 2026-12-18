@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_gauss3)=
 # Gaussian coil (Debye function), I(0) from molar mass and density
 

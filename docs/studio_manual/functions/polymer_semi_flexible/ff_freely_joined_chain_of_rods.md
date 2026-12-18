@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_freely_joined_chain_of_rods)=
 # Freely jointed chain of rods
 

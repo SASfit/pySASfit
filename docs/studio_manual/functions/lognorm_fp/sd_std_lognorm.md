@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sd_std_lognorm)=
 # LogNorm (standard, with shape parameter p)
 

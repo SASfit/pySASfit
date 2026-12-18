@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_crec_aniso_lorentzian)=
 (sq_crec_aniso_pearson)=
 (sq_crec_aniso_gaussian)=

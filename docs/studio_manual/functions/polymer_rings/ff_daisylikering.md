@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_daisylikering)=
 # Daisy-like ring (m loops joined at one point)
 

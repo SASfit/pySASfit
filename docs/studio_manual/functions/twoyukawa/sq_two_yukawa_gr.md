@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_two_yukawa_gr)=
 # Two-Yukawa pair correlation function g(r)
 

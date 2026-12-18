@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_spherical_shell_i)=
 # Spherical shell i
 

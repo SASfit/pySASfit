@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_kholodenko_worm)=
 # Worm-like chain (Kholodenko)
 

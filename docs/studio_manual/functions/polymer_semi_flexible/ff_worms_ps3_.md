@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_worms_ps3_)=
 # Worm-like chain (Pedersen–Schurtenberger, method 3), with or without excluded volume
 

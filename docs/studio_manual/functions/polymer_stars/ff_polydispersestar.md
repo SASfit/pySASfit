@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_polydispersestar)=
 # Star of polydisperse Gaussian arms (Burchard)
 

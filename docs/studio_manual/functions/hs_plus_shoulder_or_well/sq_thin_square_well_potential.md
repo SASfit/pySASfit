@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_thin_square_well_potential)=
 # Thin square well (Menon, Manohar & Rao)
 

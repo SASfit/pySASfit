@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_mass_fractal__overapsph_cut_off_)=
 # Mass fractal, overlap-sphere cut-off
 

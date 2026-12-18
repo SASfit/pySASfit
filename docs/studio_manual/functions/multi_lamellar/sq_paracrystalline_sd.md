@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_paracrystalline_sd)=
 # Paracrystalline finite stack — Gaussian distribution of N (integral)
 

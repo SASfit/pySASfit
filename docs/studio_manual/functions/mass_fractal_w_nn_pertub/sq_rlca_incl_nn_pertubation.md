@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_rlca_incl_nn_pertubation)=
 # RLCA cluster with nearest-neighbour shell (Lattuada et al.)
 

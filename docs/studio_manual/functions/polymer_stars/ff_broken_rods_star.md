@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_broken_rods_star)=
 # Star of rigid rods
 

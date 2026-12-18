@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_sc_iso_lorentzian)=
 (sq_sc_iso_pearson)=
 (sq_sc_iso_gaussian)=

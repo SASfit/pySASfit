@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_fract_branched_polym)=
 # Branched polymer, mass-fractal scaling model (Hammouda)
 

@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_square_well_zepeda_lopez)=
 # Square-well potential (Zepeda-López et al.)
 

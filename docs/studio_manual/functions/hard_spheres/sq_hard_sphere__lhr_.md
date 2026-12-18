@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_hard_sphere__lhr_)=
 # Hard spheres, rational-function approximation (López de Haro–Robles)
 

@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_dlca_incl_nn_pertubation)=
 # DLCA cluster with nearest-neighbour shell (Lattuada et al.)
 

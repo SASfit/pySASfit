@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_perfect_ordered_sum)=
 # Perfect finite stack — Gaussian distribution of N (sum)
 

@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_gauss_exvol_star)=
 # Star of arms with excluded volume
 

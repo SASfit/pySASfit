@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_perfect_ordered)=
 # Perfect finite stack
 

@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_hard_sphere__4_3_)=
 # Hard spheres, rational-function approximation (Padé (4,3))
 

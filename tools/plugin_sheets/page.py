@@ -172,7 +172,10 @@ def write(sheet, spec, out_dir, *, rel_fig="fig"):
         extra_plots.append((figs[key], caption))
     numbers = figures.key_numbers(spec, sheet, p)
 
-    L = [f"({v})=" for v in sheet.variants] + [f"({name})=", f"# {sheet.title}", ""]
+    # every sheet starts on a new page in the PDF book (raw LaTeX, ignored by the HTML builder); the labels stay
+    # directly in front of the title they point to
+    L = ["```{raw} latex", "\\clearpage", "```", ""]
+    L += [f"({v})=" for v in sheet.variants] + [f"({name})=", f"# {sheet.title}", ""]
     L.append(f"`{name}` · {TYPE_NAMES.get(prefix, prefix)} · plugin `{coll}`")
     L.append("")
     exports = [f"`sasfit_{name}`"] + [f"`sasfit_{v}`" for v in sheet.variants]

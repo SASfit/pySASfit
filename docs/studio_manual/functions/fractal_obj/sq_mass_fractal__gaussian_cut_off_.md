@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_mass_fractal__gaussian_cut_off_)=
 # Mass fractal, Gaussian cut-off
 

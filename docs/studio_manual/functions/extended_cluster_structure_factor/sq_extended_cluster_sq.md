@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_extended_cluster_sq)=
 # Hard spheres plus clusters (extended cluster structure factor)
 

@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_broken_worms_star)=
 # Star of worm-like arms (Koyama statistics)
 

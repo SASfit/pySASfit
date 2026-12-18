@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_mass_fractal__exp__x_a__cut_off_)=
 # Mass fractal, stretched-exponential cut-off
 

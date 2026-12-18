@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_hard_sphere__mv_)=
 # Hard spheres, rational-function approximation (Malijevský–Veverka)
 

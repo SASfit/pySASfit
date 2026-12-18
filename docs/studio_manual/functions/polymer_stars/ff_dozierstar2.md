@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_dozierstar2)=
 # Star polymer after Dozier, blob term scaled by the arm number
 

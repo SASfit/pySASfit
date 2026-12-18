@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_two_piecewise_constant)=
 # Hard spheres with two square steps (RFA)
 

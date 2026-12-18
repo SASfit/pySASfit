@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_f_funct_homo_polym)=
 # Randomly branched f-functional polycondensate (cascade theory)
 

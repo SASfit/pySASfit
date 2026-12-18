@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_comb_regular)=
 # Regular comb of Gaussian chains (Casassa–Berry)
 

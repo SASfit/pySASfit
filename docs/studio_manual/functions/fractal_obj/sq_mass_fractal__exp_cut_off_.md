@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_mass_fractal__exp_cut_off_)=
 # Mass fractal, exponential cut-off (Teixeira)
 

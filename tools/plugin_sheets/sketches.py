@@ -976,3 +976,44 @@ def polymer_confined(fig, p, *, kind="slit", width=3.0, note="", seed=13):
     ax.add_patch(Circle((xs[0], ys[0]), 0.25, fc=CORE_EDGE, ec="none", zorder=3))
     caption(ax, 0, -0.68 * half, note)
     return ax
+
+
+def deformed_chain(fig, p, *, lam=2.0, theta=0.0, kind="chain", tube=False, note="", seed=17):
+    """Chain (or ring) before and after a uniaxial stretch by lam along the direction theta (degrees) in the
+    detector plane: the undeformed coil (grey, left) and the deformed one (blue, right, x' = lam x along the
+    stretching direction, y' = y/sqrt(lam) perpendicular). tube: the deformed chain is drawn with a smoothed tube
+    around its mean path (tube model of a network). Arrows: stretching direction."""
+    rng = np.random.default_rng(seed)
+    if kind == "ring":
+        w = _loop(140, rng, False)[:, :2]
+        w = np.vstack([w, w[:1]])
+    else:
+        w = _walk(140, rng, False)[:, :2]
+    w = w - w.mean(axis=0)
+    th = math.radians(theta)
+    R = np.array([[math.cos(th), -math.sin(th)], [math.sin(th), math.cos(th)]])
+    lam = max(float(lam), 1e-3)
+    S = np.diag([lam, 1.0 / math.sqrt(lam)])
+    wd = w @ R @ S @ R.T  # rotate into the stretching frame, stretch, rotate back
+    ext = max(np.abs(w).max(), np.abs(wd).max()) + 1.0
+    ax = _ax(fig, (-2.4 * ext, 2.4 * ext + 0.6 * ext), (-1.35 * ext, 1.15 * ext))
+    off = np.array([1.15 * ext, 0.0])
+    ax.plot(w[:, 0] - off[0], w[:, 1], color=MUTED, lw=0.9, zorder=2)
+    if tube:
+        k = 9
+        ker = np.ones(k) / k
+        sm = np.column_stack([np.convolve(wd[:, i], ker, mode="valid") for i in range(2)])
+        ax.plot(sm[:, 0] + off[0], sm[:, 1], color=SHELL, lw=9, alpha=0.55, solid_capstyle="round", zorder=1)
+    ax.plot(wd[:, 0] + off[0], wd[:, 1], color=CORE_EDGE, lw=0.9, zorder=2)
+    d = np.array([math.cos(th), math.sin(th)])
+    reach = np.abs(wd @ d).max()
+    for sg in (-1, 1):
+        a0 = off + sg * d * (reach + 0.15 * ext)
+        a1 = off + sg * d * (reach + 0.5 * ext)
+        ax.add_patch(FancyArrowPatch(tuple(a0), tuple(a1), arrowstyle="-|>", mutation_scale=10, color=INK, lw=1.0,
+                                     zorder=4))
+    caption(ax, -off[0], -1.25 * ext, "undeformed")
+    caption(ax, off[0], -1.25 * ext, f"stretched, λ = {lam:g}")
+    if note:
+        caption(ax, 0, 1.02 * ext, note)
+    return ax

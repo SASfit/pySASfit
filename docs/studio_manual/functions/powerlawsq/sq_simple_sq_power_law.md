@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (sq_simple_sq_power_law)=
 # Power-law structure factor
 

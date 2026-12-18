@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_benoitstar)=
 # Star of Gaussian arms (Benoit)
 

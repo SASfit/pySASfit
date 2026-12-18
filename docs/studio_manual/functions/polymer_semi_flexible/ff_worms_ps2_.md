@@ -1,3 +1,7 @@
+```{raw} latex
+\clearpage
+```
+
 (ff_worms_ps2_)=
 # Worm-like chain (Pedersen–Schurtenberger, method 2)
 
