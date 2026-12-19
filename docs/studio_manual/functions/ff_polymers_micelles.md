@@ -1,6 +1,6 @@
 # Form factors: polymers & micelles
 
-Functions of the menu group **polymers & micelles** that have a sheet so far (34).
+Functions of the menu group **polymers & micelles** that have a sheet so far (66).
 
 ## polymer chains
 
@@ -61,6 +61,48 @@ Functions of the menu group **polymers & micelles** that have a sheet so far (34
 | `ff_comb_hetero` | [Heterogeneous comb (random grafting, binomial number of side chains)](hyperbranched_polymer/ff_comb_hetero.md) | `hyperbranched_polymer` |
 | `ff_ideal_dendrimer` | [Ideal tri-functional dendrimer](hyperbranched_polymer/ff_ideal_dendrimer.md) | `hyperbranched_polymer` |
 
+## spherical&ellipsoidal micelles
+
+| function | sheet | plugin |
+|---|---|---|
+| `ff_sphere_chains_rw__nagg` | [Spherical micelle with Gaussian chains (N_agg, V_core)](spherical_ellipsoidal_micelles/ff_sphere_chains_rw__nagg.md) | `spherical_ellipsoidal_micelles` |
+| `ff_sphere_chains_rw_` | [Spherical micelle with Gaussian chains (R_core, n_agg)](spherical_ellipsoidal_micelles/ff_sphere_chains_rw_.md) | `spherical_ellipsoidal_micelles` |
+| `ff_sphere_chains_rw__rc` | [Spherical micelle with Gaussian chains (R_core, V_core)](spherical_ellipsoidal_micelles/ff_sphere_chains_rw__rc.md) | `spherical_ellipsoidal_micelles` |
+| `ff_sphere_chains_saw__nagg` | [Spherical micelle with self-avoiding chains (N_agg, V_core)](spherical_ellipsoidal_micelles/ff_sphere_chains_saw__nagg.md) | `spherical_ellipsoidal_micelles` |
+| `ff_sphere_chains_saw_` | [Spherical micelle with self-avoiding chains (R_core, n_agg)](spherical_ellipsoidal_micelles/ff_sphere_chains_saw_.md) | `spherical_ellipsoidal_micelles` |
+| `ff_sphere_chains_saw__rc` | [Spherical micelle with self-avoiding chains (R_core, V_core)](spherical_ellipsoidal_micelles/ff_sphere_chains_saw__rc.md) | `spherical_ellipsoidal_micelles` |
+| `ff_sphere_r__a_nagg` | [Spherical micelle with r^−α corona (N_agg, V_core)](spherical_ellipsoidal_micelles/ff_sphere_r__a_nagg.md) | `spherical_ellipsoidal_micelles` |
+| `ff_sphere_r__a` | [Spherical micelle with r^−α corona (R_core, n_agg)](spherical_ellipsoidal_micelles/ff_sphere_r__a.md) | `spherical_ellipsoidal_micelles` |
+| `ff_sphere_r__a_rc` | [Spherical micelle with r^−α corona (R_core, V_core)](spherical_ellipsoidal_micelles/ff_sphere_r__a_rc.md) | `spherical_ellipsoidal_micelles` |
+| `ff_sphere_smooth_interface_r__a_nagg` | [Spherical micelle with r^−α corona and smooth interface](spherical_ellipsoidal_micelles/ff_sphere_smooth_interface_r__a_nagg.md) | `spherical_ellipsoidal_micelles` |
+| `ff_sphere_2nd_r__a_rc` | [Spherical micelle with r^−α corona (R_core, V_tot)](spherical_ellipsoidal_micelles/ff_sphere_2nd_r__a_rc.md) | `spherical_ellipsoidal_micelles` |
+| `ff_ell_chains_rw__nagg` | [Ellipsoidal micelle with Gaussian chains (N_agg, V_core)](spherical_ellipsoidal_micelles/ff_ell_chains_rw__nagg.md) | `spherical_ellipsoidal_micelles` |
+| `ff_ell_chains_rw_` | [Ellipsoidal micelle with Gaussian chains (R_core, n_agg)](spherical_ellipsoidal_micelles/ff_ell_chains_rw_.md) | `spherical_ellipsoidal_micelles` |
+| `ff_ell_chains_rw__rc` | [Ellipsoidal micelle with Gaussian chains (R_core, V_core)](spherical_ellipsoidal_micelles/ff_ell_chains_rw__rc.md) | `spherical_ellipsoidal_micelles` |
+
+## cylindrical&rod-like micelles
+
+| function | sheet | plugin |
+|---|---|---|
+| `ff_cyl_chains_rw__nagg` | [Cylindrical micelle with Gaussian chains (N_agg, V_core)](local_cyl_micelle/ff_cyl_chains_rw__nagg.md) | `local_cyl_micelle` |
+| `ff_cyl_chains_rw__rc` | [Cylindrical micelle with Gaussian chains (R_core, V_core)](local_cyl_micelle/ff_cyl_chains_rw__rc.md) | `local_cyl_micelle` |
+| `ff_cyl_chains_rw_` | [Cylindrical micelle with Gaussian chains (R_core, n_agg)](local_cyl_micelle/ff_cyl_chains_rw_.md) | `local_cyl_micelle` |
+| `ff_worm_chains_rw__nagg` | [Worm-like micelle with Gaussian chains (n_agg, V_core)](local_cyl_micelle/ff_worm_chains_rw__nagg.md) | `local_cyl_micelle` |
+| `ff_worm_chains_rw__rc` | [Worm-like micelle with Gaussian chains (R_core, V_core)](local_cyl_micelle/ff_worm_chains_rw__rc.md) | `local_cyl_micelle` |
+| `ff_worm_chains_rw_` | [Worm-like micelle with Gaussian chains (R_core, n_agg)](local_cyl_micelle/ff_worm_chains_rw_.md) | `local_cyl_micelle` |
+| `ff_rod_chains_rw__nagg` | [Rod-like micelle with Gaussian chains (n_agg, V_core)](local_cyl_micelle/ff_rod_chains_rw__nagg.md) | `local_cyl_micelle` |
+| `ff_rod_chains_rw__rc` | [Rod-like micelle with Gaussian chains (R_core, V_core)](local_cyl_micelle/ff_rod_chains_rw__rc.md) | `local_cyl_micelle` |
+| `ff_rod_chains_rw_` | [Rod-like micelle with Gaussian chains (R_core, n_agg)](local_cyl_micelle/ff_rod_chains_rw_.md) | `local_cyl_micelle` |
+| `ff_rod__r__a_nagg` | [Rod-like micelle with r^−α corona (n_agg, V_core)](local_cyl_micelle/ff_rod__r__a_nagg.md) | `local_cyl_micelle` |
+| `ff_rod__r__a_rc` | [Rod-like micelle with r^−α corona (R_core, V_core)](local_cyl_micelle/ff_rod__r__a_rc.md) | `local_cyl_micelle` |
+| `ff_rod__r__a` | [Rod-like micelle with r^−α corona (R_core, n_agg)](local_cyl_micelle/ff_rod__r__a.md) | `local_cyl_micelle` |
+| `ff_rod_gauss_nagg` | [Rod-like micelle with Gaussian-tail corona (n_agg, V_core)](local_cyl_micelle/ff_rod_gauss_nagg.md) | `local_cyl_micelle` |
+| `ff_rod_gauss_rc` | [Rod-like micelle with Gaussian-tail corona (R_core, V_core)](local_cyl_micelle/ff_rod_gauss_rc.md) | `local_cyl_micelle` |
+| `ff_rod_gauss` | [Rod-like micelle with Gaussian-tail corona (R_core, n_agg)](local_cyl_micelle/ff_rod_gauss.md) | `local_cyl_micelle` |
+| `ff_rod_exp_nagg` | [Rod-like micelle with exponential corona (n_agg, V_core)](local_cyl_micelle/ff_rod_exp_nagg.md) | `local_cyl_micelle` |
+| `ff_rod_exp_rc` | [Rod-like micelle with exponential corona (R_core, V_core)](local_cyl_micelle/ff_rod_exp_rc.md) | `local_cyl_micelle` |
+| `ff_rod_exp` | [Rod-like micelle with exponential corona (R_core, n_agg)](local_cyl_micelle/ff_rod_exp.md) | `local_cyl_micelle` |
+
 :::{toctree}
 :hidden:
 :maxdepth: 1
@@ -99,4 +141,36 @@ hyperbranched_polymer/ff_comb_regular
 hyperbranched_polymer/ff_comb_random
 hyperbranched_polymer/ff_comb_hetero
 hyperbranched_polymer/ff_ideal_dendrimer
+spherical_ellipsoidal_micelles/ff_sphere_chains_rw__nagg
+spherical_ellipsoidal_micelles/ff_sphere_chains_rw_
+spherical_ellipsoidal_micelles/ff_sphere_chains_rw__rc
+spherical_ellipsoidal_micelles/ff_sphere_chains_saw__nagg
+spherical_ellipsoidal_micelles/ff_sphere_chains_saw_
+spherical_ellipsoidal_micelles/ff_sphere_chains_saw__rc
+spherical_ellipsoidal_micelles/ff_sphere_r__a_nagg
+spherical_ellipsoidal_micelles/ff_sphere_r__a
+spherical_ellipsoidal_micelles/ff_sphere_r__a_rc
+spherical_ellipsoidal_micelles/ff_sphere_smooth_interface_r__a_nagg
+spherical_ellipsoidal_micelles/ff_sphere_2nd_r__a_rc
+spherical_ellipsoidal_micelles/ff_ell_chains_rw__nagg
+spherical_ellipsoidal_micelles/ff_ell_chains_rw_
+spherical_ellipsoidal_micelles/ff_ell_chains_rw__rc
+local_cyl_micelle/ff_cyl_chains_rw__nagg
+local_cyl_micelle/ff_cyl_chains_rw__rc
+local_cyl_micelle/ff_cyl_chains_rw_
+local_cyl_micelle/ff_worm_chains_rw__nagg
+local_cyl_micelle/ff_worm_chains_rw__rc
+local_cyl_micelle/ff_worm_chains_rw_
+local_cyl_micelle/ff_rod_chains_rw__nagg
+local_cyl_micelle/ff_rod_chains_rw__rc
+local_cyl_micelle/ff_rod_chains_rw_
+local_cyl_micelle/ff_rod__r__a_nagg
+local_cyl_micelle/ff_rod__r__a_rc
+local_cyl_micelle/ff_rod__r__a
+local_cyl_micelle/ff_rod_gauss_nagg
+local_cyl_micelle/ff_rod_gauss_rc
+local_cyl_micelle/ff_rod_gauss
+local_cyl_micelle/ff_rod_exp_nagg
+local_cyl_micelle/ff_rod_exp_rc
+local_cyl_micelle/ff_rod_exp
 :::

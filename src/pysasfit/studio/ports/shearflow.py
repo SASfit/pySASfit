@@ -258,8 +258,8 @@ def ff_ring_under_shearflow2(q, p, psi=None, c_compat=False):
     """p = [Rg, f, alpha, beta, gamma, delta, I0, theta_0 (deg), psi (deg), Delta_theta_0 (deg)]:
     P = ∫_0^1 2(1-x) exp(-2 (q Rg)² t(x) (t(1) - t(x))) dx with the piecewise linear t(x) of the C code."""
     rg, fp, i0, th0, dth = p[0], p[1], p[6], p[7], p[9]
-    if rg < 0:
-        raise ValueError("Rg >= 0 required")
+    if rg < 0 or not 0 <= fp <= 0.5:
+        raise ValueError("Rg >= 0 and 0 <= f <= 1/2 required (t(x) has kinks at f and 1 - f)")
     q, psi = _psi(q, p, psi, 8)
     hw = math.radians(dth) / 2.0
     t, w = _sector(hw)
@@ -312,6 +312,8 @@ def _qfvg(q, varphi, phi, theta, psi):
 
 def _lin_core(p, qf, qv, qg, c_compat):
     rg, fp = p[0], abs(p[1])
+    if fp > 1 or p[15] < 0:
+        raise ValueError("|fp| <= 1 and I0 >= 0 required")
     al, be, ga, a, b, c = p[2], p[3], p[4], p[5], p[6], p[7]
     bb = (rg * al * qf) ** 2 + (rg * be * qv) ** 2 + (rg * ga * qg) ** 2
     cc = (rg * a * qf) ** 2 + (rg * b * qv) ** 2 + (rg * c * qg) ** 2
@@ -353,16 +355,24 @@ def _p_psi(psi, p2, p4):
 
 
 def ff_shearflow_lin_g2(q, p, psi=None, c_compat=False):
-    """Average over the Euler angle ψ in [0, π] with weight 1 + 5/2 P2 P_2(cos(ψ-ψ0)) + 9/2 P4 P_4(cos(ψ-ψ0)):
+    """Average over the Euler angle ψ in [0, π] with weight 1 + 5/2 P2 P_2(cos(ψ-ψ0)) + 9/2 P4 P_4(cos(ψ-ψ0)),
+    divided by its mean 1 + 5 P2/8 + 81 P4/128 (I(0) = I0):
     p[8] = psi_0, p[9] = P2, p[10] = P4, p[11] = varphi, p[14] = theta_0 (deg), φ = 0."""
     q, vphi = _psi(q, p, psi, 11)
     psis, w = gauss_legendre(128, 0.0, math.pi)
     qf, qv, qg = _qfvg(q[..., None], vphi[..., None], 0.0, math.radians(p[14]), psis)
     weight = _p_psi(psis - math.radians(p[8]), p[9], p[10])
+    # mean of the weight over [0, pi] (<P_2> = 1/4, <P_4> = 9/64): divided by since 2026-12-19, so I(0) = I0
+    norm = 1.0 + 5.0 / 8.0 * p[9] + 81.0 / 128.0 * p[10]
+    if norm <= 0:
+        raise ValueError("1 + 5 P2/8 + 81 P4/128 > 0 required")
+    if c_compat:
+        norm = 1.0  # C before 2026-12-19
     return (
         p[15]
         * np.sum(_lin_core(p, qf, qv, qg, c_compat) * weight * w, axis=-1)
         / math.pi
+        / norm
     )
 
 

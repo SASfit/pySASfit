@@ -283,7 +283,7 @@ def volume(xv, p, dist, shape, variant):
 
 
 # ---------------------------------------------------------------------------------------------- specs
-_LC = "local_cyl_micelle/sasfit_ff_"
+_LC = "plugins/local_cyl_micelle/sasfit_ff_"
 _B = ["V_brush", "eta_core", "eta_brush", "eta_solv"]
 _FIRST = {"plain": ["R_core", "n_agg"], "rc": ["R_core", "V_core"], "nagg": ["n_agg", "V_core"]}
 _TAIL = {"cyl": ["xsolv_core", "Rg", "d", "H"], "worm": ["xsolv_core", "Rg", "l", "L"],

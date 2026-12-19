@@ -351,7 +351,7 @@ def copolymer_micelle_r_a_volume(x, p, dist=0):
 
 
 # ---------------------------------------------------------------------------------------------- specs
-_LP = "local_planar_micelles/sasfit_ff_"
+_LP = "plugins/local_planar_micelles/sasfit_ff_"
 _COMMON = ["V_brush", "eta_core", "eta_brush", "eta_sol", "xsolv_core", "Rg", "d"]
 _FIRST = {"plain": ["L_core", "nagg"], "lc": ["L_core", "V_core"], "nagg": ["nagg", "V_core"]}
 _SHAPE_PARS = {"disc": ["D", "dummy"], "sph": ["R", "dummy"], "ell": ["R", "epsilon"], "cyl": ["R", "L"]}

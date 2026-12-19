@@ -1017,3 +1017,121 @@ def deformed_chain(fig, p, *, lam=2.0, theta=0.0, kind="chain", tube=False, note
     if note:
         caption(ax, 0, 1.02 * ext, note)
     return ax
+
+
+def sheared_chain(fig, p, *, sx=1.6, sz=0.85, tilt=0.0, kind="chain", theta=0.0, axes=("flow", "vorticity"),
+                  note="", seed=17):
+    """Chain (or ring) at rest (grey, left) and in steady shear flow (blue, right) as seen on the detector: the
+    deformed coil is stretched by sx along the flow direction (at the angle theta, degrees) and by sz along the
+    perpendicular axis (vorticity in the flow-vorticity plane), optionally tilted by tilt (degrees, the tilt
+    towards the flow seen in the flow-gradient plane). Arrows of increasing length: the shear flow."""
+    rng = np.random.default_rng(seed)
+    if kind == "ring":
+        w = _loop(140, rng, False)[:, :2]
+        w = np.vstack([w, w[:1]])
+    else:
+        w = _walk(140, rng, False)[:, :2]
+    w = w - w.mean(axis=0)
+    th = math.radians(theta + tilt)
+    R = np.array([[math.cos(th), -math.sin(th)], [math.sin(th), math.cos(th)]])
+    S = np.diag([max(sx, 1e-3), max(sz, 1e-3)])
+    wd = w @ S @ R.T
+    ext = max(np.abs(w).max(), np.abs(wd).max()) + 1.0
+    ax = _ax(fig, (-2.4 * ext, 3.6 * ext), (-1.45 * ext, 1.25 * ext))
+    off = np.array([1.1 * ext, 0.0])
+    ax.plot(w[:, 0] - off[0], w[:, 1], color=MUTED, lw=0.9, zorder=2)
+    ax.plot(wd[:, 0] + off[0], wd[:, 1], color=CORE_EDGE, lw=0.9, zorder=2)
+    # shear profile on the right: velocity grows with the distance from the bottom
+    t0 = math.radians(theta)
+    d = np.array([math.cos(t0), math.sin(t0)])
+    n = np.array([-d[1], d[0]])
+    x0 = off + np.array([1.7 * ext, 0.0])
+    for k, h in enumerate(np.linspace(-0.8, 0.8, 5)):
+        a0 = x0 + n * h * ext - d * 0.35 * ext
+        a1 = a0 + d * (0.25 + 0.45 * k / 4) * ext
+        ax.add_patch(FancyArrowPatch(tuple(a0), tuple(a1), arrowstyle="-|>", mutation_scale=8, color=INK, lw=0.9,
+                                     zorder=4))
+    caption(ax, x0[0], -1.1 * ext, axes[0] + " →")
+    caption(ax, -off[0], -1.3 * ext, "at rest")
+    caption(ax, off[0], -1.3 * ext, "in shear flow")
+    if note:
+        caption(ax, 0.2 * ext, 1.08 * ext, note)
+    return ax
+
+
+def micelle_brush(fig, p, *, r, rg, d=1.0, eps=1.0, n=14, note="", seed=23):
+    """Block copolymer micelle: core (sphere, or spheroid with polar semi-axis eps·r drawn vertically) of radius r
+    with n Gaussian chains (radius of gyration rg) grafted to its surface; the dashed circle marks R + d·R_g, where
+    the chain centres are placed in Pedersen's model."""
+    rng = np.random.default_rng(seed)
+    r = max(float(r), 1e-6)
+    rg = max(float(rg), 0.0)
+    a, c = r, eps * r
+    ext = max(a, c) + 3.0 * rg + 0.15 * r
+    ax = _ax(fig, (-1.25 * ext, 1.25 * ext), (-1.2 * ext, 1.25 * ext))
+    ax.add_patch(Ellipse((0, 0), 2 * a, 2 * c, facecolor=CORE, edgecolor=CORE_EDGE, lw=1.2, zorder=0.8))
+    nseg = 30
+    step = rg * math.sqrt(6.0 / nseg)
+    for k in range(n):
+        t = 2 * math.pi * (k + 0.5 * rng.random()) / n
+        x0, y0 = a * math.cos(t), c * math.sin(t)
+        nx, ny = math.cos(t) / a, math.sin(t) / c
+        nn = math.hypot(nx, ny)
+        nx, ny = nx / nn, ny / nn
+        w = np.cumsum(rng.normal(0.0, step / math.sqrt(2), (nseg, 2)), axis=0)
+        w = w + np.outer(np.arange(1, nseg + 1) * 0.12 * step, [nx, ny])  # chains leave the core
+        w = np.clip(w, -ext, ext)
+        ax.plot(np.r_[x0, x0 + w[:, 0]], np.r_[y0, y0 + w[:, 1]], color=SHELL_EDGE, lw=0.8, zorder=0.5)
+    if eps == 1.0 and d > 0:
+        ax.add_patch(Circle((0, 0), r + d * rg, fill=False, ls=(0, (3, 3)), color=MUTED, lw=0.8, zorder=3))
+        dim(ax, (0, 0), (-(r + d * rg) * 0.707, -(r + d * rg) * 0.707), "R + dR_g", both=False, offset=(-0.32 * ext, -0.26 * ext))
+    dim(ax, (0, 0), (a, 0), "R", both=False, offset=(0, -0.07 * ext))
+    if eps != 1.0:
+        dim(ax, (0, 0), (0, c), "εR", both=False, offset=(-0.1 * ext, 0))
+    if note:
+        caption(ax, 0, 1.12 * ext, note)
+    return ax
+
+
+def cyl_micelle(fig, p, *, r, h, rg=0.0, kind="cyl", corona=0.0, n=22, note="", seed=29):
+    """Cylindrical block copolymer micelle seen from the side: core of radius r and length h (blue; for
+    kind="worm" a bent tube of the same radius), with Gaussian chains of radius of gyration rg grafted to the
+    mantle (and caps for kind="cyl"), or (corona > 0) a corona of that thickness drawn as a shaded layer."""
+    rng = np.random.default_rng(seed)
+    r = max(float(r), 1e-6)
+    hv = min(max(float(h), 2 * r), 14 * r)  # drawn length (long rods are cut)
+    pad = 3.0 * rg + corona + 0.3 * r
+    ax = _ax(fig, (-hv / 2 - pad, hv / 2 + pad), (-(r + pad) * 1.6, (r + pad) * 1.5))
+    if kind == "worm":
+        s = np.linspace(-hv / 2, hv / 2, 200)
+        y = 0.9 * r * np.sin(2 * np.pi * s / hv)
+        ax.plot(s, y, color=CORE, lw=2 * r * 72 / (hv + 2 * pad) * fig.get_size_inches()[0] * 0.9,
+                solid_capstyle="round", zorder=0.8)
+        ax.plot(s, y, color=CORE_EDGE, lw=0.8, ls=(0, (4, 3)), zorder=0.9)
+        centre = lambda xx: 0.9 * r * np.sin(2 * np.pi * xx / hv)  # noqa: E731
+    else:
+        if corona > 0:
+            ax.add_patch(Rectangle((-hv / 2 - (corona if kind == "cyl" else 0), -r - corona),
+                                   hv + (2 * corona if kind == "cyl" else 0), 2 * (r + corona), facecolor=SHELL,
+                                   edgecolor="none", alpha=0.5, zorder=0.4))
+        ax.add_patch(Rectangle((-hv / 2, -r), hv, 2 * r, facecolor=CORE, edgecolor=CORE_EDGE, lw=1.2, zorder=0.8))
+        centre = lambda xx: 0.0 * xx  # noqa: E731
+        if kind != "cyl":
+            for sgn in (-1, 1):
+                caption(ax, sgn * (hv / 2 + 0.15 * pad), -0.1 * r, "…", fontsize=14, color=INK)
+    if rg > 0:
+        nseg = 30
+        step = rg * math.sqrt(6.0 / nseg)
+        for k in range(n):
+            x0 = -hv / 2 + hv * (k + 0.5) / n
+            side = 1 if k % 2 == 0 else -1
+            y0 = centre(x0) + side * r
+            w = np.cumsum(rng.normal(0.0, step / math.sqrt(2), (nseg, 2)), axis=0)
+            w[:, 1] = side * np.abs(w[:, 1]) * 0.8 + side * np.arange(1, nseg + 1) * 0.1 * step
+            ax.plot(np.r_[x0, x0 + w[:, 0]], np.r_[y0, y0 + w[:, 1]], color=SHELL_EDGE, lw=0.7, zorder=0.5)
+    dim(ax, (-hv / 2 + 0.5 * r, 0), (-hv / 2 + 0.5 * r, r), "R", both=False, offset=(0.6 * r, 0))
+    lab = {"cyl": "H", "worm": "L (contour), l (Kuhn)", "rod": "H"}[kind if kind in ("cyl", "worm") else "rod"]
+    dim(ax, (-hv / 2, -(r + pad) * 1.25), (hv / 2, -(r + pad) * 1.25), lab, offset=(0, -0.18 * (r + pad)))
+    if note:
+        caption(ax, 0, (r + pad) * 1.3, note)
+    return ax

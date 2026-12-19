@@ -1,0 +1,318 @@
+(sasfit_bugs)=
+# Bugs found in the SASfit plugins
+
+This page lists the errors found in the C code of SASfit (plugins and `libsasfit`) while the functions were ported to
+Python and while the {doc}`reference sheets <functions/index>` were written (November–December 2026). An error is
+listed here when the C function gave a **wrong result**, for example a wrong formula, parameter or normalisation, a
+missing factor, a crash or an undefined value, or when it changed data it does not own. Losses of precision,
+cancellation, missing series and integration problems of otherwise correct formulas are listed in
+{doc}`sasfit_numerics`.
+
+All errors listed below are fixed in the SASfit sources (`SASfitGit/src`) unless the entry says otherwise. The fixes only
+take effect after the plugins (and, where noted, `libsasfit`) have been **rebuilt**. Results computed with an older
+SASfit build can differ by the amounts given. The Python ports (`pysasfit.studio.ports`) compute the corrected result. Some
+of them can reproduce the old behaviour with `c_compat=True` (see {doc}`python_ports`).
+
+## Patches
+
+The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply in this order:
+
+| patch | date | content |
+|---|---|---|
+| rings_gGc, shear_rept_netw, shearflow1_I0 | 2026-11-17 | rings, deformed polymers, networks, reptating chain, shear flow |
+| batch 1 – 3, pearls, ribbon (5) | 2026-11-18 | spheres, chains, stars, non-particulate, pearls, micelles, fractals, ribbon, `libsasfit` sphere/Gauss kernels |
+| 6, 7 | 2026-11-23 | fuzzysphere, gen_exp_sphere, stochastic models; worms, micelles with worm chains |
+| 8 – 11 | 2026-11-24 | thin objects, cylinders, ellipsoidal shells, triaxial ellipsoids, branched polymers, helices, fuzzy cylinders, distributions, peaks |
+| 15a – 15n | 2026-11-24 … 12-10 | the remaining plugins (peaks, size distributions, liquids, lattices, oriented objects, magnetic, micelles, profiles) |
+| 15o | 2026-12-10 | `sasfit_ff.c` kernel selector, copolymer micelle, local planar micelles |
+| 15p, 15q | 2026-12-11/12 | templates filled; Boolean models at q = 0 |
+| 15r | 2026-12-12 | `_v` statistics of all size distributions |
+| 15s | 2026-12-12 | polymer_confined |
+| 15t – 15w | 2026-12-12/13 | hard spheres, square wells, sticky hard spheres |
+| 15x | 2026-12-13 | RMSA, one and two Yukawa |
+| 15y | 2026-12-13 | fractal structure factors |
+| 15z, 15z2 | 2026-12-13 | multi-lamellar structure factors; ordered systems (headers only) |
+| 15z3 – 15z7 | 2026-12-13 | polymer chains, stars, rings, worm-like chains, PS3 with excluded volume |
+| 15z8 – 15z10 | 2026-12-18 | branched polymers, confined chains, Hammouda branched, deformed polymers, networks, reptating chain |
+| 15z11 | 2026-12-19 | shear flow (shearflow, shearflow_polymers_lin), randomly oriented stretched gGc |
+| 15z12 | 2026-12-19 | shearflow_lin_g2 normalised; R_g convention of the ring shear-flow functions in the headers |
+
+## Errors that affect many functions
+
+- **Scratch values in the caller's parameters (thread safety).** Many plugins stored intermediate values (q, ψ, α,
+  β, a counter, …) in `param->p[MAXPAR-k]` of the parameter block they were given. This is not safe: with a parameter
+  block shared between threads, or with nested calls, the values are overwritten. In two cases the stored values also
+  changed fitted parameters: two Yukawa swapped K₁ and K₂ and wrote φ back to `p`, and GH overwrote R and η.
+  - Fixed by working on a local copy (`sasfit_init_param` + `memcpy`) in: hard sphere GH, two Yukawa, fractal structure
+    factors (exp^α and overlap-sphere cut-offs, nn, DLCA, RLCA, random flight), multi-lamellar `_sd`, rings
+    BMB/BZ, broken worm star, worm-like chains (all six wrappers), f-functional polycondensate, Dolgushev–Krutyeva,
+    deformed polymers, deformed networks and the reptating chain.
+  - The thin_objects worm functions themselves still use scratch slots. Their callers now pass a copy.
+- **Stale ψ checks.** The WE networks, the reptating chain and the deformed rings checked `psi < 0` on the scratch value
+  before it was set, that is on the ψ of the previous call, and they rejected θ₀ < 0. Now any angle is accepted (only
+  ψ − θ₀ matters).
+- **Uninitialised sub-parameter blocks.** The errors of inner functions were lost, or random scratch values were
+  used. Affected: the deformed rings, porodcylinder_v2, Pcs:BilayerGauss, generalized_form_factor (σ ≠ 0) and the rod
+  parameters of the lattice code.
+- **Errors of sub-functions not passed on.** clusteryukawa, oneyukawa_on_fractal and extended_cluster returned S = 0
+  without an error message. The error is now passed on.
+- **Integer division.** `8/3/M_PI` style expressions gave wrong constants: Gaussian chain `_v` used ρ = 2/√π instead
+  of 8/(3√π), so V was 2.37× too large; ellipsoidal micelles `_nagg` used 4/3 = 1; two_attached_spheres used `4/.3`;
+  opo_utils had a 1/3 = 0.
+- **`abs()` of a double.** This truncates to an integer. It was found in the sheared-object orientation distributions
+  (θ truncated to 0 or 1), the stochastic models (|asin g| < 1 gave γ = 0) and the Boucher profiles of pcs_fuzzy_cyl.
+- **Thread-unsafe globals and caches.** The ORPA cache, the RFA warm start, the two-Yukawa coefficients and splines,
+  and the opo/ordered-systems data were global. They are now `SASFIT_THREAD_LOCAL` or passed through the call.
+
+## Spheres, shells, vesicles
+
+- **ff_multilamellar_vesicle `_v`** returned a radius instead of a volume.
+- **ff_kratkysphere:** Δq⊥ = 0 gave 0/0.
+- **rnd_multilamellar_vesicle (libsasfit template):** t_sol was used as the shell thickness in the radii, the
+  displacement index was wrong and the size average was truncated at ±2σ. It is now in the plugin, with an exact
+  displacement average.
+- **sphere_smooth_interface+R^-a_Nagg:** rho_solv was used as σ, and the smoothing factor was applied after F_c had
+  been computed. It now has its own σ parameter.
+- **vesicle_peg:** `=` instead of `==` in a condition.
+- **bilayered_vesicle, rnd_multilamellar_vesicle(_2), spheroid_w_dbl_sz_distr:** these were templates that returned
+  0 or 1. They are implemented now.
+
+## Fuzzy spheres and profiles
+
+- **LinShell2:** the macro `R1 RTOT-DR` was not parenthesised. `_v` returned 0 (now the outer volume).
+- **gen_gauss_sphere:** the fallback after a GSL error read an uninitialised value and kept only the Gaussian term.
+- **pcs_fuzzy_cyl:**
+  - boucher_cyl_f did not set q;
+  - the σ index of profile_fuzzy_cyl was wrong, Δη was not parenthesised (η_sol dropped) and was applied twice, and r
+    was clobbered;
+  - the SLD indices of profile_linsh_cyl were p[3..6] instead of p[5..8];
+  - linsh_cyl_v was 0;
+  - the dist index of rc_exp_sh_cyl_v was shifted.
+- **metalog/t_r_y profile form factors:**
+  - the metalog transforms multiplied by m(y) instead of 1/m;
+  - N·(1 − CDF) was mixed up with N − CDF;
+  - RSCALE was missing;
+  - the fgld plateau volume was wrong;
+  - w_l_e PcsCyl was still a template.
+
+## Cylinders, discs, ellipsoids
+
+- **ff_cylinder_f** did not set q, so it returned the amplitude of a previous q.
+- **ellcylshell1/2 (ε ≠ 1):** the orientation average weighted A² with sin α/(4π) although `sasfit_orient_avg` is
+  already uniform in cos α. The result was about 1/(4π) too small and discontinuous at ε = 1.
+- **cylshell2_v, ellcylshell2_v** forgot the caps (now L + 2t). In **flatcylinder**, `_f` and `_v` were swapped.
+- **torus:** the core integral started at R − a < 0 for a > R.
+- **ellipsoidal_shell:**
+  - _re and _re_t scaled the polar instead of the equatorial radius;
+  - _re_v had wrong coefficients, _2t_v returned 0, _0_v returned the core volume;
+  - spheroid_V put R_e into the polar axis, so the volume was not V.
+- **triax_ellip_shell:** the base function and `_f` read a third cubature coordinate for σ = 0 and integrated ν
+  without the log-normal weight. The `_v` functions used a stale ν, ignored `dist`, and `_t_v` had the wrong formula.
+- **Thin objects:**
+  - ff_pcs_ellcylsh: the α integral was not divided by π/2 for ε ≠ 1, so it was π/2 too large;
+  - worm_ps1/ps2/ps3_sd_ellcylsh passed their own parameter vector to Pcs, so lb was used as σ_t of the thickness
+    distribution;
+  - the Kholodenko variant read the contrasts one slot too early;
+  - ff_disc_sd_homoxs used R0/2 as the radius;
+  - pcs_bilayergauss_f was a stub, and the ellsh `_v` returned 0.
+- **local_cyl_micelle (18 functions, from libsasfit):**
+  - ROD+R^-a self term normalisation;
+  - ROD+Exp read the solvent fraction from p6 in the plain variant, and Nagg = n_agg·H instead of n_agg·S;
+  - rods gave NaN at q = 0, and very_long_cyl_w_gauss_chains returned 1.
+- **local_planar_micelles:** all 12 functions were stubs; they are implemented now.
+- **libsasfit (not fixed, noted):**
+  - ThinEllShell surface (ε/e instead of ε²/e; ae/tan instead of ae/sin);
+  - DISC+Chains(RW)_Lc/_nagg use nagg·V_core = L_core(1 − x) where the plain variant uses 2·nagg·V_core.
+
+## Oriented primitive objects, lattices, anisotropic
+
+- **opo:**
+  - ellipsoid random `_f`;
+  - parallelepiped b/c;
+  - superegg axis;
+  - superellipsoid random `_f`;
+  - spheroid sz formula.
+- **Hexahedra, icosahedra:** these were templates; they are implemented now.
+- **ordered_particle_systems:** the Pearson azimuthal normalisation in ops_utils.c and the uninitialised rod parameters.
+- **sheared_objects (2026-11-17):**
+  - θ ∈ [0, π/2], φ ∈ [0, π] is a quarter of the sphere, but only one function multiplied by 4, and the cylinder amplitude
+    had an extra factor 2;
+  - Hayter–Penfold missed the half with γ₋, and the spheroid version never set γ;
+  - pOnsager used cos(x) instead of cos(θ) for κ > 10;
+  - the Heaviside θ range was wrong for |κ| > 2/π;
+  - the Boltzmann φ limits were never set;
+  - pLegendre wrote into Pl[7];
+  - sheared_cylinders__legendre_ did not compile and was not exported.
+
+## Polymers
+
+- **Gaussian chains:** gauss/2/3 `_f` used (1 − e^{+u})/u; `_v` integer division (see above). The `_f` of
+  generalized_gaussian_coil_3 returned 0. gauspoly accepted Mn = 0 and Mw < Mn (NaN).
+- **Stars:**
+  - dozierstar with ν = 1 lost the factor exp(−q²R_g²/3);
+  - dozierstar2 returned I₀ at q = 0, but the limit is I₀(f − 1 + Γ(1 + μ))/f;
+  - gauss_exvol_star overwrote its parameter p[3];
+  - divisions by zero were possible at f = 2/3 (benoit), f = 0 (polydisperse) and ν = 0 (dozier2).
+- **Rings:**
+  - the daisy ring had I₀ twice (I₀³ scaling);
+  - the twisted ring used exp(−u(j − 1)/2) instead of exp(−u²(j − 1)/2), u = qR_g (Burchard, Michel & Trappe 1996, eq. 30).
+- **Worm-like chains (PS method 3 with excluded volume, L > 4l_b):** R_g² = α²·R_g0² was used instead of α²·Ll_b/6
+  (Pedersen & Schurtenberger 1996; Chen et al. 2006). This made up to 22 % difference at L = 5l_b.
+- **Branched polymers:**
+  - the comb 0/0 fallbacks returned NaN or 2I₀/x²;
+  - the ideal dendrimer read past its table at g = 9, and the table skipped the dendrimer with 45 segments, so g = 4 … 9
+    were really 5 … 10 shells;
+  - f-functional polycondensate types 0 and 1 used ⟨S²⟩ = σ²/(2(1 − α(f − 1))) instead of the z-average of the
+    cascade theory, and type 1 lacked the self term of the units;
+  - f-functional polycondensate types 2 and 3 were not multiplied by I₀.
+- **Hammouda's branched polymer (documented, not changed):** the parameter R_g is R_gB of Hammouda's eq. 23. The true
+  radius of gyration is R_g·√(c(c + 1)/2).
+- **Confined chains (Dolgushev–Krutyeva):**
+  - the integral covered half of the symmetric square without the factor 2 (I(0) = I₀/2);
+  - the transverse distance had the coefficient 1 instead of 2 at cosh a (A < 0, I(q) grew with q);
+  - a = √(2N/3)·l/d instead of √(8/3)·Nl/d;
+  - the discrete eigenvectors were cos(pπn/N) instead of cos(pπ(n − ½)/N).
+- **Pearl necklaces:**
+  - the Ψ series coefficient was 1/240 instead of 1/280;
+  - the `fabs(qb<1e-6)` typo;
+  - _ext used rods of length l + 2R in the rod–rod terms (35 % off; rewritten);
+  - the normalisation changed to I(0) = (m β_r + N β_s)²;
+  - linear_pearls was normalised by N·V (SasView convention; now SASfit's (Δη N V)²).
+- **tetrahedrondoubleshell:** the fifth sphere was at √(6/3)·R₁₂ (not realisable in 3D); now √(8/3)·R₁₂.
+- **two_attached_spheres:** `4/.3`, and the R2_MU mix-up; `_f`/`_v` of the size-distribution variant used the median of
+  R₁ for both radii.
+- **doubleshellchain:** only the last row was summed for non-integer n.
+- **Shear flow (2026-11-17):**
+  - polymer_under_shearflow divided the sector mean by 2Δ (result halved) and averaged over θ₀ ± Δθ₀/4 instead of
+    ± Δθ₀/2 (also ring_under_shearflow);
+  - ring_under_shearflow2 did not divide by the sector width;
+  - polymer_under_shearflow1 read ψ from p[7] instead of p[2];
+  - the *1 functions had no I₀, and ring1 had the weight (1 − x) instead of 2(1 − x);
+  - all nine shear-flow functions wrote q, ψ, the Euler angles and the slopes into p[MAXPAR−1 …] of the caller (not reentrant; local copy since 2026-12-19);
+  - ring_under_shearflow2 accepted f > 1/2, where its piecewise path t(x) is not defined (now rejected);
+  - polymer_under_shearflow did not check ν > 0, shearflow_lin* did not check |f_p| ≤ 1.
+  - shearflow_lin_g2: the Legendre weight 1 + 5/2 P2 P₂ + 9/2 P4 P₄ is normalised for sin ψ dψ but was averaged with dψ/π, so I(0) = I₀(1 + 5P2/8 + 81P4/128); since 2026-12-19 (15z12) it is divided by this mean;
+  - ring_under_shearflow1 takes R_g of the linear chain (the ring has R_g/√2), the other two ring functions the ring's R_g: now stated in the brief help and the parameter descriptions.
+- **def_rnd_oriented_gGc:** the parameters of the inner generalized-Gaussian-coil call were not initialised (its error flag was undefined), q was stored in p[MAXPAR−1] of the caller, ν = 0 was accepted.
+- **Reptating chain:** I₀ was never applied.
+- **libsasfit sasfit_ff.c:** "ROD+R^-a_nagg" used the kernel selector of the plain variant (ROD_RMA instead of
+  ROD_RMA_NAGG). The copolymer micelle with r^−α corona had not been compiled since the move to the plugin. Its corona
+  capacity missed R_c^α, and F_sh was normalised with the wrong α (F_sh(0) ≠ 1).
+
+## Micelles
+
+- **spherical_ellipsoidal_micelles:**
+  - the spheroid surface used ε instead of ε² (oblate) and ae/tan instead of ae/sin (prolate);
+  - the SAW R_core/n_agg variant used V/(1 − xsolv) instead of V(1 − xsolv);
+  - sphere+R^-a with n_agg = 0 returned Φ² without volume and contrast;
+  - xsolv_core ≥ 1 was not checked (V infinite).
+- **ferrofluid (32 functions):**
+  - R_core was used inconsistently (now core without shell; R_tot = R_core + t_shell is the grafting surface);
+  - the rw brush amplitude now starts at the grafting surface;
+  - the PEP flag overwrote p[15];
+  - the cube amplitude used a stale Q, and `_v` a stale radius.
+- **Langevin:** the zero-width case and a stale phase.
+
+## Structure factors
+
+- **Hard spheres GH (Grundke–Henderson):**
+  - the shell term of the compressibility condition for m had the wrong sign, copied from HG eq. 18 as printed, so m was
+    negative (S(0) = 0.146 instead of 0.212 at η = 0.2, S < 0 at η = 0.4);
+  - m used σ₀² instead of σ², and the prefactor used η₀ instead of η.
+- **López de Haro–Robles:** a digit slip in the η² coefficient (0.428476 instead of 0.428376).
+- **Zepeda-López square well:** the prefactor of the Verlet–Weis hard-sphere term is now 6φ_VW/π (Joachim's decision;
+  S(0) changes by 1 %). φ = 0 gave NaN.
+- **Square well:** a 1/3 integer division.
+- **RMSA (Hayter–Penfold):**
+  - the coupling constant γ lacked the factor e^{κσ}, so the contact potential was e^{−κσ} too small (S(0) 0.51 instead
+    of 0.14 at the defaults);
+  - the typo w56 = m5·l6 − l5·m6 caused a 3 % jump at κσ = 15.
+- **Two Yukawa:**
+  - K₁/K₂ were swapped inside the caller's parameters, so every second call failed;
+  - φ was written back to p;
+  - the clipping changed the sign of K;
+  - the potential function lacked the factor 1/x;
+  - the g(r) grid was wrong.
+- **Multi-lamellar structure factors:**
+  - the `_sum` weights were not normalised (S scaled by 0.96 for |N| ≥ 5 and up to 8 for |N| → 1);
+  - the `_sd` integral was not divided by the weight of the truncated Gaussian;
+  - modified Caillé rejected N < 0.
+- **Mass fractals:** the exp cut-off and nn/DLCA/RLCA returned NaN at q = 0 (now Γ(D + 1)(ξ/r₀)^D and N). The
+  exp^α cut-off with α = 0 was accepted. extended_cluster gave NaN for ξ = 0.
+- **Robertus sticky hard spheres:** the cache ignored nclass.
+- **Hard-sphere RFA family:** results of order 10¹⁶ at small q and NaN at q = 0 (see {doc}`sasfit_numerics`).
+
+## Size distributions and peaks
+
+- **Peaks:**
+  - the beta/Kumaraswamy area was divided twice by the range;
+  - Birnbaum–Saunders had the wrong sign;
+  - the background index was wrong for Giddings, the pulse variants and Student t;
+  - the Voigt area lacked a factor π and the Pearson VII area a factor ½;
+  - the log-logistic mode and the logit mode search were wrong.
+- **q-distributions:**
+  - q-exponential: the wrong denominator, and ln_q with q instead of q′;
+  - q-Gaussian: a wrong cut and denominator;
+  - q-Weibull: the amplitude was not the peak height.
+- **κ-distributions:** the κ = 0 branch of the gamma area lacked /σ; the logistic amplitude was normalised at the gamma
+  mode; the parameter checks were wrong.
+- **metalog:** QUANTILE_DENS returned q instead of 1/q, so PROBABILITY was q².
+- **t_r_y:**
+  - egu_w_l computed median, skewness and kurtosis from fgld;
+  - n_l_c used a wrong exponential and its CDF was not multiplied by N; the CDF of w_l_e was not multiplied by N;
+  - the `_f` of n_u_gl lacked N;
+  - u_e_gl was not 0 for x < 0;
+  - E-L{LL}: the paper prints a pdf that is not the derivative of its own CDF; the corrected form is implemented.
+- **Size-distribution `_v` (patch 15r):** 13 of 43 distributions returned Q(y)/N for every selector, and 18 returned
+  0. All 43 now return the 11 statistics.
+- **std_beta:** PROBABILITY/CUMULATIVE did not include N.
+
+## Stochastic and non-particulate models
+
+- **Stochastic models:**
+  - the one-cut model subtracted φ²;
+  - the two-cut kernel and the intersection formula were wrong;
+  - the Boolean model used e^{K−1} instead of e^K − 1;
+  - dead leaves leaked its workspace;
+  - the Boolean intersection model was a stub;
+  - σ = 0 gave 0/0 everywhere in ThetaK.
+- **GGP law:** NaN when R_g2²/(3 − s₂) ≤ R_g1²/(3 − s₁); now a domain error.
+- **spinodal2** printed a message on every call.
+
+## Other
+
+- **Frielinghaus multilamellar vesicle (th36):** the 31-term closed form failed for small shell shifts, with negative
+  intensities and spikes of up to 10¹³. It was replaced by an O(n) recursion of eq. 11 (Frielinghaus 2007).
+
+## Not fixed, decisions open
+
+- STEM analysis: the meaning of the function is unclear.
+- Network tube models: Heinrich & Straube (1987) allow −1 ≤ ν ≤ 1; the code rejects ν ≤ 0 (WE) and ν < 0 (HSH).
+- DLCA/RLCA: the fitted parameter functions give g(r) < 0 for N < 4 (DLCA) or N < 3 (RLCA). Should N have a lower
+  bound?
+- The one_yukawa 7th parameter.
+- The libsasfit ThinEllShell surface and the DISC+Chains factor 2 (see above).
+- ROD+R^-a (rod__r__a, _rc, _nagg; libsasfit and plugin): the self term of the corona, sin(ν atan x)/(ν x (1+x²)^{ν/2}) with ν = 2(1 − α), is a Gamma-distribution average of sinc(qtu) and exists only for α < 3/2; at α = 3/2 it is 1 for all q, above it grows with q. Reject α ≥ 3/2, or use another self term?
+- ell+chains(RW): the chains start at the equivalent-sphere radius r_e(μ) of each orientation, an approximation. Compared with the exact scattering equation (pySEBpolymers, chain ends uniform on the spheroid surface, d = 0) the deviation is about 1 % at qR < 1 and up to 10–15 % near the first minimum (ε = 0.5 and 2).
+
+## Errors in the SASfit manual
+
+Found while comparing the manual (`doc/manual`) with the code. A corrected version of the polymer and structure-factor
+chapters is in preparation.
+
+- **Benoit star:** R_G is the radius of gyration of the whole star, not of one arm.
+- **Star of rigid rods:** P_sb contains j₀²(qL/2), not j₀(qL/2).
+- **Star with semi-flexible arms:** the formula for R_G does not reproduce its own limits. The exact expression is
+  R_G² = R²_g,arm/f + (f − 1)/(fL)·(l_b³/4)(X²/2 − X + 1 − e^{−X}), X = 2L/l_b.
+- **Star with excluded volume:** P_ib uses 2^ν R_G, not 2^{2ν} R_G.
+- **Polydisperse star:** ⟨R_g²⟩_z is that of the star, not of an arm.
+- **Rings:**
+  - Dawson's function is exp(−X²)∫exp(t²), not exp(+X²)∫exp(t²);
+  - R²_g,1r = b²N/12, not its square root;
+  - the twisted and daisy rings lack the `dummy` parameter in the parameter lists.
+- **Grundke–Henderson:** the sign of the shell integral (see above).
+- **Two-Yukawa potential:** the condition reads r ≤ σ where r > σ is meant.
+- **HSH network with retraction:** γ is in the wrong exponential (the code is right).
+- **Multi-lamellar size distributions:** the weights are normalised.
+- **Mass fractal with nearest neighbours:** z_A contains ∫r^{D−1}e^{−r/ξ}dr = ξ^D Γ(D, 2R/ξ), not ∫e^{−r/ξ}dr.
+- **Combs:** λ is the fraction of segments in the backbone, not a density of side chains.
