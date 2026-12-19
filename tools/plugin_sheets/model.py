@@ -110,6 +110,10 @@ class Plot:
     unit: str = "nm"  # length unit of the axes (q in 1/unit, r in unit); e.g. "Å" for sq_RMSA
     loglog: bool = False  # structure factors spanning decades (fractals): log-log axes, logarithmic q grid
     semilogy: bool = False  # linear q, logarithmic S(q) (Bragg peaks of lamellar stacks)
+    npix: int = 301  # for kind="2d": pixels per side of a detector map (fewer for slow ports)
+    npts: int = 0  # points of a 1D curve (0: 600 log / 800 linear; fewer for very slow ports)
+    xlabel: str = ""  # axis labels overriding the defaults of the kind (kind="xy": any abscissa, e.g. t or z)
+    ylabel: str = ""
 
 
 @dataclass

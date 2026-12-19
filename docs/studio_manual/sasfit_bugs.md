@@ -296,7 +296,13 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 - The libsasfit ThinEllShell surface and the DISC+Chains factor 2 (see above).
 - ROD+R^-a (rod__r__a, _rc, _nagg; libsasfit and plugin): the self term of the corona, sin(ν atan x)/(ν x (1+x²)^{ν/2}) with ν = 2(1 − α), is a Gamma-distribution average of sinc(qtu) and exists only for α < 3/2; at α = 3/2 it is 1 for all q, above it grows with q. Reject α ≥ 3/2, or use another self term?
 - peak_voigt_area / peak_voigt_amplitude: σ is the Gaussian FWHM in the area version but the Gaussian standard deviation in the amplitude version (factor 2√(2 ln 2) = 2.355). Unify (which meaning?) or rename the parameter in one of them?
+- sq_p__q___worm_ps3_PRISM1: the direct correlation function c(q) = j0(q R_c) exp(−q²σ²) uses σ = exp(R_c/2 − 2), which grows exponentially with R_c (σ ≈ 10¹⁰ nm for the default R_c = 50 nm). Then c(q) ≈ 0 for every q > 0 and the interaction has no effect. This form is not in Pedersen & Schurtenberger 2004 (J. Polym. Sci. B 42, 3081; rod-like c(q) with parametrised R_g, or hard-sphere c(q)). Which σ was intended (e.g. σ = R_c/2)?
 - ell+chains(RW): the chains start at the equivalent-sphere radius r_e(μ) of each orientation, an approximation. Compared with the exact scattering equation (pySEBpolymers, chain ends uniform on the spheroid surface, d = 0) the deviation is about 1 % at qR < 1 and up to 10–15 % near the first minimum (ε = 0.5 and 2).
+- ff_msas_spheres, ff_msas_polydisp_spheres, ff_msas_gdab, ff_msas_ggc: the multiple-scattering exponent is τ g(z)/k₀² with τ = Σ_t t and k₀ = 2π/λ, i.e. not dimensionless; the textbook form (Schelten & Schmatz 1980) is exp(τ [G(z)/G(0) − 1]). With the default Σ_t = 0.01, t = 1, λ = 0.6 nm the exponent is ≈ 1e-4, so the result is single scattering. Is the division by k₀² intended (Σ_t in units of k₀²), or should the exponent be τ g(z)?
+- ff_triax_ellip_shell_sq_baba_ahmed_1: r_ref = c·α is passed to sq_baba_ahmed_syl, which multiplies it by α again (r_eff = c α², η_eff = φ c³ α⁶/(abc)); variant 2 scales once. Is the double scaling intended?
+- ff_generalized_form_factor: the parameter γ (p[4]) is not used by the C code. Remove it, or should it enter as q^(−γ) like in the lesser generalized form factors?
+- ff_vesicle_peg_piecew_const_thin_approx and ff_vesicle_peg_gaussian_thin_approx are copies of ff_vesicle_peg_piecew_const (no approximation implemented). Implement, or remove from the menu?
+- ff_paracryst_hex_cyl_perp/_rnd (version ≤ 0): below q₀ = 7.061e-5 a² − 0.007413 a + 0.2465 the lattice factor is evaluated at q₀ (empirical cut, unit-dependent). Keep as default?
 
 ## Errors in the SASfit manual
 

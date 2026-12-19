@@ -1,0 +1,95 @@
+```{raw} latex
+\clearpage
+```
+
+(ff_capped_cylinder)=
+# Cylinder with spherical end caps
+
+`ff_capped_cylinder` · form factor · plugin `capped_cylinder`
+
+| | |
+|---|---|
+| **Function** | `sasfit_ff_capped_cylinder`, `_f` (amplitude), `_v` (volume) |
+| **Type** | form factor |
+| **Plugin** | `capped_cylinder` |
+| **SASfit menu** | capped_cylinder (group `ff_plugins_cylindrical_obj`, header `sasfit_capped_cylinder.h`) |
+| **C source** | `src/plugins/capped_cylinder/sasfit_ff_capped_cylinder.c` |
+| **Python port** | `pysasfit.studio.ports.opo` |
+| **Orientation** | isotropic (depends only on the modulus q of the scattering vector) |
+| **Validation** | Port and C function agree to a relative deviation ≤ 1e-06 (the C code integrates numerically with SASfit's precision setting). |
+
+## Description
+
+Randomly oriented cylinder (radius R, length L) with spherical caps whose centres lie at the distance h beyond the ends (h = 0: hemispheres, h < 0: lens-shaped caps), with log-normal distributions of R and L; e.g. rod-like micelles or nanorods with rounded ends.
+
+## Mathematics
+
+With the cap radius $R_c = \sqrt{h^2 + r^2}$ and the angle α between q and the axis (Kaya 2004),
+
+$$
+A = \pi r^2L\,j_0\big(\tfrac{qL}{2}\cos\alpha\big)\Lambda(qr\sin\alpha)
+ + 4\pi R_c^3\int_{-h/R_c}^{1}\cos\big[q\cos\alpha\,(R_ct + h + L/2)\big](1-t^2)\,
+ \frac{J_1\big(qR_c\sin\alpha\sqrt{1-t^2}\big)}{qR_c\sin\alpha\sqrt{1-t^2}}\,\mathrm dt,
+$$
+
+$I = \eta^2\langle\int_0^1 A^2\,\mathrm d\cos\alpha\rangle_{r,L}$.
+
+## Parameters
+
+| p[i] | name | meaning | unit | default | domain |
+|---:|---|---|---|---:|---|
+| 0 | `r` | r: cylinder radius (median) | nm | 10 | (0, ∞) |
+| 1 | `sigma_r` | σ_r: width of the log-normal of r | – | 0.1 | (0, ∞) |
+| 2 | `h` | h: distance of the cap centres from the cylinder ends (cap radius √(h² + r²)) | nm | 0 | ℝ |
+| 3 | `dummy` | unused | – |  | unused |
+| 4 | `L` | L: cylinder length (median) | nm | 50 | [0, ∞) |
+| 5 | `sigma_L` | σ_L: width of the log-normal of L | – | 0.1 | (0, ∞) |
+| 6 | `eta` | η: contrast | nm⁻² | 1 | ℝ |
+
+Lengths are in the unit reciprocal to q (nm for q in nm⁻¹). [η] is the unit chosen for scattering length densities; I(q) is then in [η]² nm⁶ per particle (multiply by the number density for an absolute intensity).
+
+## Plots
+
+:::{image} fig/ff_capped_cylinder_plot.svg
+:alt: plot of ff_capped_cylinder
+:width: 560px
+:::
+
+Computed with the Python port for the default parameters (black) and other values of `h`.
+
+## Characteristic values (default parameters)
+
+| quantity | value | remark |
+|---|---:|---|
+| I(q → 0) | 4.252e+08 | evaluated at q = 1.000e-05 |
+| V (volume function `_v`) | 1.99e+04 |  |
+| R_g (Guinier, from I(q) at small q) | 19.99 | R_g² = −3 d ln I / d(q²) at q → 0 |
+| high-q slope d ln I / d ln q | -4.032 | fit over the last decade of the plot |
+
+## Python
+
+```python
+import numpy as np
+from pysasfit.studio import ports
+
+f = ports.get("ff_capped_cylinder")
+p = f.defaults()[:7]  # [r, sigma_r, h, dummy, L, sigma_L, eta] = [10, 0.1, 0, 0, 50, 0.1, 1]
+q = np.logspace(-2, 0.699, 200)
+I = f.intensity(q, p)
+F = f.amplitude(q, p)  # scattering amplitude
+V = f.volume(np.array([p[0]]), p, 0)  # volume for r = p[0]
+```
+
+## Notes
+
+- The port requires σ_r, σ_L > 0 as the C code (log-normal integration).
+- Port notes: log-normal of R and L by Gauss-Hermite (C: cubature over find_LogNorm_int_range; c_compat=True integrates over that range)
+
+## References
+
+1. Kaya, H. (2004). Scattering from cylinders with globular end-caps. J. Appl. Cryst. 37, 223–230. [doi:10.1107/S0021889804000020](https://doi.org/10.1107/S0021889804000020)
+2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+
+## See also
+
+{ref}`ff_cylinder`, `ff_rodlike_micelle_plusprism`

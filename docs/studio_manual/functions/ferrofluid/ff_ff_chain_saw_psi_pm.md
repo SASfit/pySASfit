@@ -1,0 +1,11 @@
+---
+orphan: true
+---
+
+# Ferrofluid, self-avoiding chains, cross section +−
+
+`ff_ff_chain_saw_psi_pm` is documented together with related functions on the sheet [Ferrofluid: magnetic core-shell particle with self-avoiding chains](ff_ff_chain_saw_psi.md).
+
+```{raw} html
+<meta http-equiv="refresh" content="0; url=ff_ff_chain_saw_psi.html">
+```

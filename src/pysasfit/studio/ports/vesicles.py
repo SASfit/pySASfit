@@ -214,7 +214,7 @@ def rnd_mlv2_v(x, p, dist=0):
     return out
 
 
-_SS = "sphericalshells/sasfit_ff_"
+_SS = "plugins/sphericalshells/sasfit_ff_"
 SPECS = [
     make_spec("ff_bilayered_vesicle", bilayered_vesicle, ["R_c", "t_h", "t_t", "eta_sol", "eta_h", "eta_t"],
               {0: (10.0, 300.0, "log"), 1: (0.5, 3.0, "lin"), 2: (1.0, 5.0, "lin"), 3: (-0.5, 6.0, "lin"),

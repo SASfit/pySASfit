@@ -1,0 +1,96 @@
+```{raw} latex
+\clearpage
+```
+
+(ff_stackdiscs)=
+# Stack of discs
+
+`ff_stackdiscs` · form factor · plugin `fractal_obj`
+
+| | |
+|---|---|
+| **Function** | `sasfit_ff_stackdiscs` |
+| **Type** | form factor |
+| **Plugin** | `fractal_obj` |
+| **SASfit menu** | StackDiscs (group `ff_clusters`, header `sasfit_fractal_obj.h`) |
+| **C source** | `src/plugins/fractal_obj/sasfit_ff_stackdiscs.c` |
+| **Python port** | `pysasfit.studio.ports.fractals` |
+| **Orientation** | isotropic (depends only on the modulus q of the scattering vector) |
+| **Validation** | Port and C function agree to a relative deviation ≤ 1e-08 (the C code integrates numerically with SASfit's precision setting). |
+
+## Description
+
+Randomly oriented stack of n coated discs (core thickness t, layers h on both faces, radius R) with mean spacing D and Gaussian stacking disorder σ; e.g. clay tactoids or stacked bilayer discs.
+
+## Mathematics
+
+For the angle θ between q and the stack axis ($c = \cos\theta$):
+
+$$
+A = \eta_l\big(V_tF_t - V_cF_c\big) + \eta_cV_cF_c,\quad F_t = \mathrm{sinc}\big(q(\tfrac t2 + h)c\big)\Lambda(qR\sin\theta),\
+F_c = \mathrm{sinc}\big(\tfrac{qt}{2}c\big)\Lambda(qR\sin\theta),
+$$
+
+$V_t = \pi R^2(t+2h)$, $V_c = \pi R^2t$, and the 1D paracrystal factor of the stack
+
+$$
+S_n = 1 + \frac2n\sum_{k=1}^{n-1}(n-k)\cos(kDqc)\,e^{-k(qc\sigma)^2/2},
+$$
+
+$I = \int_0^1A^2\,nS_n\,\mathrm dc$ (non-integer n interpolates).
+
+## Parameters
+
+| p[i] | name | meaning | unit | default | domain |
+|---:|---|---|---|---:|---|
+| 0 | `R` | R: disc radius | nm | 20 | [0, ∞) |
+| 1 | `t` | t: core thickness | nm | 2 | [0, ∞) |
+| 2 | `h` | h: thickness of the layer on each face | nm | 1 | [0, ∞) |
+| 3 | `n` | n: number of discs | – | 5 | [1, ∞) |
+| 4 | `eta_c` | η_c: contrast of the core | nm⁻² | 1 | ℝ |
+| 5 | `eta_l` | η_l: contrast of the layers | nm⁻² | 2 | ℝ |
+| 6 | `sigma` | σ: standard deviation of the spacing (≠ 0) | nm | 1 | (0, ∞) |
+| 7 | `D` | D: mean spacing | nm | 8 | [0, ∞) |
+
+Conditions between parameters (checked before evaluation):
+
+- error if `sigma == 0`
+
+Lengths are in the unit reciprocal to q (nm for q in nm⁻¹). [η] is the unit chosen for scattering length densities; I(q) is then in [η]² nm⁶ per particle (multiply by the number density for an absolute intensity).
+
+## Plots
+
+:::{image} fig/ff_stackdiscs_plot.svg
+:alt: plot of ff_stackdiscs
+:width: 560px
+:::
+
+Computed with the Python port for the default parameters (black) and other values of `n`.
+
+## Characteristic values (default parameters)
+
+| quantity | value | remark |
+|---|---:|---|
+| I(q → 0) | 2.842e+08 | evaluated at q = 1.000e-05 |
+| R_g (Guinier, from I(q) at small q) | 18.18 | R_g² = −3 d ln I / d(q²) at q → 0 |
+| high-q slope d ln I / d ln q | -3.386 | fit over the last decade of the plot |
+
+## Python
+
+```python
+import numpy as np
+from pysasfit.studio import ports
+
+f = ports.get("ff_stackdiscs")
+p = f.defaults()[:8]  # [R, t, h, n, eta_c, eta_l, sigma, D] = [20, 2, 1, 5, 1, 2, 1, 8]
+q = np.logspace(-2, 0.699, 200)
+I = f.intensity(q, p)
+```
+
+## References
+
+1. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+
+## See also
+
+{ref}`ff_disc_sd_homoxs`, {ref}`sq_paracrystal_1d_random`

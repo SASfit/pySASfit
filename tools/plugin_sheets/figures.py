@@ -76,8 +76,8 @@ def _vary(spec, plot, p):
 def _abscissa(plot):
     lo, hi = plot.q
     if plot.kind == "ff" or plot.loglog:
-        return np.logspace(math.log10(lo), math.log10(hi), 600)
-    return np.linspace(lo, hi, 800)
+        return np.logspace(math.log10(lo), math.log10(hi), plot.npts or 600)
+    return np.linspace(lo, hi, plot.npts or 800)
 
 
 _XLAB = {"ff": r"$q$ [nm$^{-1}$]", "sq": r"$q$ [nm$^{-1}$]", "peak": r"$x$", "sd": r"$x$ (e.g. radius [nm])",
@@ -107,15 +107,15 @@ def plot_1d(spec, sheet, p, path):
     if plot.kind == "ff" or plot.loglog:
         ax.set_xscale("log")
         ax.set_yscale("log")
-    elif plot.semilogy or (plot.logy and plot.kind not in ("sq", "sd", "peak", "gr", "ur")):
+    elif plot.semilogy or (plot.logy and plot.kind not in ("sq", "sd", "peak", "gr", "ur", "xy")):
         ax.set_yscale("log")
     if plot.kind in ("sq", "gr"):
         ax.axhline(1.0, color=MUTED, lw=0.7, ls=(0, (3, 2)))
     if plot.kind == "ur":
         ax.axhline(0.0, color=MUTED, lw=0.7)
         ax.set_ylim(-8.0, 4.0)
-    ax.set_xlabel(_XLAB.get(plot.kind, "q").replace("nm", plot.unit))
-    ax.set_ylabel(_YLAB.get(plot.kind, "I"))
+    ax.set_xlabel(plot.xlabel or _XLAB.get(plot.kind, "q").replace("nm", plot.unit))
+    ax.set_ylabel(plot.ylabel or _YLAB.get(plot.kind, "I"))
     ax.set_xlim(x[0], x[-1])
     if len(curves) > 1:
         ax.legend(fontsize=8, loc="best")
@@ -194,7 +194,7 @@ def plot_2d(spec, sheet, p, path):
         pv = p.copy()
         for i, v in change.items():
             pv[i] = v
-        qx, img = _cartesian_map(spec, pv, plot.qmax)
+        qx, img = _cartesian_map(spec, pv, plot.qmax, n=getattr(plot, "npix", 301))
         images.append((title, img))
     vmax = max(float(np.nanmax(im)) for _, im in images)
     vmin = vmax * 1e-6

@@ -2,6 +2,8 @@
 \clearpage
 ```
 
+(ff_cylinder_opo_random)=
+(ff_cylinder_opo_azimuthal_avg)=
 (ff_cylinder_opo)=
 # Cylinder (oriented primitive object)
 
@@ -9,7 +11,7 @@
 
 | | |
 |---|---|
-| **Function** | `sasfit_ff_cylinder_opo`, `_f` (amplitude), `_v` (volume) |
+| **Function** | `sasfit_ff_cylinder_opo`, `sasfit_ff_cylinder_opo_random`, `sasfit_ff_cylinder_opo_azimuthal_avg`, `_f` (amplitude), `_v` (volume) |
 | **Type** | form factor |
 | **Plugin** | `oriented_primitive_objects` |
 | **SASfit menu** | cylinder (OPO) (group `ff_plugins_oriented_primitive_objects`, header `sasfit_oriented_primitive_objects.h`) |
@@ -95,6 +97,11 @@ With the default axis vectors ($\mathbf e_a, \mathbf e_b, \mathbf e_c$ = $x, y, 
 axis is along the beam: the pattern is isotropic and shows the $J_1$ oscillations of the cross-section only. A
 pitch of $\beta = 90°$ turns the axis into $x$; the intensity is then elongated along $q_y$, perpendicular to the
 cylinder axis.
+**Companion functions.** `ff_cylinder_opo_random` (same parameters, Euler angles and ψ unused) averages $|F|^2$ over
+all directions of $\mathbf Q$ (octant of the sphere, Gauss–Legendre). `ff_cylinder_opo_azimuthal_avg` keeps the
+orientation and averages the oriented intensity over the detector azimuth,
+$I(q) = \frac1\pi\int_{-\pi/2}^{\pi/2} I(q, \psi)\,\mathrm d\psi$ (the radial average of the 2D pattern; p[17]
+is not used). Both are shown below the 2D maps.
 
 ## Parameters
 
@@ -141,11 +148,18 @@ Detector maps as seen looking towards the sample (beam out of the page, q_x to t
 :width: 560px
 :::
 
+:::{figure} fig/ff_cylinder_opo_random.svg
+:alt: `ff_cylinder_opo_random` (black) and `ff_cylinder_opo_azimuthal_avg` for β = 90° (axis ⊥ beam, blue), c/a = 4.
+:width: 560px
+
+`ff_cylinder_opo_random` (black) and `ff_cylinder_opo_azimuthal_avg` for β = 90° (axis ⊥ beam, blue), c/a = 4.
+:::
+
 ## Characteristic values (default parameters)
 
 | quantity | value | remark |
 |---|---:|---|
-| I(q → 0) | 6.317e+08 | evaluated at q = 1.000e-04 |
+| I(q → 0) | 6.317e+08 | evaluated at q = 1.000e-04, ψ = 0 |
 | V (volume function `_v`) | 2.513e+04 |  |
 
 ## Python
@@ -180,4 +194,4 @@ F = f.amplitude(q, p)  # scattering amplitude
 
 ## See also
 
-`ff_cylinder_opo_random`, {ref}`ff_cylinder`, `ff_parallelepiped_opo`, `ff_ellipsoid_opo`
+{ref}`ff_cylinder`, {ref}`ff_parallelepiped_opo`, {ref}`ff_ellipsoid_opo`
