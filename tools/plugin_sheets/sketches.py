@@ -1135,3 +1135,60 @@ def cyl_micelle(fig, p, *, r, h, rg=0.0, kind="cyl", corona=0.0, n=22, note="", 
     if note:
         caption(ax, 0, (r + pad) * 1.3, note)
     return ax
+
+
+def planar_micelle(fig, p, *, shape="sph", a=100.0, b=1.0, lc=6.0, rg=3.0, note="", seed=31):
+    """Local planar bilayer (core of thickness lc, blue, with Gaussian chains on both faces) folded into a thin disc
+    (diameter a, seen edge-on), a spherical vesicle (radius a), a spheroid (a, a, b·a) or a closed cylinder (radius a,
+    length b), drawn in cross-section. Thickness and chains are exaggerated if the object is large."""
+    rng = np.random.default_rng(seed)
+    a = max(float(a), 1e-6)
+    if shape == "disc":
+        L = a / 2
+        path = np.column_stack([np.linspace(-L, L, 300), np.zeros(300)])
+        closed = False
+    elif shape == "cyl":
+        L, R = float(b) / 2, a
+        t = np.linspace(0, 1, 400)
+        per = 4 * L + 4 * R
+        s = t * per
+        pts = []
+        for si in s:
+            if si < 2 * L:
+                pts.append((-L + si, R))
+            elif si < 2 * L + 2 * R:
+                pts.append((L, R - (si - 2 * L)))
+            elif si < 4 * L + 2 * R:
+                pts.append((L - (si - 2 * L - 2 * R), -R))
+            else:
+                pts.append((-L, -R + (si - 4 * L - 2 * R)))
+        path = np.array(pts)
+        closed = True
+    else:
+        eps = float(b) if shape == "ell" else 1.0
+        t = np.linspace(0, 2 * np.pi, 400)
+        path = np.column_stack([a * np.cos(t), eps * a * np.sin(t)])
+        closed = True
+    ext = np.abs(path).max()
+    vis = max(lc, 0.05 * ext)  # drawn bilayer thickness
+    sc = vis / max(lc, 1e-9)
+    rgv = rg * sc
+    pad = 2.5 * rgv + vis
+    ax = _ax(fig, (-ext - pad, ext + pad), (-(ext if shape != "disc" else 0.25 * ext) - pad - 0.12 * ext,
+                                            (ext if shape != "disc" else 0.25 * ext) + pad + 0.08 * ext))
+    ax.plot(path[:, 0], path[:, 1], color=CORE, lw=vis * 72 / (2 * (ext + pad)) * fig.get_size_inches()[0] * 0.95,
+            solid_capstyle="butt", zorder=0.8)
+    d = np.gradient(path, axis=0)
+    nrm = np.column_stack([-d[:, 1], d[:, 0]])
+    nrm /= np.maximum(np.linalg.norm(nrm, axis=1)[:, None], 1e-12)
+    nseg = 24
+    step = rgv * math.sqrt(6.0 / nseg)
+    for k in range(0, len(path), 12):
+        for side in (1, -1):
+            x0 = path[k] + side * nrm[k] * vis / 2
+            w = np.cumsum(rng.normal(0.0, step / math.sqrt(2), (nseg, 2)), axis=0)
+            w = w + np.outer(np.arange(1, nseg + 1) * 0.15 * step, side * nrm[k])
+            ax.plot(x0[0] + np.r_[0, w[:, 0]], x0[1] + np.r_[0, w[:, 1]], color=SHELL_EDGE, lw=0.5, zorder=0.5)
+    if note:
+        caption(ax, 0, ax.get_ylim()[1] - 0.06 * ext, note)
+    return ax

@@ -431,6 +431,22 @@ def key_numbers(spec, sheet, p):
             out.append(("minimum U/k_BT", float(y[j]), f"at r = {_fmt(float(x[j]))}"))
         if sheet.pair is not None:
             out.append(("second virial coefficient B₂", second_virial(sheet.pair, p), "−2π ∫ f(r) r² dr"))
+    elif kind == "peak":
+        # statistics of the normalised shape from the statistics function _v (SASfit selectors 5 ... 10)
+        if spec.volume is not None:
+            for sel, lab, com in ((5, "mode", "position of the maximum"), (6, "mean", "nan: does not exist"),
+                                  (7, "variance", "nan / inf: does not exist"), (8, "median", ""),
+                                  (9, "Bowley skewness", "(Q₃ + Q₁ − 2 Q₂)/(Q₃ − Q₁)"),
+                                  (10, "Moors kurtosis", "octile measure, 1.2331 for a Gaussian")):
+                try:
+                    v = float(np.asarray(spec.volume(np.array([0.5]), p, sel)).ravel()[0])
+                except Exception:  # noqa: BLE001, S112 -- informative only
+                    continue
+                out.append((lab, v, com))
+        lo, hi = sheet.plot.q
+        x = np.linspace(lo, hi, 20001)
+        y = evaluate(spec, x, p)
+        out.append(("maximum of f(x) in the plotted range", float(np.nanmax(y)), f"at x = {_fmt(_xm if abs(_xm := float(x[int(np.nanargmax(y))])) > 1e-9 * (hi - lo) else 0.0)}"))
     elif kind == "sd":
         x = np.linspace(sheet.plot.q[0], sheet.plot.q[1] * 4, 40000)
         f = evaluate(spec, x, p)

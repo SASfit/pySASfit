@@ -293,6 +293,7 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 - The one_yukawa 7th parameter.
 - The libsasfit ThinEllShell surface and the DISC+Chains factor 2 (see above).
 - ROD+R^-a (rod__r__a, _rc, _nagg; libsasfit and plugin): the self term of the corona, sin(ν atan x)/(ν x (1+x²)^{ν/2}) with ν = 2(1 − α), is a Gamma-distribution average of sinc(qtu) and exists only for α < 3/2; at α = 3/2 it is 1 for all q, above it grows with q. Reject α ≥ 3/2, or use another self term?
+- peak_voigt_area / peak_voigt_amplitude: σ is the Gaussian FWHM in the area version but the Gaussian standard deviation in the amplitude version (factor 2√(2 ln 2) = 2.355). Unify (which meaning?) or rename the parameter in one of them?
 - ell+chains(RW): the chains start at the equivalent-sphere radius r_e(μ) of each orientation, an approximation. Compared with the exact scattering equation (pySEBpolymers, chain ends uniform on the spheroid surface, d = 0) the deviation is about 1 % at qR < 1 and up to 10–15 % near the first minimum (ε = 0.5 and 2).
 
 ## Errors in the SASfit manual

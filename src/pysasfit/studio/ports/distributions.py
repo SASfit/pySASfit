@@ -967,8 +967,10 @@ class _ExpGPareto(_Dist):
                 v = np.exp(x - np.exp(x / s)) / s
             else:
                 v = np.exp(x) / s * (1 + xi / s * np.exp(x)) ** (-1 / xi - 1)
-                big = ~np.isfinite(v)
-                v = np.where(big, np.exp(-x / xi) / s * (xi / s) ** (-1 / xi - 1), v)
+                if xi > 0:  # overflow of e^x for large x: asymptotic form (for xi < 0 the support ends at hi;
+                    # (xi/s)**(...) with xi < 0 was complex and made the whole result complex)
+                    big = ~np.isfinite(v)
+                    v = np.where(big, np.exp(-x / xi) / s * (xi / s) ** (-1 / xi - 1), v)
         if xi < 0:
             v = np.where(x > self.hi, 0.0, v)
         return np.where(np.isfinite(v), v, 0.0)

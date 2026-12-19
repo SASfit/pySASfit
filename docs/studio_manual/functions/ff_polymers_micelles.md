@@ -1,6 +1,6 @@
 # Form factors: polymers & micelles
 
-Functions of the menu group **polymers & micelles** that have a sheet so far (66).
+Functions of the menu group **polymers & micelles** that have a sheet so far (78).
 
 ## polymer chains
 
@@ -103,6 +103,23 @@ Functions of the menu group **polymers & micelles** that have a sheet so far (66
 | `ff_rod_exp_rc` | [Rod-like micelle with exponential corona (R_core, V_core)](local_cyl_micelle/ff_rod_exp_rc.md) | `local_cyl_micelle` |
 | `ff_rod_exp` | [Rod-like micelle with exponential corona (R_core, n_agg)](local_cyl_micelle/ff_rod_exp.md) | `local_cyl_micelle` |
 
+## local planar micelles
+
+| function | sheet | plugin |
+|---|---|---|
+| `ff_disc_chain_rw__nagg` | [Disc-like bilayer micelle (n_agg, V_core)](local_planar_micelles/ff_disc_chain_rw__nagg.md) | `local_planar_micelles` |
+| `ff_disc_chain_rw__lc` | [Disc-like bilayer micelle (L_core, V_core)](local_planar_micelles/ff_disc_chain_rw__lc.md) | `local_planar_micelles` |
+| `ff_disc_chain_rw_` | [Disc-like bilayer micelle (L_core, n_agg)](local_planar_micelles/ff_disc_chain_rw_.md) | `local_planar_micelles` |
+| `ff_sphulv_chain_rw__nagg` | [Spherical unilamellar vesicle of a copolymer bilayer (n_agg, V_core)](local_planar_micelles/ff_sphulv_chain_rw__nagg.md) | `local_planar_micelles` |
+| `ff_sphulv_chain_rw__tc` | [Spherical unilamellar vesicle of a copolymer bilayer (t_core, V_core)](local_planar_micelles/ff_sphulv_chain_rw__tc.md) | `local_planar_micelles` |
+| `ff_sphulv_chain_rw_` | [Spherical unilamellar vesicle of a copolymer bilayer (t_core, n_agg)](local_planar_micelles/ff_sphulv_chain_rw_.md) | `local_planar_micelles` |
+| `ff_ellulv_chain_rw__nagg` | [Spheroidal unilamellar vesicle of a copolymer bilayer (n_agg, V_core)](local_planar_micelles/ff_ellulv_chain_rw__nagg.md) | `local_planar_micelles` |
+| `ff_ellulv_chain_rw__tc` | [Spheroidal unilamellar vesicle of a copolymer bilayer (t_core, V_core)](local_planar_micelles/ff_ellulv_chain_rw__tc.md) | `local_planar_micelles` |
+| `ff_ellulv_chain_rw_` | [Spheroidal unilamellar vesicle of a copolymer bilayer (t_core, n_agg)](local_planar_micelles/ff_ellulv_chain_rw_.md) | `local_planar_micelles` |
+| `ff_cylulv_chain_rw__nagg` | [Closed cylindrical vesicle of a copolymer bilayer (n_agg, V_core)](local_planar_micelles/ff_cylulv_chain_rw__nagg.md) | `local_planar_micelles` |
+| `ff_cylulv_chain_rw__tc` | [Closed cylindrical vesicle of a copolymer bilayer (t_core, V_core)](local_planar_micelles/ff_cylulv_chain_rw__tc.md) | `local_planar_micelles` |
+| `ff_cylulv_chain_rw_` | [Closed cylindrical vesicle of a copolymer bilayer (t_core, n_agg)](local_planar_micelles/ff_cylulv_chain_rw_.md) | `local_planar_micelles` |
+
 :::{toctree}
 :hidden:
 :maxdepth: 1
@@ -173,4 +190,16 @@ local_cyl_micelle/ff_rod_gauss
 local_cyl_micelle/ff_rod_exp_nagg
 local_cyl_micelle/ff_rod_exp_rc
 local_cyl_micelle/ff_rod_exp
+local_planar_micelles/ff_disc_chain_rw__nagg
+local_planar_micelles/ff_disc_chain_rw__lc
+local_planar_micelles/ff_disc_chain_rw_
+local_planar_micelles/ff_sphulv_chain_rw__nagg
+local_planar_micelles/ff_sphulv_chain_rw__tc
+local_planar_micelles/ff_sphulv_chain_rw_
+local_planar_micelles/ff_ellulv_chain_rw__nagg
+local_planar_micelles/ff_ellulv_chain_rw__tc
+local_planar_micelles/ff_ellulv_chain_rw_
+local_planar_micelles/ff_cylulv_chain_rw__nagg
+local_planar_micelles/ff_cylulv_chain_rw__tc
+local_planar_micelles/ff_cylulv_chain_rw_
 :::
