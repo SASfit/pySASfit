@@ -45,7 +45,7 @@ under *Characteristic values*.
 **Shape.**
 
 $$
-p = \mathrm{box}(w_1) \ast \mathrm{box}(w_2) \ast N(0,\sigma^2):\quadp(x) = \frac{\Psi(u+a+b)-\Psi(u+a-b)-\Psi(u-a+b)+\Psi(u-a-b)}{w_1w_2},\ u = x-x_c,\ a = \tfrac{w_1}2,\ b = \tfrac{w_2}2
+p = \mathrm{box}(w_1) \ast \mathrm{box}(w_2) \ast N(0,\sigma^2):\quad p(x) = \frac{\Psi(u+a+b)-\Psi(u+a-b)-\Psi(u-a+b)+\Psi(u-a-b)}{w_1w_2},\ u = x-x_c,\ a = \tfrac{w_1}2,\ b = \tfrac{w_2}2
 $$
 
 ## Parameters

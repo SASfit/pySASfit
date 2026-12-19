@@ -341,7 +341,7 @@ SHAPES = [
          p6=("n₁: power of both edges (2: linear)", "–", "(0, ∞)"), p7=_D, p8=P("c₀: background", "[f]")),
      (6, [1.0, 2.0, 4.0]), [], [], [], ["trapezoid", "symmetric"]),
     ("ff_smoothed_symm_trapez_area", "ff_smoothed_symm_trapez_ampl", "Smoothed symmetric trapezoidal peak",
-     r"p = \mathrm{box}(w_1) \ast \mathrm{box}(w_2) \ast N(0,\sigma^2):\quad"
+     r"p = \mathrm{box}(w_1) \ast \mathrm{box}(w_2) \ast N(0,\sigma^2):\quad "
      r"p(x) = \frac{\Psi(u+a+b)-\Psi(u+a-b)-\Psi(u-a+b)+\Psi(u-a-b)}{w_1w_2},\ u = x-x_c,\ a = \tfrac{w_1}2,\ b = \tfrac{w_2}2",
      _pp(p0=_A, p1=("x_c: centre", "[x]"), p2=("w₁: width of the first box", "[x]", "(0, ∞)"),
          p3=("w₂: width of the second box", "[x]", "(0, ∞)"), p4=("σ: Gaussian smoothing", "[x]", "[0, ∞)"),

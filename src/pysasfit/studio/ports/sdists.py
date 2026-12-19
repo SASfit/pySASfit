@@ -323,7 +323,8 @@ def _wgb2(p):
 
 
 def _gb(p):
-    a, b, c, P, Q = p[4], abs(p[5]), special.expit(p[6]), abs(p[7]), abs(p[8])
+    # 2026-12-19: parameters N, a, b, c, p, q (the unused bl, bu, alpha = p[1..3] were removed, as in C)
+    a, b, c, P, Q = p[1], abs(p[2]), special.expit(p[3]), abs(p[4]), abs(p[5])
     xe = b * (1 - c) ** (-1.0 / a)  # (x/b)^a = 1/(1-c): end of the support
     lo, hi = (0.0, xe) if a > 0 else (xe, np.inf)
 
@@ -360,11 +361,11 @@ def _gbeta_specs():
     mk("sd_wgb2", _wgb2, ["N", "a", "b", "k", "p", "q"],
        {0: (0.5, 2.0, "lin"), 1: (1.0, 4.0, "lin"), 2: (10.0, 50.0, "lin"), 3: (-0.5, 0.5, "lin"), 4: (0.5, 4.0, "lin"),
         5: (1.0, 4.0, "lin")}, "x^k weighted GB2: (x/b)^a ~ BetaPrime(p+k/a, q-k/a)")
-    mk("sd_gb", _gb, ["N", "bl", "bu", "alpha", "a", "b", "c", "p", "q"],
-       {0: (0.5, 2.0, "lin"), 4: (0.5, 4.0, "lin"), 5: (10.0, 50.0, "lin"), 6: (-3.0, 3.0, "lin"), 7: (0.5, 4.0, "lin"),
-        8: (0.5, 4.0, "lin")},
-       "generalised beta (McDonald-Xu), c = 1/(1+exp(-p[6])): Y = t/(1+c t), t = (x/b)^a, Y ~ Beta(p, q); "
-       "bl, bu and alpha are not used by the C code")
+    mk("sd_gb", _gb, ["N", "a", "b", "c", "p", "q"],
+       {0: (0.5, 2.0, "lin"), 1: (0.5, 4.0, "lin"), 2: (10.0, 50.0, "lin"), 3: (-3.0, 3.0, "lin"), 4: (0.5, 4.0, "lin"),
+        5: (0.5, 4.0, "lin")},
+       "generalised beta (McDonald-Xu), c = 1/(1+exp(-p[3])): Y = t/(1+c t), t = (x/b)^a, Y ~ Beta(p, q) "
+       "(2026-12-19: the unused bl, bu, alpha removed)")
     return out
 
 
@@ -579,13 +580,13 @@ class _Trunc0(_QStats):
 def skew_normal(x, p):
     x = np.asarray(x, float)
     sp = stats.skewnorm(p[3], loc=p[2], scale=abs(p[1]))
-    return p[0] * sp.pdf(x) / float(sp.sf(0.0))
+    return np.where(x < 0, 0.0, p[0] * sp.pdf(x) / float(sp.sf(0.0)))  # 0 for x < 0 (C, 2026-12-19)
 
 
 def emg(x, p):
     x = np.asarray(x, float)
     sp = stats.exponnorm(abs(p[3]) / abs(p[1]), loc=p[2], scale=abs(p[1]))
-    return p[0] * sp.pdf(x) / float(sp.sf(0.0))
+    return np.where(x < 0, 0.0, p[0] * sp.pdf(x) / float(sp.sf(0.0)))  # 0 for x < 0 (C, 2026-12-19)
 
 
 def _skew_specs():
@@ -594,12 +595,12 @@ def _skew_specs():
                  lambda p: (_Trunc0(stats.skewnorm(p[3], loc=p[2], scale=abs(p[1]))), p[0]),
                  {0: (0.5, 2.0, "lin"), 1: (2.0, 10.0, "lin"), 2: (10.0, 30.0, "lin"), 3: (-4.0, 4.0, "lin")},
                  skew_normal, "skew_normal", rtol=2e-7,
-                 notes="skew normal normalised on x >= 0 (C divides by 1 - F(0); C CDF fixed for alpha < 0); the C Owen T function (AS 76 type) is accurate to ~1e-8 relative, the port uses scipy.special.owens_t"),
+                 notes="skew normal normalised on x >= 0 and 0 for x < 0 (C divides by 1 - F(0); C CDF fixed for alpha < 0); the C Owen T function (AS 76 type) is accurate to ~1e-8 relative, the port uses scipy.special.owens_t"),
         _sd_spec("sd_exponentially_modified_gaussian", ["N", "sigma", "mu", "tau"],
                  lambda p: (_Trunc0(stats.exponnorm(abs(p[3]) / abs(p[1]), loc=p[2], scale=abs(p[1]))), p[0]),
                  {0: (0.5, 2.0, "lin"), 1: (1.0, 5.0, "lin"), 2: (10.0, 30.0, "lin"), 3: (1.0, 10.0, "lin")},
                  emg, "exponentially_modified_gaussian", rtol=1e-8,
-                 notes="EMG normalised on x >= 0 (C CDF fixed)"),
+                 notes="EMG normalised on x >= 0 and 0 for x < 0 (C CDF fixed)"),
     ]
 
 

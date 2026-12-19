@@ -447,6 +447,35 @@ def key_numbers(spec, sheet, p):
         x = np.linspace(lo, hi, 20001)
         y = evaluate(spec, x, p)
         out.append(("maximum of f(x) in the plotted range", float(np.nanmax(y)), f"at x = {_fmt(_xm if abs(_xm := float(x[int(np.nanargmax(y))])) > 1e-9 * (hi - lo) else 0.0)}"))
+    elif kind == "sd" and spec.volume is not None and (sheet.keywords or [""])[0] == "size distribution":
+        # sheets of content/sdists.py: statistics from the statistics function _v (selectors 5 ... 10)
+        # integral of f in quantile space: int f dx = int_0^1 f(Q(y)) / p(Q(y)) dy (robust against integrable
+        # singularities of p at the ends of the support); N p = PROBABILITY (selector 3), N = N F(Q(1 - 1e-13))
+        try:
+            m = 4000
+            y = (np.arange(m) + 0.5) / m
+            xq = np.asarray(spec.volume(y, p, 1), float)
+            npx = np.asarray(spec.volume(xq, p, 3), float)
+            ntot = float(np.asarray(spec.volume(np.asarray(spec.volume(np.array([1 - 1e-13]), p, 1), float), p, 4)).ravel()[0])
+            with np.errstate(all="ignore"):
+                r = np.where(npx > 0, evaluate(spec, xq, p) / npx, 0.0)
+            ok = np.isfinite(r) & np.isfinite(npx)
+            dup = np.diff(xq) == 0  # Q(y) rounded onto an end of the support: no information there
+            ok &= ~(np.r_[False, dup] | np.r_[dup, False])
+            r = np.interp(y, y[ok], r[ok]) if ok.any() else r  # p overflowing at a singular end: take the neighbour
+            out.append(("∫ f(x) dx", float(ntot * np.mean(r)),
+                        "numerically (includes the clipping and extra weights)"))
+        except Exception:  # noqa: BLE001, S110 -- informative only
+            pass
+        for sel, lab, com in ((5, "mode", "position of the maximum (unclipped shape)"), (6, "mean", "nan: does not exist"),
+                              (7, "variance", "nan / inf: does not exist"), (8, "median", ""),
+                              (9, "Bowley skewness", "(Q₃ + Q₁ − 2 Q₂)/(Q₃ − Q₁)"),
+                              (10, "Moors kurtosis", "octile measure, 1.2331 for a Gaussian")):
+            try:
+                v = float(np.asarray(spec.volume(np.array([0.5]), p, sel)).ravel()[0])
+            except Exception:  # noqa: BLE001, S112 -- informative only
+                continue
+            out.append((lab, v, com))
     elif kind == "sd":
         x = np.linspace(sheet.plot.q[0], sheet.plot.q[1] * 4, 40000)
         f = evaluate(spec, x, p)

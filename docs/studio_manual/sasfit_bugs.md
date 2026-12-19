@@ -266,6 +266,8 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 - **Size-distribution `_v` (patch 15r):** 13 of 43 distributions returned Q(y)/N for every selector, and 18 returned
   0. All 43 now return the 11 statistics.
 - **std_beta:** PROBABILITY/CUMULATIVE did not include N.
+- **Skew normal, EMG (patch 17, 2026-12-19):** normalised on x ≥ 0 by 1 − F(0), but the density continued to x < 0; now 0 for x < 0.
+- **sd_gb (patch 17):** the parameters b_l, b_u and α were never used by the C code. The McDonald–Xu GB(a, b, c, p, q) is complete with five parameters (support from a, b, c), so they were removed: the parameters are now N, a, b, c', p, q. Saved SASfit projects with sd_gb need their parameters re-entered.
 
 ## Stochastic and non-particulate models
 
