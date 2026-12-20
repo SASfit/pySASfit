@@ -196,8 +196,12 @@ def plot_2d(spec, sheet, p, path):
             pv[i] = v
         qx, img = _cartesian_map(spec, pv, plot.qmax, n=getattr(plot, "npix", 301))
         images.append((title, img))
-    vmax = max(float(np.nanmax(im)) for _, im in images)
-    vmin = vmax * 1e-6
+    # colour range from the data: maximum of all maps, minimum = 0.5 % percentile of the positive finite values
+    # (deep oscillation minima would otherwise stretch the scale), at least 1e-8 vmax
+    vals = np.concatenate([im[np.isfinite(im) & (im > 0)].ravel() for _, im in images])
+    vmax = float(vals.max()) if vals.size else 1.0
+    vmin = float(np.percentile(vals, 0.5)) if vals.size else vmax * 1e-6
+    vmin = min(max(vmin, vmax * 1e-8), vmax * 0.5)
     n = len(images)
     fig, axs = plt.subplots(1, n, figsize=(2.9 * n + 0.8, 3.2), squeeze=False)
     ext = [qx[0], qx[-1], qx[0], qx[-1]]
