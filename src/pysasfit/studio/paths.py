@@ -344,3 +344,40 @@ def python_plugin_dirs():
     dirs.append(os.path.join(os.path.expanduser("~"), ".pysasfit", "studio_plugins"))
     dirs += plugin_lib_dirs()
     return [d for d in dirs if os.path.isdir(d)]
+
+
+def user_plugin_dir(create=False):
+    """The folder for the user's own Python plugins (``~/.pysasfit/studio_plugins``): the default target of the
+    plugin wizard. ``create``: make it if it does not exist."""
+    d = os.path.join(os.path.expanduser("~"), ".pysasfit", "studio_plugins")
+    if create:
+        os.makedirs(d, exist_ok=True)
+    return d
+
+
+def sasview_download_dir(create=False):
+    """The folder the SasView marketplace dialog downloads plugin models to (``~/.pysasfit/sasview_plugins``,
+    setting ``sasview_download_dir``)."""
+    d = get_setting("sasview_download_dir") or os.path.join(os.path.expanduser("~"), ".pysasfit", "sasview_plugins")
+    if create:
+        os.makedirs(d, exist_ok=True)
+    return d
+
+
+def sasview_plugin_dirs():
+    """Folders searched for SasView plugin models (sasmodels ``.py`` files, e.g. from the SasView marketplace):
+    ``PYSASFIT_SASVIEW_PLUGINS`` (path list), the setting ``sasview_plugin_dirs`` (list), the download folder
+    (:func:`sasview_download_dir`) and SasView's own plugin folder ``~/.sasview/plugin_models`` (setting
+    ``sasview_own_plugins`` = False leaves that one out). Only existing folders, each once."""
+    dirs = [d for d in os.environ.get("PYSASFIT_SASVIEW_PLUGINS", "").split(os.pathsep) if d]
+    extra = get_setting("sasview_plugin_dirs") or []
+    dirs += [extra] if isinstance(extra, str) else list(extra)
+    dirs.append(sasview_download_dir())
+    if get_setting("sasview_own_plugins", True) is not False:
+        dirs.append(os.path.join(os.path.expanduser("~"), ".sasview", "plugin_models"))
+    out = []
+    for d in dirs:
+        d = os.path.abspath(os.path.expanduser(d))
+        if os.path.isdir(d) and d not in out:
+            out.append(d)
+    return out

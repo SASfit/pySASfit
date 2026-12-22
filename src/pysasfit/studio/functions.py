@@ -118,42 +118,131 @@ def _load_python_plugin(name, short):
     return None
 
 
-def register_plugin_files():
+_PLUGIN_FILES = {}  # plugin file -> names it registered (for reload_plugin_files)
+
+
+def _load_module(fn):
+    stem = os.path.basename(fn)[:-3]
+    spec = importlib.util.spec_from_file_location(f"pysasfit_studio_plugin_{stem}", fn)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def multi_function_entries(mod, fn):
+    """Catalogue entries ``name -> (info, intensity, amplitude, volume)`` of a multi-function plugin file: a module
+    with a list ``FUNCTIONS`` of dicts (format: ``templates/python_plugin_multi.py``, written by the plugin wizard
+    :mod:`pysasfit.studio.plugin_template`). Each dict has ``name`` (with the prefix ff_ / sq_ / sd_), ``intensity``
+    and optionally ``label``, ``brief``, ``group``, ``parameters`` (as ``PARAMETERS`` of a single-function file, a
+    5th entry is the unit), ``amplitude``, ``volume``. The menu group defaults to the module's ``GROUP`` or to
+    ``menu:Python plugins/<PLUGIN label>``."""
+    plugin = getattr(mod, "PLUGIN", {}) or {}
+    stem = os.path.basename(fn)[len("sasstudio_"):-3]
+    default_group = getattr(mod, "GROUP", "") or f"menu:Python plugins/{plugin.get('label') or stem}"
+    out = {}
+    for entry in mod.FUNCTIONS:
+        name = entry["name"]
+        if name.split("_", 1)[0] not in headers.PLUGIN_TYPES:
+            raise ValueError(f"{fn}: function name '{name}' has no type prefix (ff_, sq_, sd_)")
+        pars = []
+        for p in entry.get("parameters", []):
+            if isinstance(p, (tuple, list)) and len(p) > 4 and p[4]:  # unit: shown with the description
+                p = (p[0], f"{p[1]} [{p[4]}]" if p[1] else f"[{p[4]}]", *p[2:4])
+            pars.append(p)
+        info = headers.PluginInfo(
+            name=name,
+            label=entry.get("label") or name,
+            collection=os.path.basename(fn),
+            parameters=_plugin_parameters(pars),
+            header=fn,
+            group=entry.get("group") or default_group,
+            brief=entry.get("brief", ""),
+        )
+        out[name] = (info, entry["intensity"], entry.get("amplitude"), entry.get("volume"))
+    return out
+
+
+def _single_function_name(fn):
+    import re
+
+    stem = os.path.basename(fn)[len("sasstudio_"):-3]
+    role = stem.split("_", 1)[0] if stem.split("_", 1)[0] in headers.PLUGIN_TYPES else None
+    if role is None:
+        with open(fn, encoding="utf-8") as fh:
+            m = re.search(r"Plugin type[^\n]*:\s*(ff|sq|sd)\b", fh.read(4000))
+        role = m.group(1) if m else "ff"
+    return stem, (stem if stem.split("_", 1)[0] in headers.PLUGIN_TYPES else f"{role}_{stem}")
+
+
+def _is_multi(fn):
+    try:
+        with open(fn, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return False
+    return "\nFUNCTIONS = [" in text or "\nFUNCTIONS=[" in text
+
+
+def register_plugin_files(reload=False, errors=None):
     """Register the Python plugin files ``sasstudio_<name>.py`` of the plugin folders
     (:func:`pysasfit.studio.paths.python_plugin_dirs`) as run-time functions, so that the menus of the model explorer
-    list them. The role (ff / sq / sd) is read from the line ``Plugin type ...: sq`` of the file's docstring (a file
-    name already starting with ``ff_`` / ``sq_`` / ``sd_`` also names it). Functions that exist as compiled SASfit plugins
-    or were registered before are left alone. Returns the names registered."""
+    list them.
+
+    * A single-function file (``templates/python_plugin.py``): the role (ff / sq / sd) is read from the line
+      ``Plugin type ...: sq`` of the file's docstring (a file name already starting with ``ff_`` / ``sq_`` / ``sd_``
+      also names it).
+    * A multi-function file (a list ``FUNCTIONS``, see :func:`multi_function_entries`) registers every function of
+      the list.
+
+    Functions that exist as compiled SASfit plugins or were registered before by another file are left alone.
+    ``reload``: read every file again (after editing it), replacing the functions it registered before.
+    ``errors``: a list that receives ``(file, message)`` of the files that could not be loaded.
+    Returns the names registered."""
     import glob
-    import re
 
     done = []
     try:
         known = set(headers.catalogue())
     except Exception:  # noqa: BLE001 -- no headers: only the Python functions
         known = set()
+    if reload:
+        for names in _PLUGIN_FILES.values():
+            for name in names:
+                _PYTHON_FUNCTIONS.pop(name, None)
+        _PLUGIN_FILES.clear()
     for d in paths.python_plugin_dirs():
         for fn in sorted(glob.glob(os.path.join(d, "sasstudio_*.py"))):
-            stem = os.path.basename(fn)[len("sasstudio_"):-3]
-            role = stem.split("_", 1)[0] if stem.split("_", 1)[0] in headers.PLUGIN_TYPES else None
-            if role is None:
-                try:
-                    with open(fn, encoding="utf-8") as fh:
-                        m = re.search(r"Plugin type[^\n]*:\s*(ff|sq|sd)\b", fh.read(4000))
-                except OSError:
-                    continue
-                role = m.group(1) if m else "ff"
-            name = stem if stem.split("_", 1)[0] in headers.PLUGIN_TYPES else f"{role}_{stem}"
-            if name in known or name in _PYTHON_FUNCTIONS:
+            if fn in _PLUGIN_FILES:
                 continue
             try:
-                impl = _load_python_plugin(name, stem)
-            except Exception:  # noqa: BLE001 -- a broken plugin must not break the menus
+                if _is_multi(fn):
+                    entries = multi_function_entries(_load_module(fn), fn)
+                else:
+                    stem, name = _single_function_name(fn)
+                    if name in known or name in _PYTHON_FUNCTIONS:
+                        continue
+                    impl = _load_python_plugin(name, stem)
+                    entries = {name: impl} if impl is not None and impl[1] is not None else {}
+            except Exception as exc:  # noqa: BLE001 -- a broken plugin must not break the menus
+                if errors is not None:
+                    errors.append((fn, f"{type(exc).__name__}: {exc}"))
                 continue
-            if impl is not None and impl[1] is not None:
+            mine = []
+            for name, impl in entries.items():
+                if name in known or name in _PYTHON_FUNCTIONS:
+                    if errors is not None:
+                        errors.append((fn, f"{name}: the name is already used by another function"))
+                    continue
                 _PYTHON_FUNCTIONS[name] = impl
-                done.append(name)
+                mine.append(name)
+            _PLUGIN_FILES[fn] = mine
+            done += mine
     return done
+
+
+def plugin_files():
+    """``{plugin file: [function names]}`` of the Python plugin files registered so far."""
+    return {k: list(v) for k, v in _PLUGIN_FILES.items()}
 
 
 class SASfitFunction:
@@ -181,6 +270,9 @@ class SASfitFunction:
                 cinfo = None
             short = cinfo.short_name if cinfo else name.split("_", 1)[-1]
             impl = None if language == "c" else _load_python_plugin(cinfo.name if cinfo else name, short)
+            if impl is None and cinfo is None and language != "c":
+                register_plugin_files()  # a function of a multi-function plugin file not read yet
+                impl = _PYTHON_FUNCTIONS.get(name)
             if impl is None and cinfo is None:
                 raise KeyError(f"no SASfit function '{name}' (try pysasfit.studio.search('{name}'))")
             if impl is None and language == "python":

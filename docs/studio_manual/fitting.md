@@ -4,7 +4,9 @@ The explorer's Fit dock and the script interface use the same engine, `pysasfit.
 
 ## Ingredients
 
-**Parameters** are the ticked rows. Each has a start value and optional bounds; bounds are a uniform prior.
+**Parameters** are the ticked rows. Each has a start value and optional bounds; bounds are a uniform prior. In the
+explorer the bounds are edited in the table *parameters to fit* (Fit panel, tab *Constraints*, double-click *lower* /
+*upper*).
 Parameters can be common to several data sets or separate per data set; global parameters `P1`, `P2`, … drive model
 parameters through links (see [Several data sets](#several-data-sets-and-global-parameters)).
 
@@ -14,6 +16,12 @@ the parameter labels with `.` replaced by `_`. In the explorer a model with seve
 parameters `c1.sd.mu`, `c2.sd.mu`, ...; with a single contribution they are `sd.mu` (`sd_mu`). In a script the labels
 are those of the `FitProblem` (`sd.mu` for contribution 0, `1.sd.mu` for contribution 1); a label that starts with a
 digit gets a `c` in front (`c1_sd_mu`). `problem.identifiers()` lists the usable names.
+
+In the explorer every constraint and prior is a row with an **on** box: unticked rows are kept (in the project as
+`# …` lines) but not used. NLopt's COBYLA, SLSQP, MMA and ISRES keep a constraint exactly; other NLopt algorithms use
+an augmented Lagrangian, all other optimisers a penalty term (satisfied only approximately) — such rows are shown in
+italics with a tooltip. The log-uniform prior cannot be used by the least-squares optimisers (scipy least_squares,
+DFO-LS, multistart): choosing one of them asks whether to switch such priors off.
 
 **Priors** add knowledge to the data, one per line as `label form args`:
 
@@ -35,8 +43,9 @@ As in SASfit, several data sets can be fitted together with one model whose cont
    below the buttons (shown from two data sets on). *Remove* drops the selected ones, *Clear all* all.
 2. Every contribution tab has **contributes to data sets**: `all` (default), `1, 3` or `2-4`. The model curve of a
    data set is the sum of its contributions plus **its own background**. The tab title shows the data sets.
-3. The background rows of the *Mixture* box show the background of the data set chosen in **background above is
-   that of data set**; switch it to edit (or tick for fitting) the background of another data set. Data points, model
+3. The background tab (**0: background**) shows the background of the data set chosen in **the background (tab 0)
+   is that of data set**; switch it to edit (or tick for fitting) the background of another data set. The kind of
+   background correction is the same for all data sets, its parameters (e.g. the transmission) are per data set. Data points, model
    curves and residuals have one colour per data set; the dotted contributions are those of the chosen data set.
 4. A ticked parameter is **common** to all data sets it appears in. Tick **per data set** in the table of parameters to
    fit to get one value per data set instead (`background[a.dat]`, `background[b.dat]`, …) — typically the
@@ -112,7 +121,10 @@ point (`ctx.best_vals`: all parameter values, `ctx.best_curves()`: `[(q, I, sigm
 :alt: The fit dock
 :width: 60%
 
-The Fit dock: parameters ticked for fitting, optimiser and algorithm, options, and the speed-up boxes.
+The Fit panel, narrow enough to stay docked: **Fit** / *Undo fit* and the status first, the name of the data on its
+own line (full paths in the tooltip), data buttons and fit q range, optimiser, *Options* (the speed-ups, folded away;
+the arrow line names the ones ticked), and the tabs — *Constraints* holds the parameters to fit with their bounds
+above the constraints.
 ```
 
 | situation | use |

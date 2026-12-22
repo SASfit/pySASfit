@@ -30,6 +30,43 @@ def _row(row):
     return {"value": float(row.value), "fit": bool(row.is_fit()), "lower": lo, "upper": hi}
 
 
+def _background_settings(ex):
+    """The background tab (on/off, correction factor and its parameter rows) for the project file."""
+    panel = getattr(ex, "bg_panel", None)
+    if panel is None:
+        return {}
+    st = panel.state()
+    return {"bg_on": st["bg_on"], "bg_corr": st["bg_corr"], "bg_corr_target": st["bg_corr_target"],
+            "bg_corr_rows": {r.name: _row(r) for r in panel.corr_rows}, "bg_subtract": panel.sub_box.isChecked()}  # fmt: skip
+
+
+def _load_background_settings(ex, d):
+    panel = getattr(ex, "bg_panel", None)
+    if panel is None:
+        return
+    panel.set_state({"background": panel.bg_row.value, "bg_A": panel.bgA_row.value, "bg_alpha": panel.bgalpha_row.value,
+                     "bg_on": d.get("bg_on", True), "bg_corr": d.get("bg_corr"),
+                     "bg_corr_target": d.get("bg_corr_target", "background")})  # fmt: skip
+    for name, rd in (d.get("bg_corr_rows") or {}).items():
+        _set_row(panel.corr_row(name), rd)
+    panel.sub_box.setChecked(bool(d.get("bg_subtract", False)))
+    ex._structure_changed()
+
+
+def _current_index(ex):
+    """Index of the contribution shown (-1: the background tab); older explorers: the tab index."""
+    f = getattr(ex, "current_contribution_index", None)
+    return f() if f is not None else ex.tabs.currentIndex()
+
+
+def _set_current_index(ex, i):
+    f = getattr(ex, "set_current_contribution", None)
+    if f is not None:
+        f(int(i))
+    elif 0 <= i < ex.tabs.count():
+        ex.tabs.setCurrentIndex(i)
+
+
 def _set_row(row, d):
     if row is None or d is None:
         return
@@ -49,6 +86,8 @@ def to_dict(ex):
         c = {
             "ff": p.names["ff"], "sd": p.names["sd"], "sq": p.names["sq"], "approach": p.approach(),
             "scale": _row(p.scale_row), "parameters": {}, "datasets": p.datasets_text(),
+            "on": bool(getattr(p, "enabled", lambda: True)()),
+            "subtract": bool(getattr(p, "sub_box", None) is not None and p.sub_box.isChecked()),
         }  # fmt: skip
         ff_rows = p.param_rows["ff"]
         c["distributed"] = ff_rows[p._dist].name if 0 <= p._dist < len(ff_rows) else None
@@ -58,7 +97,8 @@ def to_dict(ex):
     d = {
         "format": FORMAT, "version": VERSION,
         "background": _row(ex.bg_row), "bg_A": _row(ex.bgA_row), "bg_alpha": _row(ex.bgalpha_row),
-        "contributions": contribs, "current": ex.tabs.currentIndex(),
+        **_background_settings(ex),
+        "contributions": contribs, "current": _current_index(ex),
         "integration": dict(ex.integration),
         "plot": {
             "qmin": ex.qmin.text(), "qmax": ex.qmax.text(), "points": ex.npoints.value(), "units": ex.units.currentIndex(),
@@ -144,12 +184,15 @@ def load_dict(ex, d):
                 _set_row(rows.get(name), rd)
         _set_row(p.scale_row, c.get("scale"))
         p.set_datasets_text(c.get("datasets", "all"))
+        if hasattr(p, "set_enabled"):
+            p.set_enabled(c.get("on", True))
+            p.set_subtracted(c.get("subtract", False))
     for w in old:
         ex.tabs.removeTab(ex.tabs.indexOf(w))
         w.deleteLater()
     ex._structure_changed()
-    if 0 <= d.get("current", 0) < ex.tabs.count():
-        ex.tabs.setCurrentIndex(d.get("current", 0))
+    _set_current_index(ex, d.get("current", 0))
+    _load_background_settings(ex, d)
     _set_row(ex.bg_row, d.get("background"))
     _set_row(ex.bgA_row, d.get("bg_A"))
     _set_row(ex.bgalpha_row, d.get("bg_alpha"))
@@ -161,6 +204,11 @@ def load_dict(ex, d):
         ex.bg_row.set_value(b0["background"], emit=False)
         ex.bgA_row.set_value(b0["bg_A"], emit=False)
         ex.bgalpha_row.set_value(b0["bg_alpha"], emit=False)
+        panel = getattr(ex, "bg_panel", None)
+        if panel is not None and b0.get("bg_corr_p") and panel.corr_rows:
+            for r, v in zip(panel.corr_rows, b0["bg_corr_p"]):
+                if v is not None:
+                    r.set_value(v, emit=False)
     if d.get("transform") and hasattr(ex, "_tr_global"):
         ex._tr_global.update(d["transform"])
     if hasattr(ex, "_pol_global"):

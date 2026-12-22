@@ -63,6 +63,20 @@ class ContributionPanel(QtWidgets.QWidget):
         lay = QtWidgets.QVBoxLayout(self)
         lay.setContentsMargins(2, 2, 2, 2)
 
+        orow = QtWidgets.QHBoxLayout()
+        self.on_box = QtWidgets.QCheckBox("on")
+        self.on_box.setChecked(True)
+        self.on_box.setToolTip("off: the contribution is left out of the model, the plot and the fit table (its values\n"
+                               "and its number stay)")
+        self.sub_box = QtWidgets.QCheckBox("subtract from data")
+        self.sub_box.setToolTip("show the data minus this contribution (open symbols, together with the other ticked\n"
+                                "contributions and the background) and the model without it (dashed); display only")
+        self.on_box.toggled.connect(self._on_toggled)
+        self.sub_box.toggled.connect(lambda _on: (self.structure_changed.emit(), self.changed.emit()))
+        orow.addWidget(self.on_box)
+        orow.addWidget(self.sub_box)
+        orow.addStretch(1)
+        lay.addLayout(orow)
         self.scale_row = ParameterRow(
             "scale", 1.0, "scale factor of this contribution in the mixture", (0.0, math.inf), sliders=explorer.show_sliders
         )
@@ -414,6 +428,8 @@ class ContributionPanel(QtWidgets.QWidget):
         self._fill_group("ff")
         self._update_enabled()
         self.scale_row.set_value(other.scale_row.value, emit=False)
+        self.set_enabled(other.enabled())
+        self.set_subtracted(other.sub_box.isChecked())
         self._ds_text = other.datasets_text()
         self.ds_edit.setText(self._ds_text)
         self.sync_rows()
@@ -453,6 +469,31 @@ class ContributionPanel(QtWidgets.QWidget):
     def applies_to(self, k, n=None):
         ds = self.datasets()
         return ds is None or k in ds
+
+    # ---------------------------------------------------------- on / subtract
+    def enabled(self):
+        """The contribution is part of the model (box "on")."""
+        return self.on_box.isChecked()
+
+    def set_enabled(self, on):
+        self.on_box.setChecked(bool(on))
+
+    def subtracted(self):
+        """The contribution is subtracted from the data in the plot (box "subtract from data", only while on)."""
+        return self.sub_box.isChecked() and self.enabled()
+
+    def set_subtracted(self, on):
+        self.sub_box.setChecked(bool(on))
+
+    def active_for(self, k=None, n=None):
+        """Part of the model of data set ``k`` (None: the mixture shown): on and assigned to it."""
+        return self.enabled() and (k is None or self.applies_to(k, n))
+
+    def _on_toggled(self, on):
+        for w in (self.scale_row, self.inner, self.sub_box):
+            w.setEnabled(on)
+        self.structure_changed.emit()
+        self.changed.emit()
 
     # ------------------------------------------------------------------- info
     @property

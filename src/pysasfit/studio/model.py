@@ -33,6 +33,12 @@ scattering of the particles into what an instrument measures:
 * a :class:`~pysasfit.studio.hankel.MSASTransform` -- multiple small-angle
   scattering of a sample of the given thickness, before resolution and background.
 
+``bg_corr`` (an S(q)-type function or its name, e.g. ``"sq_py_solid_angle_correction"`` or
+``"sq_py_flat_panel_correction"``, with its parameter vector ``bg_corr_p``) is a correction factor C(q) of the
+background: ``bg_corr_target="background"`` gives I = particles + C(q)·(background + A q^-alpha),
+``"all"`` gives I = C(q)·(particles + background + A q^-alpha) (after resolution and multiple scattering; no
+correction with SESANS). Its parameters have the fit addresses ``bg.corr.<name>``.
+
 ``polarisation`` (a :class:`~pysasfit.studio.polarisation.Polarisation`, a dictionary for it, or None) says what a
 data set measured with polarised neutrons (unpolarised, flipper off / on not corrected, I+, I-, I- - I+, the four
 channels): magnetic functions return their basis terms and the model weights them; non-magnetic contributions
@@ -273,7 +279,8 @@ class ScatteringContribution:
 
 class ModelFunction:
     def __init__(self, contributions=(), scales=None, background=0.0, resolution=None, bg_A=0.0, bg_alpha=4.0,
-                 active=None, transform=None, polarisation=None):
+                 active=None, transform=None, polarisation=None, bg_corr=None, bg_corr_p=None,
+                 bg_corr_target="background"):
         self.contributions = list(contributions)
         self.scales = list(scales) if scales is not None else [1.0] * len(self.contributions)
         # several data sets (SASfit): a contribution counts only where it is active; the others keep their place so
@@ -286,6 +293,76 @@ class ModelFunction:
         self._bg_z = None
         self.transform = transform
         self.polarisation = polarisation
+        self.bg_corr = bg_corr
+        self.bg_corr_p = bg_corr_p
+        self.bg_corr_target = bg_corr_target
+
+    # ------------------------------------------------------------ correction factor of the background
+    BG_CORR_TARGETS = ("background", "all")
+
+    @property
+    def bg_corr(self):
+        """Correction factor C(q) of the background (a function object with ``evaluate_p``) or None."""
+        return self._bg_corr
+
+    @bg_corr.setter
+    def bg_corr(self, f):
+        if isinstance(f, str):
+            from .functions import function
+
+            f = function(f) if f else None
+        self._bg_corr = f
+
+    @property
+    def bg_corr_p(self):
+        return self._bg_corr_p
+
+    @bg_corr_p.setter
+    def bg_corr_p(self, p):
+        from ._ctypes import MAXPAR
+
+        v = np.zeros(MAXPAR)
+        if p is None and self._bg_corr is not None:
+            d = list(self._bg_corr.info.defaults)
+            v[: len(d)] = d
+        elif p is not None:
+            if isinstance(p, dict):
+                names = self._bg_corr.parameter_names if self._bg_corr is not None else []
+                d = list(self._bg_corr.info.defaults) if self._bg_corr is not None else []
+                v[: len(d)] = d
+                for k, val in p.items():
+                    v[names.index(k)] = float(val)
+            else:
+                p = np.asarray(p, dtype=float).ravel()
+                v[: min(len(p), MAXPAR)] = p[:MAXPAR]
+        self._bg_corr_p = v
+
+    @property
+    def bg_corr_target(self):
+        return self._bg_corr_target
+
+    @bg_corr_target.setter
+    def bg_corr_target(self, t):
+        t = t or "background"
+        if t not in self.BG_CORR_TARGETS:
+            raise ValueError(f"bg_corr_target must be one of {self.BG_CORR_TARGETS}, not {t!r}")
+        self._bg_corr_target = t
+
+    def correction(self, q):
+        """C(q) of the background correction, or None (none chosen, or SESANS)."""
+        if self._bg_corr is None or self.domain == "delta":
+            return None
+        q = np.asarray(q, dtype=float)
+        return np.asarray(self._bg_corr.evaluate_p(q, self._bg_corr_p), dtype=float).reshape(q.shape)
+
+    def background_factor(self, q):
+        """The factor of the background: C(q), or 1.0 without a correction."""
+        c = self.correction(q)
+        return 1.0 if c is None else c
+
+    def particle_factor(self, q):
+        """The factor of the particle scattering: C(q) if the correction applies to the whole model, else None."""
+        return self.correction(q) if self._bg_corr_target == "all" else None
 
     @property
     def polarisation(self):
@@ -368,8 +445,15 @@ class ModelFunction:
         return self.bg_A * np.asarray(q, dtype=float) ** (-self.bg_alpha)
 
     def _background(self, q):
-        """The background: ``background`` (a constant, a Background object or a function of q) + ``bg_A * q**(-bg_alpha)``."""
-        return self._constant_background(q) + self.power_term(q)
+        """The background: (``background`` (a constant, a Background object or a function of q) +
+        ``bg_A * q**(-bg_alpha)``) times the correction factor C(q) if one is set."""
+        b = self._constant_background(q) + self.power_term(q)
+        c = self.correction(q)
+        return b if c is None else b * c
+
+    def background_intensity(self, q):
+        """The background at ``q``: constant + power law, times the correction factor C(q) if one is set."""
+        return self._background(np.asarray(q, dtype=float))
 
     def _constant_background(self, q):
         b = self.background
@@ -405,7 +489,11 @@ class ModelFunction:
             raw, _bg = self._raw_components(k, unit_amplitude, None)
             return [Wt @ v for v in raw], self._offset()
         qe, W = (q, None) if self.resolution is None else self.resolution.setup(q)
-        return self._raw_components(qe, unit_amplitude, W)[0], self._background(q)
+        parts = self._raw_components(qe, unit_amplitude, W)[0]
+        pf = self.particle_factor(q)
+        if pf is not None:
+            parts = [v * pf for v in parts]
+        return parts, self._background(q)
 
     def _raw_components(self, qe, unit_amplitude, W):
         shape = qe.shape if W is None else (W.shape[0],)
@@ -447,13 +535,14 @@ class ModelFunction:
             qe, Wr = (q, None) if self.resolution is None else self.resolution.setup(q)
             k, _r, _w = t.weights(qe)
             Ims = t.multiple(qe, np.asarray(self.particles(k), dtype=float), np.asarray(self.particles(qe), dtype=float))
-            return (Ims if Wr is None else Wr @ Ims) + self._background(q)
-        if self.resolution is not None:
+            Ip = Ims if Wr is None else Wr @ Ims
+        elif self.resolution is not None:
             qe, W = self.resolution.setup(q)
             Ip = W @ self.particles(qe)
         else:
             Ip = self.particles(q)
-        return Ip + self._background(q)
+        pf = self.particle_factor(q)
+        return (Ip if pf is None else Ip * pf) + self._background(q)
 
     __call__ = intensity
 
@@ -519,7 +608,7 @@ class Pipeline:
         if addr in ("bg.A", "bg.alpha"):
             attr = "bg_" + addr[3:]
             return (lambda: getattr(m, attr), lambda v: setattr(m, attr, float(v)))
-        if addr.startswith("pol."):
+        if addr.startswith(("pol.", "bg.corr.")):
             from .fitting import locate
 
             return locate(m, addr)

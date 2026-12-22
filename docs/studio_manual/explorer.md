@@ -43,7 +43,10 @@ Two contributions, each with a form factor, a size distribution and an optional 
 
 Each tab is one *contribution*: a form factor, optionally a size distribution and a structure factor, chosen from
 cascading menus that follow SASfit's groups. *Add*, *Copy* and *Remove* above the tabs change the number of
-contributions; the model is the sum of the contributions (each with its scale) plus the background.
+contributions; the model is the sum of the contributions (each with its scale) plus the background. The first tab,
+**0: background**, holds the background: constant, power law, on/off and an optional correction factor C(q) (solid
+angle / flat panel) for the background or the whole model; it cannot be copied or removed. Every tab has the boxes
+**on** (leave the contribution out of the model) and **subtract from data** (show the data minus it, open symbols).
 {doc}`models` describes the options.
 
 ## Parameter rows
@@ -52,14 +55,14 @@ contributions; the model is the sum of the contributions (each with its scale) p
 :alt: Parameter rows
 :width: 60%
 
-A parameter row: name, value, slider (optional), *distr.* radio button and fit box with its bounds.
+A parameter row: name, value, slider (optional), *distr.* radio button and fit box (the bounds are in the Fit panel).
 :::
 
 - **Value:** type it and press Enter (a decimal comma is accepted). The slider range is re-centred on a typed value.
 - **Sliders:** *View → Sliders* adds a slider to each row. The slider covers 0 to twice the value, limited by the
   bounds.
-- **Fit box:** ticks the parameter for fitting. Two fields below it take the lower and the upper bound; empty means no
-  bound.
+- **Fit box:** ticks the parameter for fitting. Its bounds are edited in the table *parameters to fit* of the Fit
+  panel (tab *Constraints*): double-click *lower* or *upper*; empty or ±inf means no bound.
 - **Distr. radio button:** the form-factor parameter that is integrated over the size distribution.
 - Parameters named `dummy` are not used by the function; their fields are disabled.
 

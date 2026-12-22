@@ -21802,7 +21802,7 @@ packages:
   - openpyxl ; extra == 'oz'
   - mpmath ; extra == 'scatter'
   - numba ; extra == 'fast'
-  - sasmodels ; extra == 'sasview'
+  - sasmodels>=1.1 ; extra == 'sasview'
   - nlopt ; extra == 'fit'
   - bumps ; extra == 'fit'
   - iminuit ; extra == 'fit'

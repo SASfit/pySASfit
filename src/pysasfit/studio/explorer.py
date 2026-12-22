@@ -73,6 +73,8 @@ from .library import (  # noqa: E402
     user_precision,
 )
 from .param_row import ParameterRow, clear_layout, slider_range  # noqa: E402,F401
+from .background_panel import BackgroundPanel, corr_parameters, full_state  # noqa: E402
+from .background_panel import model_kwargs as background_kwargs  # noqa: E402
 from .model import ModelFunction  # noqa: E402
 from . import multidata  # noqa: E402
 from .transform_panel import LENGTH_OF_Q_UNIT, TransformBox, build_transform, default_settings, domain_of  # noqa: E402
@@ -261,8 +263,36 @@ def _copy_contribution(c):
     return c2
 
 
+def _background_code_kwargs(bg):
+    """Keyword arguments of ModelFunction for a background dictionary, without the defaults (Copy Python)."""
+    kw = background_kwargs(bg)
+    out = {"background": kw["background"]}
+    if kw["bg_A"]:
+        out.update(bg_A=kw["bg_A"], bg_alpha=kw["bg_alpha"])
+    if kw.get("bg_corr"):
+        out["bg_corr"] = kw["bg_corr"]
+        if kw.get("bg_corr_p"):
+            out["bg_corr_p"] = [float(v) for v in kw["bg_corr_p"]]
+        if kw.get("bg_corr_target", "background") != "background":
+            out["bg_corr_target"] = kw["bg_corr_target"]
+    return out
+
+
+def _background_part(model, q):
+    """The background of ``model`` at ``q`` as it is in the total (subtract from data): constant + power law times
+    the correction; the offset of G(δ) - G(0) with SESANS; None for SESANS P/P0 (no such part)."""
+    try:
+        if getattr(model, "domain", "q") == "delta":
+            return np.full(np.shape(q), model._offset()) if model.is_linear else None
+        return np.broadcast_to(np.asarray(model._background(np.asarray(q, dtype=float)), dtype=float), np.shape(q))
+    except Exception:  # noqa: BLE001 -- e.g. a correction parameter outside its domain
+        return None
+
+
 def _copy_model(m):
     m2 = copy.copy(m)
+    if getattr(m, "_bg_corr_p", None) is not None:
+        m2._bg_corr_p = np.array(m._bg_corr_p, dtype=float, copy=True)
     m2.contributions = [_copy_contribution(c) for c in m.contributions]
     m2.scales = list(m.scales)
     if hasattr(m, "active"):
@@ -340,6 +370,9 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
             act = menu.addAction(text)
             act.setShortcut(key)
             act.triggered.connect(slot)
+        act = menu.addAction("Export subtracted data…")
+        act.setToolTip("the data minus the contributions ticked 'subtract from data' (q, I − subtracted, sigma, I)")
+        act.triggered.connect(lambda: self.export_subtracted())
         from ..core import pycode
         pycode.install(self, self.python_code, status=lambda m: self._status(m))
         menu = self.menuBar().addMenu("&Settings")
@@ -377,21 +410,15 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         inst.addWidget(change)
         lv.addLayout(inst)
 
-        gbox = QtWidgets.QGroupBox("Mixture:  I(q) = Σ scale_i · I_i(q) + background + A · q^-alpha")
+        gbox = QtWidgets.QGroupBox("Mixture:  I(q) = Σ scale_i · I_i(q) + background  (tab 0)")
         gl = QtWidgets.QVBoxLayout(gbox)
         gl.setSpacing(2)
-        self.bg_row = ParameterRow("background", 0.0, "constant background added to I(q)")
-        self.bg_row.valueChanged.connect(self._schedule)
-        self.bg_row.fitToggled.connect(lambda on: self.fit_panel.refresh_table())
-        self.bg_row.boundsEdited.connect(lambda: self.fit_panel.refresh_table())
-        gl.addWidget(self.bg_row)
-        self.bgA_row = ParameterRow("bg.A", 0.0, "amplitude A of a power-law background A * q^(-alpha); 0 = off (e.g. Porod-like tail, alpha = 4)")
-        self.bgalpha_row = ParameterRow("bg.alpha", 4.0, "exponent alpha of the power-law background A * q^(-alpha)")
-        for r in (self.bgA_row, self.bgalpha_row):
-            r.valueChanged.connect(self._schedule)
-            r.fitToggled.connect(lambda on: self.fit_panel.refresh_table())
-            r.boundsEdited.connect(lambda: self.fit_panel.refresh_table())
-            gl.addWidget(r)
+        # the background: its own tab "0: background" in front of the contributions (background_panel.py)
+        self.bg_panel = BackgroundPanel(sliders=self.show_sliders)
+        self.bg_row, self.bgA_row, self.bgalpha_row = self.bg_panel.rows()
+        self.bg_panel.changed.connect(self._schedule)
+        self.bg_panel.fit_changed.connect(lambda: self.fit_panel.refresh_table())
+        self.bg_panel.structure_changed.connect(self._bg_structure_changed)
         show = QtWidgets.QHBoxLayout()
         self.mode_combo = QtWidgets.QComboBox()
         for text, data in MODES:
@@ -408,11 +435,11 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         show.addStretch(1)
         gl.addLayout(show)
         dsrow = QtWidgets.QHBoxLayout()
-        self.ds_label = QtWidgets.QLabel("background above is that of data set")
+        self.ds_label = QtWidgets.QLabel("the background (tab 0) is that of data set")
         self.ds_combo = QtWidgets.QComboBox()
         self.ds_combo.setToolTip(
             "several data sets: every data set has its own background (and its own values of parameters fitted "
-            "separately per data set); the rows above show those of this data set, its contributions are drawn dotted"
+            "separately per data set); the background tab shows that of this data set, its contributions are drawn dotted"
         )
         self.ds_combo.currentIndexChanged.connect(self._ds_changed)
         dsrow.addWidget(self.ds_label)
@@ -430,6 +457,11 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         lv.addWidget(self.polarisation_box)
 
         self.tabs = QtWidgets.QTabWidget()
+        self.tabs.addTab(self.bg_panel, "0: background")
+        self.tabs.setTabToolTip(0, "the background: constant, power law, correction factor C(q) (not a contribution:\n"
+                                   "no size distribution, no structure factor, no resolution smearing)")
+        self._last_panel = None
+        self.tabs.currentChanged.connect(self._tab_changed)
         self.tabs.currentChanged.connect(self._schedule)
         bar = QtWidgets.QHBoxLayout()
         bar.addWidget(QtWidgets.QLabel("Contributions:"))
@@ -463,6 +495,10 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         (self.line,) = self.ax.plot([qmin, qmax], [1.0, 1.0], lw=1.8)  # placeholder: a log axis needs data to draw
         (self.bg_line,) = self.ax.plot([], [], ls="--", lw=1.2, color="0.45", zorder=2, label="background")
         self.bg_line.set_visible(False)
+        # the model without the contributions subtracted from the data (dashed, colour of the model)
+        (self.rest_line,) = self.ax.plot([], [], ls="--", lw=1.4, color="C0", zorder=3, label="model − subtracted")
+        self.rest_line.set_visible(False)
+        self._subtracted = {}  # data set -> (q, I - subtracted, sigma, label) of the last calculation (export)
         (self.single_line,) = self.ax.plot([], [], ls="-.", lw=1.2, color="0.35", zorder=2, label="single scattering")
         self.single_line.set_visible(False)
         self.ax.grid(True, which="both", alpha=0.25)
@@ -560,6 +596,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         act.toggled.connect(self._set_sliders)
         view.addSeparator()
         self.extra_view_actions = [act]           # also in the View menu of the pySASfit launcher
+        self._build_plugins_menu()
         self._build_help_menu()
         self._finish_docks()                      # panel entries, border, arrangement in the View menu
         self.hide_stray_tab_bars()
@@ -578,6 +615,111 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         act_m = menu.addAction("pySASstudio manual")
         act_m.triggered.connect(lambda: _help.open_manual())
         self.extra_help_actions = [act_f, act_r, act_m]
+
+    # ------------------------------------------------------------- plugins
+    def _build_plugins_menu(self):
+        """Plugins menu: the plugin wizard (Python plugins with one or several functions), reloading edited plugin
+        files, and the SasView plugin models (marketplace download, model files, folders)."""
+        from . import sasmodels_bridge
+
+        menu = self.menuBar().addMenu("&Plugins")
+        act = menu.addAction("&New plugin…")
+        act.setToolTip("plugin wizard: write a Python plugin with form factors, structure factors and size distributions")
+        act.triggered.connect(lambda: self._new_plugin())
+        menu.addAction("Edit plugin…").triggered.connect(lambda: self._edit_plugin())
+        act = menu.addAction("&Reload plugins")
+        act.setShortcut("Ctrl+Shift+R")
+        act.setToolTip("read the Python plugin files and the SasView plugin models again (after editing them)")
+        act.triggered.connect(lambda: self.reload_plugins(report=True))
+        menu.addAction("Open Python plugin folder").triggered.connect(
+            lambda: self._open_folder(paths.user_plugin_dir(create=True)))
+        menu.addSeparator()
+        sv = sasmodels_bridge.available()
+        acts = [menu.addAction("SasView &marketplace…"), menu.addAction("Add SasView plugin model file…"),
+                menu.addAction("Open SasView plugin folder")]  # fmt: skip
+        acts[0].triggered.connect(lambda: self._marketplace())
+        acts[1].triggered.connect(lambda: self._add_sasview_file())
+        acts[2].triggered.connect(lambda: self._open_folder(paths.sasview_download_dir(create=True)))
+        for a in acts:
+            a.setEnabled(sv)
+            if not sv:
+                a.setToolTip("pip install sasmodels to use SasView models")
+        self.plugins_menu = menu
+
+    def _new_plugin(self, plugin=None, folder=None):
+        from .plugin_wizard import PluginWizard
+
+        dlg = PluginWizard(self, plugin=plugin, folder=folder, on_written=lambda _files: self.reload_plugins())
+        dlg.show()
+        self._wizard = dlg  # keep a reference (non-modal)
+
+    def _edit_plugin(self):
+        from . import plugin_template
+
+        fn, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Plugin written by the wizard", paths.user_plugin_dir(),
+                                                      "Wizard descriptions (*.wizard.json)")  # fmt: skip
+        if not fn:
+            return
+        try:
+            plugin = plugin_template.load(fn)
+        except Exception as exc:  # noqa: BLE001
+            self._error(exc)
+            return
+        self._new_plugin(plugin, os.path.dirname(fn))
+
+    def reload_plugins(self, report=False):
+        """Read the Python plugin files and the SasView plugin models again; the menus and the model follow.
+        ``report``: show the files that could not be loaded (otherwise only in the status bar)."""
+        from . import sasmodels_bridge
+        from .functions import plugin_files, register_plugin_files
+
+        errors = []
+        old = {n for names in plugin_files().values() for n in names} | set(sasmodels_bridge.plugin_models())
+        register_plugin_files(reload=True, errors=errors)
+        if sasview_enabled():
+            try:
+                sasmodels_bridge.register_plugin_models(reload=True, errors=errors)
+            except Exception as exc:  # noqa: BLE001
+                errors.append(("SasView plugin models", str(exc)))
+        new = {n for names in plugin_files().values() for n in names} | set(sasmodels_bridge.plugin_models())
+        for name in old | new:
+            self._cache.pop(name, None)
+        self._refresh_catalogue()
+        msg = f"plugins: {len(new)} functions" + (f", {len(errors)} file(s) with errors" if errors else "")
+        self._status(msg)
+        if errors and report:
+            QtWidgets.QMessageBox.warning(self, "Plugins", "These files could not be loaded:\n\n" + "\n\n".join(
+                f"{f}:\n  {m}" for f, m in errors))  # fmt: skip
+        return errors
+
+    def _open_folder(self, path):
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(path))
+
+    def _marketplace(self):
+        from .marketplace_dialog import MarketplaceDialog
+
+        dlg = MarketplaceDialog(self, on_downloaded=lambda _files: self.reload_plugins(report=True))
+        dlg.show()
+        dlg.load()
+        self._market = dlg
+
+    def _add_sasview_file(self):
+        """Copy SasView plugin model files (.py and their .c sources) into the SasView plugin download folder."""
+        import shutil
+
+        files, _ = QtWidgets.QFileDialog.getOpenFileNames(self, "SasView plugin model files", "",
+                                                          "SasView models (*.py *.c *.h)")  # fmt: skip
+        if not files:
+            return
+        target = paths.sasview_download_dir(create=True)
+        for fn in files:
+            dst = os.path.join(target, os.path.basename(fn))
+            if os.path.abspath(fn) != os.path.abspath(dst):
+                if os.path.exists(dst) and QtWidgets.QMessageBox.question(
+                        self, "SasView plugin models", f"{dst} exists. Replace it?") != QtWidgets.QMessageBox.StandardButton.Yes:  # fmt: skip
+                    continue
+                shutil.copy2(fn, dst)
+        self.reload_plugins(report=True)
 
     def _help_current(self):
         """Help menu entry: the form factor of the model panel shown (else its structure factor)."""
@@ -678,7 +820,10 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
 
     def _update_background(self, q):
         """Dashed grey line: constant background + A q^-alpha (only when there is one; of the current data set)."""
-        bg = self.bg_row.value + self._power_term(q)
+        try:
+            bg = ModelFunction([], **self.bg_panel.model_kwargs())._background(np.asarray(q, dtype=float))
+        except Exception:  # noqa: BLE001 -- e.g. a correction parameter outside its domain while typing
+            bg = 0.0
         show = (self.mode_combo.currentData() != "S" and bool(np.any(np.asarray(bg) != 0))
                 and self._shown_domain == "q")
         if show:
@@ -865,14 +1010,43 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
 
     # ------------------------------------------------------- contributions
     def panels(self):
-        return [self.tabs.widget(i) for i in range(self.tabs.count())]
+        """The contribution panels in tab order (the background tab "0" is not one of them)."""
+        return [w for w in (self.tabs.widget(i) for i in range(self.tabs.count())) if isinstance(w, ContributionPanel)]
+
+    def _tab_changed(self, _i):
+        w = self.tabs.currentWidget()
+        if isinstance(w, ContributionPanel):
+            self._last_panel = w
+
+    def background_tab_shown(self):
+        return self.tabs.currentWidget() is self.bg_panel
+
+    def current_contribution_index(self):
+        """Index of the contribution shown, -1 for the background tab (projects)."""
+        w = self.tabs.currentWidget()
+        ps = self.panels()
+        return ps.index(w) if w in ps else -1
+
+    def set_current_contribution(self, i):
+        ps = self.panels()
+        if i < 0:
+            self.tabs.setCurrentWidget(self.bg_panel)
+        elif i < len(ps):
+            self.tabs.setCurrentWidget(ps[i])
 
     def models(self):
         """The contributions that can be evaluated, in tab order (index i = contribution i of the model)."""
         return [p for p in self.panels() if p.contrib is not None]
 
     def current_panel(self):
-        return self.tabs.currentWidget()
+        """The contribution shown; on the background tab the one shown last (structure factor mode, Copy Python)."""
+        w = self.tabs.currentWidget()
+        if isinstance(w, ContributionPanel):
+            return w
+        ps = self.panels()
+        if self._last_panel in ps:
+            return self._last_panel
+        return ps[0] if ps else None
 
     def has_model(self):
         return bool(self.models())
@@ -903,13 +1077,19 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         return panel
 
     def _copy_contribution(self):
+        if self.background_tab_shown():
+            self._status("the background is not a contribution: choose the tab of a contribution to copy", error=True)
+            return
         p = self.current_panel()
         if p is not None and p.contrib is not None:
             names = p.names
             self.add_contribution(names["ff"], names["sd"], names["sq"], copy_from=p)
 
     def _remove_contribution(self):
-        if self.tabs.count() <= 1:
+        if self.background_tab_shown():
+            self._status("the background cannot be removed (switch it off in its tab)", error=True)
+            return
+        if len(self.panels()) <= 1:
             self._status("the mixture needs at least one contribution", error=True)
             return
         i = self.tabs.currentIndex()
@@ -921,9 +1101,11 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
     def _structure_changed(self):
         """Contributions or their functions changed: tab titles, plot title, fit table."""
         multi = len(self.datasets) > 1
+        self.tabs.setTabText(self.tabs.indexOf(self.bg_panel), "0: " + self.bg_panel.label())
         for i, p in enumerate(self.panels()):
             ds = p.datasets_text()
-            self.tabs.setTabText(i, f"{i + 1}: {p.label()}" + (f"  [{ds}]" if multi and ds != "all" else ""))
+            self.tabs.setTabText(self.tabs.indexOf(p), f"{i + 1}: {p.label()}" + (f"  [{ds}]" if multi and ds != "all" else "")
+                                 + ("" if p.enabled() else " (off)") + ("  −" if p.subtracted() else ""))
             for w in (p.ds_label, p.ds_edit):
                 w.setVisible(multi or ds != "all")
         self.mode_combo.setEnabled(any(p.contrib is not None and p.contrib.sq is not None for p in self.panels()))
@@ -939,6 +1121,10 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         self.bg_row.set_value(0.0, emit=False)
         self.bgA_row.set_value(0.0, emit=False)
         self.bgalpha_row.set_value(4.0, emit=False)
+        if self.bg_panel.corr_name():  # the correction: its defaults
+            defaults = {n: d for n, d, _b in corr_parameters(self.bg_panel.corr_name())}
+            for r in self.bg_panel.corr_rows:
+                r.set_value(defaults.get(r.name, r.value), emit=False)
         self._schedule()
 
     def _suggest(self):
@@ -1364,6 +1550,9 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
                     continue
                 with model._pol_active():  # polarised neutrons: the quantity of the data set
                     parts.append(sc * model._contribution_intensity(c, q))
+            pf = model.particle_factor(q) if hasattr(model, "particle_factor") else None
+            if pf is not None:  # correction factor C(q) on the whole model: also on the parts shown
+                parts = [None if pt is None else pt * pf for pt in parts]
             if t is not None:  # MSAS: the total with multiple scattering, the parts are single scattering
                 return np.asarray(model.intensity(q), dtype=float), parts
             total = np.zeros(np.shape(q)) + model._background(q)
@@ -1429,7 +1618,9 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
                 with warnings.catch_warnings(record=True) as caught:
                     warnings.simplefilter("always")
                     I, parts = compute_model(q, model, mode)
-                return {"I": I, "parts": parts, "curves": {}, "Id": None, "caught": caught}
+                bgc = _background_part(model, q) if model is not None else None
+                return {"I": I, "parts": parts, "curves": {}, "Id": None, "caught": caught, "Dparts": None,
+                        "bg_curve": bgc}  # fmt: skip
         else:
             sets = []
             for k, d in enumerate(self.datasets):
@@ -1437,7 +1628,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
                              dict(self.overrides_for(k))))  # fmt: skip
 
             def run():
-                curves, Id, parts = {}, [], []
+                curves, Id, parts, Dparts, bgc = {}, [], [], [], None
                 with warnings.catch_warnings(record=True) as caught:
                     warnings.simplefilter("always")
                     for k, domain, dq, model, ov in sets:
@@ -1447,13 +1638,20 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
                                 both, pk = compute_model(qq, model, mode)
                                 curves[k] = both[: q.size]
                                 Id.append(both[q.size:] if full else None)
+                                # the contributions and the background at the data points (subtract from data)
+                                Dparts.append(([None if p is None else p[q.size:] for p in pk],
+                                               _background_part(model, dq)) if full else None)  # fmt: skip
+                                if k == cur:
+                                    bgc = _background_part(model, q)
                             else:  # a data set on the other axis (q or δ): only its points, for chi²
                                 curves[k] = None
                                 Id.append(compute_model(dq, model, mode)[0] if full else None)
+                                Dparts.append(None)
                                 pk = []
                         if k == cur:
                             parts = [None if p is None else p[: q.size] for p in pk]
-                return {"I": curves[cur], "parts": parts, "curves": curves, "Id": Id, "caught": caught}
+                return {"I": curves[cur], "parts": parts, "curves": curves, "Id": Id, "caught": caught,
+                        "Dparts": Dparts, "bg_curve": bgc}  # fmt: skip
 
         return {"q": q, "run": run, "pairs": pairs, "struct_gen": self._struct_gen}
 
@@ -1497,9 +1695,12 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
             return out
 
         step("parts", self._update_parts, q, parts)
+        sub_note = step("subtracted", self._update_subtracted, q, I, parts, res.get("Dparts"), res.get("bg_curve"))
         step("background", self._update_background, q)
         step("size distributions", self._update_distributions)
         fit_note = step("residuals", self._update_residuals, Id)
+        if sub_note:
+            fit_note = f"{fit_note}; {sub_note}" if fit_note else sub_note
         step("fit table", self.fit_panel.refresh_values)
         if self.autoscale.isChecked():
             self.ax.relim(visible_only=True)
@@ -1727,12 +1928,118 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         for c in a.get_children():
             c.set_visible(visible)
 
+    # ------------------------------------------------------- subtract from data
+    def subtraction_selected(self):
+        """``(indices, background)``: the contributions (model index) and whether the background are subtracted."""
+        idx = [i for i, p in enumerate(self.models()) if p.subtracted()]
+        return idx, self.bg_panel.subtracted()
+
+    def subtraction_label(self):
+        idx, bg = self.subtraction_selected()
+        names = [f"c{i + 1}" for i in idx] + (["background"] if bg else [])
+        return ", ".join(names)
+
+    def _remove_subtracted(self, d):
+        a = d.get("sub")
+        if a is not None:
+            a.remove()
+            d["sub"] = None
+
+    def _update_subtracted(self, q, I, parts, dparts, bg_curve):
+        """Open symbols: every data set minus the contributions (and the background) ticked "subtract from data";
+        dashed: the model of the curve without them. Display only (the fit uses the data). Returns a status note."""
+        idx, use_bg = self.subtraction_selected()
+        self._subtracted = {}
+        if not idx and not use_bg:
+            for d in self.datasets:
+                self._remove_subtracted(d)
+            self.rest_line.set_visible(False)
+            return ""
+        label = self.subtraction_label()
+        notes = []
+
+        def removed(pp, bgv, n):
+            out = np.zeros(n)
+            for i in idx:
+                if i >= len(pp) or pp[i] is None:
+                    return None  # not available (e.g. SESANS P/P0)
+                out = out + pp[i]
+            if use_bg:
+                if bgv is None:
+                    return None
+                out = out + bgv
+            return out
+
+        # dashed: the model without the subtracted parts (the curve of the data set shown)
+        rest = removed(parts, bg_curve, np.size(q)) if parts is not None else None
+        if rest is not None and self.mode_combo.currentData() == "PS":
+            self.rest_line.set_data(q, np.asarray(I, float) - rest)
+            self.rest_line.set_label(f"model − {label}")
+            self.rest_line.set_visible(True)
+        else:
+            self.rest_line.set_visible(False)
+        hidden = 0
+        for k, d in enumerate(self.datasets):
+            self._remove_subtracted(d)
+            dp = dparts[k] if dparts is not None and k < len(dparts) else None
+            if dp is None or d.get("domain", "q") != self._shown_domain:
+                continue
+            sub = removed(dp[0], dp[1], np.size(d["q"]))
+            if sub is None:
+                notes.append(f"{d['name']}: the subtracted parts are not available here")
+                continue
+            Is = np.asarray(d["I"], float) - sub
+            self._subtracted[k] = (np.asarray(d["q"], float), Is, np.asarray(d["sigma"], float), label)
+            err = np.where(np.isfinite(d["sigma"]) & (d["sigma"] > 0), d["sigma"], 0.0)
+            col = self._colour(k)
+            d["sub"] = self.ax.errorbar(
+                d["q"], Is, yerr=err, fmt="o", ms=3.5, mfc="none", mec=col, mew=0.9, color=col, ecolor="0.8",
+                elinewidth=0.6, zorder=1, label=f"{d['name']} − {label}",
+            )  # fmt: skip
+            if self.logy.isChecked():
+                hidden += int(np.count_nonzero(~(Is > 0) & np.isfinite(Is)))
+        if not self.datasets:
+            notes.append("subtract from data: load data to see them")
+        if hidden:
+            notes.append(f"{hidden} subtracted points ≤ 0 not shown on the log axis")
+        return "; ".join(notes)
+
+    def export_subtracted(self, path=None):
+        """Write the data minus the subtracted contributions (q, I − subtracted, sigma, I) of every data set to text
+        files; ``path``: a file (one data set) or a folder; None asks. Returns the files written."""
+        if not self._subtracted:
+            self._status("nothing subtracted: tick 'subtract from data' in a contribution or the background tab, with "
+                         "data loaded", error=True)  # fmt: skip
+            return []
+        if path is None:
+            if len(self._subtracted) == 1:
+                k = next(iter(self._subtracted))
+                base = os.path.splitext(self.datasets[k]["name"])[0] + "_subtracted.dat"
+                path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Export subtracted data", base,
+                                                                "Text (*.dat *.txt);;All files (*)")  # fmt: skip
+            else:
+                path = QtWidgets.QFileDialog.getExistingDirectory(self, "Folder for the subtracted data sets")
+            if not path:
+                return []
+        out = []
+        for k, (qd, Is, sd, label) in self._subtracted.items():
+            d = self.datasets[k]
+            fn = path if not os.path.isdir(path) else os.path.join(
+                path, os.path.splitext(os.path.basename(d["name"]))[0] + "_subtracted.dat")
+            header = (f"{d['name']} minus {label} (pySASstudio model explorer, values of the model at the time of the "
+                      f"export)\nq I_subtracted sigma I_data")  # fmt: skip
+            np.savetxt(fn, np.column_stack([qd, Is, sd, np.asarray(d["I"], float)]), header=header)
+            out.append(fn)
+        self._status(f"subtracted data written: {', '.join(os.path.basename(f) for f in out)}")
+        return out
+
     def _update_single(self, q, parts):
         """MSAS: the single-scattering curve (dash-dotted) next to the one with multiple scattering."""
         kind = self._tr_settings(None).get("kind")
         show = kind == "msas" and self.mode_combo.currentData() != "S" and any(p is not None for p in parts)
         if show:
-            single = sum(p for p in parts if p is not None) + self.bg_row.value + self._power_term(q)
+            single = sum(p for p in parts if p is not None) + ModelFunction(
+                [], **self.bg_panel.model_kwargs())._background(np.asarray(q, dtype=float))
             self.single_line.set_data(q, single)
         self.single_line.set_visible(bool(show))
 
@@ -1794,14 +2101,14 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
             raise ValueError("the transform does not fit the data (SESANS needs spin-echo lengths, I(q) and MSAS q)")
         k = len(self.datasets)
         if k == 0:
-            first = {"background": self.bg_row.value, "bg_A": self.bgA_row.value, "bg_alpha": self.bgalpha_row.value}
+            first = self.bg_panel.state()
         else:
             self._store_bg()
             first = dict(self.datasets[self.current_ds]["bg"])
+        if bg is not None:
+            bg = self._global_bg_settings(full_state(bg))
         if bg is not None and k == self.current_ds:
-            self.bg_row.set_value(bg["background"], emit=False)
-            self.bgA_row.set_value(bg["bg_A"], emit=False)
-            self.bgalpha_row.set_value(bg["bg_alpha"], emit=False)
+            self.bg_panel.set_state(bg)
         d = {"q": q, "I": I, "sigma": sigma, "name": os.path.basename(str(name)), "bg": dict(bg or first), "path": str(name),
              "artist": None, "line": None, "res": None, "domain": domain, "transform": tr, "sesans": sesans}  # fmt: skip
         if polarisation is None and os.path.isfile(str(name)):
@@ -1854,13 +2161,13 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         self._store_bg()
         d = self.datasets.pop(k)
         self._tr_objs.pop(id(d), None)
-        for key in ("artist", "line", "res"):
+        for key in ("artist", "line", "res", "sub"):
             if d.get(key) is not None:
                 d[key].remove()
         self.overrides = {(j if j < k else j - 1): v for j, v in self.overrides.items() if j != k}
         for j in range(len(self.datasets)):  # colours follow the position
             self._draw_dataset_points(j)
-            for key in ("line", "res"):
+            for key in ("line", "res", "sub"):
                 if self.datasets[j].get(key) is not None:
                     self.datasets[j][key].remove()
                     self.datasets[j][key] = None
@@ -1888,20 +2195,43 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
     # background of the data sets: the rows show that of the current data set
     def _store_bg(self):
         if self.datasets and 0 <= self.current_ds < len(self.datasets):
-            self.datasets[self.current_ds]["bg"] = {
-                "background": self.bg_row.value, "bg_A": self.bgA_row.value, "bg_alpha": self.bgalpha_row.value,
-            }  # fmt: skip
+            self.datasets[self.current_ds]["bg"] = self.bg_panel.state()
+
+    def _global_bg_settings(self, bg):
+        """``bg`` with the settings that are the same for all data sets: on/off, kind and target of the correction
+        (its parameter values, e.g. the transmission, stay those of the data set)."""
+        cur = self.bg_panel.state()
+        out = full_state(bg)
+        if out["bg_corr"] != cur["bg_corr"]:
+            out["bg_corr_p"] = cur["bg_corr_p"]
+        for key in ("bg_on", "bg_corr", "bg_corr_target"):
+            out[key] = cur[key]
+        return out
 
     def _load_bg(self, k):
-        bg = self.datasets[k]["bg"]
-        self.bg_row.set_value(bg["background"], emit=False)
-        self.bgA_row.set_value(bg["bg_A"], emit=False)
-        self.bgalpha_row.set_value(bg["bg_alpha"], emit=False)
+        self.bg_panel.set_state(self._global_bg_settings(self.datasets[k]["bg"]))
 
     def background_of(self, k=None):
+        """The background dictionary of data set ``k`` (None: the one shown), see :mod:`.background_panel`."""
         if k is None or not self.datasets or k == self.current_ds:
-            return {"background": self.bg_row.value, "bg_A": self.bgA_row.value, "bg_alpha": self.bgalpha_row.value}
-        return dict(self.datasets[k]["bg"])
+            return self.bg_panel.state()
+        return self._global_bg_settings(self.datasets[k]["bg"])
+
+    def background_from_model(self, model, k=None):
+        """The background dictionary of data set ``k`` with the (fitted) values of ``model``: constant and power law
+        only while the background is on (off, the model has 0), and the parameters of the correction."""
+        bg = self.background_of(k)
+        if bg["bg_on"]:
+            bg.update(background=float(model.background), bg_A=float(model.bg_A), bg_alpha=float(model.bg_alpha))
+        if bg["bg_corr"] and getattr(model, "bg_corr", None) is not None and bg["bg_corr_p"]:
+            bg["bg_corr_p"] = [float(v) for v in model.bg_corr_p[: len(bg["bg_corr_p"])]]
+        return bg
+
+    def _bg_structure_changed(self):
+        """On/off or the kind of correction changed: the same for all data sets; new fit table and tab title."""
+        for d in self.datasets:
+            d["bg"] = self._global_bg_settings(d["bg"])
+        self._structure_changed()
 
     def _refresh_ds_combo(self):
         self.ds_combo.blockSignals(True)
@@ -1928,12 +2258,13 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         ``None``: the whole mixture with the background rows. The contributions are the live objects."""
         ms = self.models()
         n = len(self.datasets)
-        active = None if k is None else [p.applies_to(k, n) for p in ms]
+        active = [p.active_for(k, n) for p in ms]
+        if all(active):
+            active = None
         bg = self.background_of(k)
         return ModelFunction(
-            [p.contrib for p in ms], scales=[p.scale_row.value for p in ms], background=bg["background"],
-            bg_A=bg["bg_A"], bg_alpha=bg["bg_alpha"], active=active, transform=self.transform_for(k),
-            polarisation=self.polarisation_for(k),
+            [p.contrib for p in ms], scales=[p.scale_row.value for p in ms], active=active,
+            transform=self.transform_for(k), polarisation=self.polarisation_for(k), **background_kwargs(bg),
         )  # fmt: skip
 
     def overrides_for(self, k):
@@ -2005,7 +2336,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
                 continue
             if row is None:
                 continue
-            if not (address.startswith("scale.") or address in ("background", "bg.A", "bg.alpha")):
+            if not (address.startswith(("scale.", "bg.corr.")) or address in ("background", "bg.A", "bg.alpha")):
                 locate(model, address)[1](v)          # the parameter vector of the contribution
             row.set_value(v, emit=False)
             row.set_editable(False, f"{ln.target} {ln.describe()} (global parameter, Fit panel)")
@@ -2076,8 +2407,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
 
     def _set_sliders(self, on):
         self.show_sliders = bool(on)
-        for r in (self.bg_row, self.bgA_row, self.bgalpha_row):
-            r.set_sliders(on)
+        self.bg_panel.set_sliders(on)
         for p in self.panels():
             p.set_sliders(on)
 
@@ -2087,12 +2417,8 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
 
     def _row(self, address):
         """The parameter row of a fit address (see :meth:`parameter_entries`)."""
-        if address == "background":
-            return self.bg_row
-        if address == "bg.A":
-            return self.bgA_row
-        if address == "bg.alpha":
-            return self.bgalpha_row
+        if address in ("background", "bg.A", "bg.alpha") or address.startswith("bg.corr."):
+            return self.bg_panel.row_of(address)
         ms = self.models()
         if address.startswith("scale."):
             return ms[int(address[6:])].scale_row
@@ -2120,8 +2446,10 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         """``[(address, label, default lower, default upper)]`` of all parameters of the mixture (fit addresses)."""
         ms = self.models()
         multi = len(ms) > 1
-        out = [("background", "background", "", ""), ("bg.A", "bg.A", "0", ""), ("bg.alpha", "bg.alpha", "0", "8")]
+        out = list(self.bg_panel.addresses())  # background (while on) and the parameters of its correction
         for i, p in enumerate(ms):
+            if not p.enabled():
+                continue  # switched off: not fitted (its number stays, so the addresses of the others do not change)
             pre = f"c{i + 1}." if multi else ""
             has_sd = p.funcs["sd"] is not None
             if not has_sd:  # with a size distribution its amplitude N is the scale
@@ -2143,12 +2471,11 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
 
     def value_of(self, address):
         """Current value of a fit address (see :meth:`parameter_entries`)."""
-        if address == "background":
-            return self.bg_row.value
-        if address == "bg.A":
-            return self.bgA_row.value
-        if address == "bg.alpha":
-            return self.bgalpha_row.value
+        if address in ("background", "bg.A", "bg.alpha") or address.startswith("bg.corr."):
+            row = self.bg_panel.row_of(address)
+            if row is None:
+                raise KeyError(f"no background parameter '{address}'")
+            return row.value
         ms = self.models()
         if address.startswith("scale."):
             return ms[int(address[6:])].scale_row.value
@@ -2161,6 +2488,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         self._store_bg()
         return {
             "background": self.bg_row.value, "bg_A": self.bgA_row.value, "bg_alpha": self.bgalpha_row.value,
+            "bg_state": self.bg_panel.state(),
             "ds_bg": [dict(d["bg"]) for d in self.datasets],
             "overrides": {k: dict(v) for k, v in self.overrides.items()},
             "globals": self.fit_panel.global_table_values(),
@@ -2182,6 +2510,8 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         self.bg_row.set_value(snap["background"], emit=False)
         self.bgA_row.set_value(snap.get("bg_A", 0.0), emit=False)
         self.bgalpha_row.set_value(snap.get("bg_alpha", 4.0), emit=False)
+        if "bg_state" in snap:
+            self.bg_panel.set_state(snap["bg_state"])
         for d, bg in zip(self.datasets, snap.get("ds_bg", [])):
             d["bg"] = dict(bg)
         self.overrides = {k: dict(v) for k, v in snap.get("overrides", {}).items()}
@@ -2193,9 +2523,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         """Take the scales and the background of a (fitted) model built by :meth:`build_model`."""
         for p, s in zip(self.models(), model.scales):
             p.scale_row.set_value(s, emit=False)
-        self.bg_row.set_value(model.background, emit=False)
-        self.bgA_row.set_value(model.bg_A, emit=False)
-        self.bgalpha_row.set_value(model.bg_alpha, emit=False)
+        self.bg_panel.set_state(self.background_from_model(model))
         self.after_fit()
 
     def after_fit(self):
@@ -2273,9 +2601,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
             lines.append(")")
         names = ", ".join(f"c{i + 1}" for i in range(len(ms)))
         scales = ", ".join(repr(p.scale_row.value) for p in ms)
-        bg = f"background={self.bg_row.value!r}"
-        if self.bgA_row.value:
-            bg += f", bg_A={self.bgA_row.value!r}, bg_alpha={self.bgalpha_row.value!r}"
+        bg = ", ".join(f"{k}={v!r}" for k, v in _background_code_kwargs(self.bg_panel.state()).items())
         tr = self._transform_code(None)
         if tr is not None:
             lines[0:0] = ["from pysasfit.studio.hankel import make_transform"]
@@ -2344,9 +2670,9 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
             sc.comment(f"the curve of the plot (q in {self.units.currentText()})")
         sc.add(f"q = np.{'geomspace' if self.logx.isChecked() else 'linspace'}({lit(lo)}, {lit(hi)}, {n})")
         bg = self.background_of(None)
-        mkw = dict(scales=[p.scale_row.value for p in ms], background=bg["background"])
-        if bg["bg_A"]:
-            mkw.update(bg_A=bg["bg_A"], bg_alpha=bg["bg_alpha"])
+        mkw = dict(scales=[p.scale_row.value for p in ms], **_background_code_kwargs(bg))
+        if not all(p.enabled() for p in ms):
+            mkw["active"] = [p.enabled() for p in ms]  # contributions switched off
         lam_vars = {}  # data set -> (λ, δ) variable names of a SESANS file
         for k, d in enumerate(self.datasets):
             if d.get("sesans") and self._file_lambda(d) is not None:
@@ -2379,8 +2705,9 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
                    "",
                    "# P(q): the contributions without their structure factors",
                    "I = sum(s * without_structure_factor(c, q) for s, c in zip(model.scales, model.contributions))",
-                   f"I = I + {lit(bg['background'])}" + (f" + {lit(bg['bg_A'])} * q ** -{lit(bg['bg_alpha'])}"
-                                                          if bg["bg_A"] else ""))
+                   *(["I = I * model.particle_factor(q)   # correction factor C(q) on the whole model"]
+                     if bg["bg_corr"] and bg["bg_corr_target"] == "all" else []),
+                   "I = I + model.background_intensity(q)   # background (times its correction factor)")
             ylabel = "P(q)"
         else:
             sc.add("I = model(q)")
@@ -2415,10 +2742,8 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
                     if k in lam_vars:
                         sc.add(f"lam{k + 1} = {lit(np.asarray(d['sesans']['lam'], float))}")
                 bgk = self.background_of(k)
-                kw = dict(scales=[p.scale_row.value for p in ms], background=bgk["background"])
-                if bgk["bg_A"]:
-                    kw.update(bg_A=bgk["bg_A"], bg_alpha=bgk["bg_alpha"])
-                active = [p.applies_to(k, len(self.datasets)) for p in ms]
+                kw = dict(scales=[p.scale_row.value for p in ms], **_background_code_kwargs(bgk))
+                active = [p.active_for(k, len(self.datasets)) for p in ms]
                 if not all(active):
                     kw["active"] = active
                 trk = self._transform_code(k, *(lam_vars.get(k, (None, None))))

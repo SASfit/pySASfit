@@ -41,6 +41,138 @@ def _bound(text, default):
     return float(text)
 
 
+class _LineList(QtWidgets.QWidget):
+    """Constraints or priors: one per row, each with an on/off box (``#`` lines of the text are the rows switched off).
+
+    Text interface as the plain text field it replaces: :meth:`toPlainText` / :meth:`setPlainText` (a row switched off
+    is written as ``# <line>``), :meth:`setPlaceholderText`, signal ``textChanged``. The last row is always empty, for a
+    new line; a row whose text is deleted disappears."""
+
+    textChanged = QtCore.Signal()
+
+    def __init__(self, what, parent=None):
+        super().__init__(parent)
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(2)
+        self.table = QtWidgets.QTableWidget(0, 2)
+        self.table.setHorizontalHeaderLabels(["on", what])
+        self.table.verticalHeader().setVisible(False)
+        self.table.horizontalHeader().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        self.table.horizontalHeader().setStretchLastSection(True)
+        self.table.verticalHeader().setDefaultSectionSize(22)
+        self.table.itemChanged.connect(self._changed)
+        lay.addWidget(self.table, 1)
+        self.help = QtWidgets.QLabel()
+        self.help.setWordWrap(True)
+        self.help.setStyleSheet("color: gray")
+        self.help.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
+        lay.addWidget(self.help)
+        self._busy = False
+        self._ensure_empty_row()
+
+    # ---- text interface
+    def setPlaceholderText(self, text):
+        self.help.setText(text)
+
+    def placeholderText(self):
+        return self.help.text()
+
+    def setToolTip(self, text):
+        super().setToolTip(text)
+        self.table.setToolTip(text)
+
+    def rows(self):
+        """``[(on, text)]`` of the non-empty rows."""
+        out = []
+        for i in range(self.table.rowCount()):
+            it = self.table.item(i, 1)
+            text = it.text().strip() if it is not None else ""
+            if text:
+                box = self.table.item(i, 0)
+                out.append((box is not None and box.checkState() == QtCore.Qt.CheckState.Checked, text))
+        return out
+
+    def active_lines(self):
+        return [t for on, t in self.rows() if on]
+
+    def toPlainText(self):
+        return "\n".join(t if on else (t if t.startswith("#") else "# " + t) for on, t in self.rows())
+
+    def setPlainText(self, text):
+        self._busy = True
+        self.table.setRowCount(0)
+        for line in (text or "").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            on = not line.startswith("#")
+            self._add_row(line if on else line.lstrip("#").strip() or line, on)
+        self._busy = False
+        self._ensure_empty_row()
+        self.textChanged.emit()
+
+    def set_enabled(self, index, on):
+        """Switch row ``index`` (of :meth:`rows`) on or off."""
+        k = -1
+        for i in range(self.table.rowCount()):
+            it = self.table.item(i, 1)
+            if it is not None and it.text().strip():
+                k += 1
+                if k == index:
+                    self.table.item(i, 0).setCheckState(QtCore.Qt.CheckState.Checked if on else QtCore.Qt.CheckState.Unchecked)
+                    return
+
+    def mark(self, index, note):
+        """Grey italic text and a tooltip for row ``index`` (e.g. 'a penalty term with this optimiser'); '' clears."""
+        k = -1
+        for i in range(self.table.rowCount()):
+            it = self.table.item(i, 1)
+            if it is not None and it.text().strip():
+                k += 1
+                if k == index:
+                    self._busy = True
+                    f = it.font()
+                    f.setItalic(bool(note))
+                    it.setFont(f)
+                    it.setToolTip(note)
+                    self._busy = False
+                    return
+
+    # ---- rows
+    def _add_row(self, text, on=True):
+        i = self.table.rowCount()
+        self.table.insertRow(i)
+        box = QtWidgets.QTableWidgetItem("")
+        box.setFlags(QtCore.Qt.ItemFlag.ItemIsUserCheckable | QtCore.Qt.ItemFlag.ItemIsEnabled)
+        box.setCheckState(QtCore.Qt.CheckState.Checked if on else QtCore.Qt.CheckState.Unchecked)
+        box.setToolTip("used in the fit (untick: kept but not used)")
+        self.table.setItem(i, 0, box)
+        self.table.setItem(i, 1, QtWidgets.QTableWidgetItem(text))
+
+    def _ensure_empty_row(self):
+        n = self.table.rowCount()
+        last = self.table.item(n - 1, 1) if n else None
+        if n == 0 or (last is not None and last.text().strip()):
+            busy, self._busy = self._busy, True
+            self._add_row("", True)
+            self._busy = busy
+
+    def _changed(self, item):
+        if self._busy:
+            return
+        self._busy = True
+        try:  # rows emptied by the user disappear (not the last one)
+            for i in reversed(range(self.table.rowCount() - 1)):
+                it = self.table.item(i, 1)
+                if it is not None and not it.text().strip() and item.column() == 1 and i == item.row():
+                    self.table.removeRow(i)
+        finally:
+            self._busy = False
+        self._ensure_empty_row()
+        self.textChanged.emit()
+
+
 class _ParameterTable(QtWidgets.QTableWidget):
     """Table of the parameters to fit; ``toPlainText`` gives it as text (label [lower, upper] per line)."""
 
@@ -230,6 +362,9 @@ class FitPanel(QtWidgets.QWidget):
         self._problem = None
         lay = QtWidgets.QVBoxLayout(self)
         lay.setContentsMargins(6, 4, 6, 4)
+        lay.setSpacing(3)
+        top_row = QtWidgets.QHBoxLayout()  # Fit, Undo and the status (filled below)
+        lay.addLayout(top_row)
 
         # ---- data
         row = QtWidgets.QHBoxLayout()
@@ -251,17 +386,28 @@ class FitPanel(QtWidgets.QWidget):
         self.q_scale.setToolTip("factor applied to the q values of a file loaded next (e.g. 10 for 1/Å -> 1/nm)")
         self.data_label = QtWidgets.QLabel("no data")
         self.data_label.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
+        self.data_label.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
+        f = self.data_label.font()
+        f.setBold(True)
+        self.data_label.setFont(f)
         self.fit_qmin, self.fit_qmax = QtWidgets.QLineEdit(), QtWidgets.QLineEdit()
         for e in (self.fit_qmin, self.fit_qmax):
             e.setFixedWidth(70)
             e.setPlaceholderText("all")
             e.setToolTip("only data points inside this q range are fitted (empty: all); not applied to SESANS data")
-        for w in (self.load_btn, QtWidgets.QLabel("q ×"), self.q_scale, self.remove_btn, self.clear_btn, self.data_label):
-            row.addWidget(w, 1 if w is self.data_label else 0)
+        # the name of the data on its own line, so that it is always visible (full paths in the tooltip)
+        drow = QtWidgets.QHBoxLayout()
+        drow.addWidget(QtWidgets.QLabel("Data:"))
+        drow.addWidget(self.data_label, 1)
+        lay.addLayout(drow)
+        for w in (self.load_btn, self.remove_btn, self.clear_btn, QtWidgets.QLabel("q ×"), self.q_scale):
+            row.addWidget(w)
+        row.addSpacing(8)
         row.addWidget(QtWidgets.QLabel("fit q range"))
         row.addWidget(self.fit_qmin)
         row.addWidget(QtWidgets.QLabel("…"))
         row.addWidget(self.fit_qmax)
+        row.addStretch(1)
         lay.addLayout(row)
         self.data_list = QtWidgets.QListWidget()
         self.data_list.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -303,10 +449,21 @@ class FitPanel(QtWidgets.QWidget):
         self.undo_btn.clicked.connect(self._undo)
         self.status = QtWidgets.QLabel("")
         self.status.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
-        for w in (QtWidgets.QLabel("optimiser"), self.backend, self.algorithm, QtWidgets.QLabel("max evaluations"),
-                  self.max_eval, self.polish, self.live, self.fit_btn, self.undo_btn):  # fmt: skip
+        self.fit_btn.setMinimumWidth(90)
+        f = self.fit_btn.font()
+        f.setBold(True)
+        self.fit_btn.setFont(f)
+        top_row.addWidget(self.fit_btn)
+        top_row.addWidget(self.undo_btn)
+        top_row.addWidget(self.status, 1)
+        for w in (QtWidgets.QLabel("optimiser"), self.backend, self.algorithm):
             row.addWidget(w)
-        row.addWidget(self.status, 1)
+        row.addStretch(1)
+        lay.addLayout(row)
+        row = QtWidgets.QHBoxLayout()
+        for w in (QtWidgets.QLabel("max evaluations"), self.max_eval, self.polish, self.live):
+            row.addWidget(w)
+        row.addStretch(1)
         lay.addLayout(row)
         row = QtWidgets.QHBoxLayout()
         self.bumps_label = QtWidgets.QLabel("bumps options")
@@ -363,38 +520,60 @@ class FitPanel(QtWidgets.QWidget):
         self._coarse_tip = self.coarse.toolTip()
         self.grid.toggled.connect(self._grid_toggled)
         self.coarse.toggled.connect(self._coarse_note)
-        row.addWidget(self.vp)
-        row.addWidget(self.cache)
-        row.addWidget(self.coarse)
-        row.addWidget(self.grid)
-        row.addStretch(1)
-        row.addWidget(self.profile_btn)
-        row.addWidget(self.nodes_btn)
-        lay.addLayout(row)
+        self.options_btn = QtWidgets.QToolButton()
+        self.options_btn.setCheckable(True)
+        self.options_btn.setToolButtonStyle(QtCore.Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.options_btn.setAutoRaise(True)
+        self.options_btn.toggled.connect(self._options_toggled)
+        lay.addWidget(self.options_btn)
+        self.options_box = QtWidgets.QWidget()
+        ol = QtWidgets.QGridLayout(self.options_box)
+        ol.setContentsMargins(18, 0, 0, 0)
+        ol.setVerticalSpacing(2)
+        ol.addWidget(self.vp, 0, 0, 1, 2)
+        ol.addWidget(self.cache, 1, 0)
+        ol.addWidget(self.coarse, 1, 1)
+        ol.addWidget(self.grid, 2, 0)
+        brow = QtWidgets.QHBoxLayout()
+        brow.addWidget(self.profile_btn)
+        brow.addWidget(self.nodes_btn)
+        brow.addStretch(1)
+        ol.addLayout(brow, 3, 0, 1, 2)
+        ol.setColumnStretch(2, 1)
+        lay.addWidget(self.options_box)
+        for w in (self.vp, self.cache, self.coarse, self.grid):
+            w.toggled.connect(lambda _on: self._options_toggled(self.options_btn.isChecked()))
+        self._options_toggled(False)
 
-        # ---- parameters to fit | constraints, priors, result
-        split = QtWidgets.QSplitter()
+        # ---- tabs: Constraints (parameters to fit with their bounds, constraints), priors, global parameters, result
         self.summary = _ParameterTable(0, 4)
         self.summary.setHorizontalHeaderLabels(["parameter to fit", "lower", "upper", "per data set"])
         self.summary.verticalHeader().setVisible(False)
-        self.summary.horizontalHeader().setStretchLastSection(True)
-        self.summary.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.summary.verticalHeader().setDefaultSectionSize(22)
+        hh = self.summary.horizontalHeader()
+        hh.setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Stretch)
+        for c in (1, 2, 3):
+            hh.setSectionResizeMode(c, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+        self.summary.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.DoubleClicked
+                                     | QtWidgets.QAbstractItemView.EditTrigger.EditKeyPressed
+                                     | QtWidgets.QAbstractItemView.EditTrigger.SelectedClicked)  # fmt: skip
         self.summary.setToolTip(
-            "parameters ticked for fitting (fit box next to the parameter; bounds below it). 'per data set': a separate "
-            "value for every data set instead of one common value (with several data sets)"
+            "parameters ticked for fitting (fit box next to the parameter in the model panel). lower / upper: the bounds "
+            "of the fit (double-click to edit; empty or ±inf: none). 'per data set': a separate value for every data set "
+            "instead of one common value (with several data sets)"
         )
         self.summary.itemChanged.connect(self._local_toggled)
+        self.summary.itemChanged.connect(self._bound_edited)
         self._local = set()  # addresses fitted separately per data set
-        split.addWidget(self.summary)
 
         tabs = QtWidgets.QTabWidget()
-        self.constraints = QtWidgets.QPlainTextEdit()
+        self.constraints = _LineList("constraint")
         self.constraints.setPlaceholderText(
             "one inequality or equality per line, e.g.\n   c1_ff_R + c1_ff_L < 100\n   c2_scale < c1_scale\n"
             "names: the parameter labels with '.' replaced by '_' (c1.ff.R -> c1_ff_R; with one contribution ff_R); "
             "the tooltip lists them"
         )
-        self.priors = QtWidgets.QPlainTextEdit()
+        self.priors = _LineList("prior")
         self.priors.setPlaceholderText(
             "priors, one per line (a term is added to chi²):\n"
             "   c1.ff.R  50  2               Gaussian: name mean sigma\n"
@@ -405,7 +584,12 @@ class FitPanel(QtWidgets.QWidget):
         self.result = QtWidgets.QPlainTextEdit()
         self.result.setReadOnly(True)
         self.result.setFont(QtGui.QFontDatabase.systemFont(QtGui.QFontDatabase.SystemFont.FixedFont))
-        tabs.addTab(self.constraints, "Constraints")
+        cpage = QtWidgets.QSplitter(QtCore.Qt.Orientation.Vertical)
+        cpage.addWidget(self.summary)
+        cpage.addWidget(self.constraints)
+        cpage.setStretchFactor(0, 3)
+        cpage.setStretchFactor(1, 2)
+        tabs.addTab(cpage, "Constraints")
         tabs.addTab(self.priors, "Priors")
         gpage = QtWidgets.QWidget()
         gl = QtWidgets.QVBoxLayout(gpage)
@@ -464,9 +648,11 @@ class FitPanel(QtWidgets.QWidget):
         self.progress_page = _LiveView()
         tabs.addTab(self.progress_page, "Progress")
         self.tabs = tabs
-        split.addWidget(tabs)
-        split.setSizes([300, 640])
-        lay.addWidget(split, 1)
+        lay.addWidget(tabs, 1)
+        self.backend.currentIndexChanged.connect(lambda _i: self._check_compatibility(ask=True))
+        self.algorithm.currentIndexChanged.connect(lambda _i: self._check_compatibility(ask=False))
+        self.constraints.textChanged.connect(lambda: self._check_compatibility(ask=False))
+        self.priors.textChanged.connect(lambda: self._check_compatibility(ask=False))
         self._update_buttons()
 
     # ------------------------------------------------------------------ selection
@@ -483,8 +669,11 @@ class FitPanel(QtWidgets.QWidget):
             t.insertRow(i)
             for j, v in enumerate((label, lo or "-inf", hi or "inf")):
                 it = QtWidgets.QTableWidgetItem(v)
+                it.setData(QtCore.Qt.ItemDataRole.UserRole, address)
                 if j == 0:
-                    it.setData(QtCore.Qt.ItemDataRole.UserRole, address)
+                    it.setFlags(it.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+                else:
+                    it.setToolTip("bound of the fit: double-click to edit (empty or ±inf: none)")
                 t.setItem(i, j, it)
             loc = QtWidgets.QTableWidgetItem("")
             flags = QtCore.Qt.ItemFlag.ItemIsUserCheckable | (QtCore.Qt.ItemFlag.ItemIsEnabled if multi else QtCore.Qt.ItemFlag.NoItemFlags)
@@ -494,15 +683,71 @@ class FitPanel(QtWidgets.QWidget):
             t.setItem(i, 3, loc)
         if not self._selection:
             t.insertRow(0)
-            t.setItem(0, 0, QtWidgets.QTableWidgetItem("(none: tick the fit boxes next to the parameters)"))
+            it = QtWidgets.QTableWidgetItem("(none: tick the fit boxes next to the parameters)")
+            it.setFlags(it.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+            t.setItem(0, 0, it)
         t.setColumnHidden(3, not multi)
-        t.resizeColumnsToContents()
         t.blockSignals(False)
         names = [fitting._ident(label) for _a, label, *_ in e.parameter_entries()] if e.has_model() else []
         names += [g.name for g in self.global_parameters()]
         self.constraints.setToolTip("usable names: " + ", ".join(names))
         self.priors.setToolTip("usable names: " + ", ".join(names))
         self._update_buttons()
+
+    def _bound_edited(self, item):
+        """A lower / upper cell edited: the bound of the parameter row (as typed there; empty or ±inf: none)."""
+        if item.column() not in (1, 2):
+            return
+        address = item.data(QtCore.Qt.ItemDataRole.UserRole)
+        row = self.explorer._row(address) if address else None
+        if row is None:
+            return
+        text = item.text().strip().replace(",", ".").replace("∞", "inf")
+        if text.lower().lstrip("+-") in ("", "inf", "infinity"):
+            text = ""
+        else:
+            try:
+                float(text)
+            except ValueError:
+                self._message(f"{item.text()!r} is not a number", error=True)
+                QtCore.QTimer.singleShot(0, self.refresh_table)
+                return
+        edit = row.lower if item.column() == 1 else row.upper
+        edit.setText(text)
+        row._on_bounds()  # emits boundsEdited: the table is refreshed
+
+    # ---- optimiser and constraints / priors
+    def _options_toggled(self, on):
+        on = bool(on)
+        used = [name for w, name in ((self.vp, "variable projection"), (self.cache, "cache"),
+                                     (self.coarse, "coarse to fine"), (self.grid, "fixed size grid")) if w.isChecked()]  # fmt: skip
+        self.options_btn.setArrowType(QtCore.Qt.ArrowType.DownArrow if on else QtCore.Qt.ArrowType.RightArrow)
+        self.options_btn.setText("Options" + (f":  {', '.join(used)}" if used and not on else ""))
+        self.options_box.setVisible(on)
+
+    def _check_compatibility(self, ask=False):
+        """Mark the constraints that are only penalty terms with the optimiser chosen; priors it cannot use (the
+        log-uniform prior with least-squares optimisers) are switched off after a question (``ask``)."""
+        backend, alg = self.backend.currentData(), self.algorithm.currentData()
+        for k, (_on, text) in enumerate(self.constraints.rows()):
+            mode = fitting.constraint_handling(backend, alg, "==" in text)
+            self.constraints.mark(k, "" if mode == "native" else (
+                "only a penalty term with this optimiser (exact: NLopt COBYLA, SLSQP, MMA, ISRES)" if mode == "penalty"
+                else "augmented Lagrangian with this NLopt algorithm (exact: COBYLA, SLSQP, MMA, ISRES)"))  # fmt: skip
+        bad = []
+        for k, (on, text) in enumerate(self.priors.rows()):
+            usable = fitting.prior_supported(fitting.prior_kind(text), backend, alg)
+            self.priors.mark(k, "" if usable else f"cannot be used with {self.backend.currentText()}")
+            if on and not usable:
+                bad.append((k, text))
+        if bad and ask:
+            ans = QtWidgets.QMessageBox.question(
+                self, "Priors", f"{self.backend.currentText()} cannot use these priors:\n\n"
+                + "\n".join(f"  {t}" for _k, t in bad) + "\n\nSwitch them off? (They are kept and can be switched on again.)")
+            if ans == QtWidgets.QMessageBox.StandardButton.Yes:
+                for k, _t in bad:
+                    self.priors.set_enabled(k, False)
+        return bad
 
     def _local_toggled(self, item):
         if item.column() != 3:
@@ -860,13 +1105,12 @@ class FitPanel(QtWidgets.QWidget):
                 problem.link_expression(amap[ln.target], ln.expression, ln.datasets, label=ln.target)
         if not any(not p.fixed for p in problem.parameters):
             raise ValueError("tick the fit boxes of the parameters to fit (or fit a global parameter)")
-        for line in self.constraints.toPlainText().splitlines():
-            if line.strip() and not line.strip().startswith("#"):
+        for line in self.constraints.active_lines():
+            if not line.startswith("#"):
                 problem.add_constraint(line)
-        for line in self.priors.toPlainText().splitlines():
-            if not line.strip() or line.strip().startswith("#"):
-                continue
-            problem.add_prior_text(line)
+        for line in self.priors.active_lines():
+            if not line.startswith("#"):
+                problem.add_prior_text(line)
         return problem, model
 
     def python_fit_code(self, sc, n):
@@ -938,12 +1182,12 @@ class FitPanel(QtWidgets.QWidget):
                 sc.add(call("problem.link", ln.name, amap[ln.target], ds, ln.factor))
             else:
                 sc.add(call("problem.link_expression", amap[ln.target], ln.expression, ds, label=ln.target))
-        for line in self.constraints.toPlainText().splitlines():
-            if line.strip() and not line.strip().startswith("#"):
-                sc.add(f"problem.add_constraint({line.strip()!r})")
-        for line in self.priors.toPlainText().splitlines():
-            if line.strip() and not line.strip().startswith("#"):
-                sc.add(f"problem.add_prior_text({line.strip()!r})")
+        for line in self.constraints.active_lines():
+            if not line.startswith("#"):
+                sc.add(f"problem.add_constraint({line!r})")
+        for line in self.priors.active_lines():
+            if not line.startswith("#"):
+                sc.add(f"problem.add_prior_text({line!r})")
         options = {}
         if self.max_eval.value():
             options["maxeval"] = self.max_eval.value()
@@ -1082,7 +1326,7 @@ class FitPanel(QtWidgets.QWidget):
             problem.apply(k)
             m = problem.datasets[k].model
             if k < len(e.datasets):
-                e.datasets[k]["bg"] = {"background": float(m.background), "bg_A": float(m.bg_A), "bg_alpha": float(m.bg_alpha)}
+                e.datasets[k]["bg"] = e.background_from_model(m, k)
         # values of the contributions (shared objects): those of the current data set; the scale rows from its model
         cur = min(e.current_ds, n - 1) if e.datasets else 0
         problem.apply(cur)
@@ -1093,9 +1337,7 @@ class FitPanel(QtWidgets.QWidget):
         if e.datasets:
             e._load_bg(e.current_ds)
         else:
-            e.bg_row.set_value(m.background, emit=False)
-            e.bgA_row.set_value(m.bg_A, emit=False)
-            e.bgalpha_row.set_value(m.bg_alpha, emit=False)
+            e.bg_panel.set_state(e.background_from_model(m))
         e.after_fit()
 
     # ------------------------------------------------- combining the speed-ups

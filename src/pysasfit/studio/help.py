@@ -203,7 +203,22 @@ def _write_summary(name, info=None, root=None):
 def function_url(name, info=None):
     """URL to show for ``name``: its sheet, else a generated summary page (file URL)."""
     root = docs_root()
-    return sheet_url(name, root) or _write_summary(name, info, root)
+    return sheet_url(name, root) or plugin_sheet_url(name, info) or _write_summary(name, info, root)
+
+
+def plugin_sheet_url(name, info=None):
+    """The data sheet of a function of a Python plugin written by the plugin wizard (``docs/<plugin>.html`` next to
+    the plugin file ``sasstudio_<plugin>.py``), or None."""
+    fn = getattr(info, "header", "") or ""
+    base = os.path.basename(fn)
+    if not (base.startswith("sasstudio_") and base.endswith(".py")):
+        return None
+    html = os.path.join(os.path.dirname(fn), "docs", base[len("sasstudio_"):-3] + ".html")
+    if not os.path.isfile(html):
+        return None
+    from pathlib import Path
+
+    return Path(html).resolve().as_uri() + "#" + name.replace("_", "-")
 
 
 # ------------------------------------------------------------------------------------------------ opening

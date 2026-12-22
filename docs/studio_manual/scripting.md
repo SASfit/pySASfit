@@ -26,7 +26,13 @@ res = pipe.fit(m, ["0.sd.N", "0.sd.mu", "0.sd.s", "background"])
 print(res.summary())
 ```
 
-Parameter addresses are `"<contribution>.<ff|sd|sq>.<name>"`, `"scale.<i>"`, `"background"`, `"bg.A"` and `"bg.alpha"`.
+Parameter addresses are `"<contribution>.<ff|sd|sq>.<name>"`, `"scale.<i>"`, `"background"`, `"bg.A"` and `"bg.alpha"`,
+and `"bg.corr.<name>"` for the parameters of a correction factor of the background:
+
+```python
+m = ModelFunction([sc], background=0.1, bg_corr="sq_py_solid_angle_correction",
+                  bg_corr_p={"lambda": 0.6, "T0": 0.5}, bg_corr_target="background")   # or "all"
+```
 
 ## Fit with the engine
 

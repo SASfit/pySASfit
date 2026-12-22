@@ -19,7 +19,8 @@ table of fit parameters:
 Parameters are addressed like in :class:`~pysasfit.studio.Pipeline`: ``"background"``, ``"scale.<i>"`` and
 ``"<i>.<ff|sd|sq>.<name>"`` for contribution ``i`` of a model; ``"transform.thickness"`` and ``"transform.wavelength"``
 for a model with a SESANS or MSAS transform (:mod:`pysasfit.studio.hankel`); ``"pol.P"``, ``"pol.f"``, ``"pol.P_f"``,
-``"pol.psi_H"`` for a model with a polarisation setting (:mod:`pysasfit.studio.polarisation`). A data set of a SESANS model has the
+``"pol.psi_H"`` for a model with a polarisation setting (:mod:`pysasfit.studio.polarisation`); ``"bg.corr.<name>"`` for
+the parameters of a correction factor C(q) of the background (``ModelFunction(bg_corr=...)``). A data set of a SESANS model has the
 spin-echo lengths in place of q. Variable projection leaves the parameters of data sets whose model is not linear in
 the scales (SESANS P/P0, MSAS) to the optimiser.
 
@@ -96,6 +97,29 @@ class FitCancelled(Exception):
     """Raised inside the optimiser when the cancel event is set."""
 
 
+def constraint_handling(backend, algorithm=None, equality=False):
+    """How a constraint is kept by an optimiser: ``"native"`` (NLopt COBYLA, SLSQP, MMA, ISRES; equalities only
+    COBYLA, SLSQP, ISRES), ``"lagrangian"`` (other NLopt algorithms: augmented Lagrangian) or ``"penalty"`` (all other
+    optimisers: a penalty term, satisfied only approximately)."""
+    if backend == "nlopt":
+        return "native" if algorithm in (_NLOPT_EQUALITY if equality else _NLOPT_CONSTRAINTS) else "lagrangian"
+    return "penalty"
+
+
+def prior_kind(line):
+    """The kind of a prior line of :meth:`FitProblem.add_prior_text` (``normal`` for 'name mean sigma')."""
+    parts = str(line).split()
+    return parts[1].lower() if len(parts) > 1 and parts[1].isalpha() else "normal"
+
+
+def prior_supported(kind, backend, algorithm=None):
+    """False if the optimiser cannot use a prior of this kind: the log-uniform prior is a scalar term that the
+    least-squares backends (scipy least_squares, DFO-LS, multistart) cannot take."""
+    if kind == "loguniform":
+        return not (backend in ("scipy", "dfols") or (backend == "scipy-global" and algorithm == "multistart"))
+    return True
+
+
 def nlopt_algorithms():
     """``{name: description}`` of the NLopt algorithms offered here (empty without NLopt)."""
     try:
@@ -117,6 +141,13 @@ def locate(model, address):
     if address in ("bg.A", "bg.alpha"):  # power-law background  A * q**(-alpha)
         attr = "bg_" + address[3:]
         return (lambda: float(getattr(model, attr)), lambda v: setattr(model, attr, float(v)))
+    if address.startswith("bg.corr."):  # parameters of the correction factor C(q) of the background
+        f = getattr(model, "bg_corr", None)
+        if f is None:
+            raise KeyError(f"'{address}': the model has no background correction")
+        k = ScatteringContribution._index(f, address[len("bg.corr."):])
+        vec = model.bg_corr_p
+        return (lambda: float(vec[k]), lambda v: vec.__setitem__(k, float(v)))
     if address in ("transform.thickness", "transform.wavelength"):  # SESANS / MSAS: sample thickness, wavelength
         attr = address.split(".", 1)[1]
         t = getattr(model, "transform", None)
@@ -780,16 +811,18 @@ class FitProblem:
                         M[:, n_cols[i]] = scales[i] * part
                     else:
                         off = off + scales[i] * part
-                pw = d.model.power_term(d.q)  # bg is the constant part plus this power-law term
+                # bg = C(q) (constant part + power-law term), C = correction factor of the background (or 1)
+                cb = getattr(d.model, "background_factor", lambda q: 1.0)(d.q)
+                pw = d.model.power_term(d.q) * cb
                 bg = bg - pw
                 if pw_col is None:
                     off = off + pw
                 else:
-                    M[:, pw_col] = np.asarray(d.q, float) ** (-d.model.bg_alpha)
+                    M[:, pw_col] = np.asarray(d.q, float) ** (-d.model.bg_alpha) * cb
                 if bg_col is None:
                     off = off + bg
                 else:
-                    M[:, bg_col] = 1.0
+                    M[:, bg_col] = cb
                 M = M * wt[:, None]
                 b = (d.I - off) * wt
                 if not (np.all(np.isfinite(M)) and np.all(np.isfinite(b))):

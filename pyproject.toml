@@ -32,8 +32,9 @@ scatter = ["mpmath"]
 # optional compiled kernels (Numba, CPU, all cores) for the slow 2D cases of pySCAtter (boxes, superballs);
 # under MSYS2 install it with pacman (mingw-w64-...-python-numba)
 fast = ["numba"]
-# SasView models (sasmodels) in the studio next to the SASfit functions (needs a C compiler or the tinycc package)
-sasview = ["sasmodels"]
+# SasView models (sasmodels) in the studio next to the SASfit functions; sasmodels >= 1.1 brings the TinyCC compiler
+# (tccbox) for the C kernels, used on Windows; Linux and macOS use the system compiler cc
+sasview = ["sasmodels>=1.1"]
 # optional optimisers of the studio fit panel (the panel lists those that are installed)
 fit = ["nlopt", "bumps", "iminuit", "cma", "DFO-LS"]
 # export of fit results from the studio fit panel: Excel workbook with charts, clipboard picture

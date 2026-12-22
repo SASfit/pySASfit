@@ -26,27 +26,42 @@ Parameters: sasmodels' ``scale`` and ``background`` are fixed at 1 and 0 (the st
 (2D only) and magnetic parameters are left out. Models with more parameters than SASfit's MAXPAR (50) are skipped.
 SasView's size distributions (gaussian, lognormal, schulz, rectangle, uniform, boltzmann of sasmodels.weights) are
 ``sd_sv_<name>`` with the parameters N, center, width (σ/center) and nsigmas (see :data:`DISTRIBUTIONS`).
-The C kernel of a model is compiled on first use (sasmodels needs a C compiler; on Windows the ``tinycc`` package or
-gcc of MSYS2).
+The C kernel of a model is compiled on first use. On Windows nothing has to be installed for this: sasmodels ≥ 1.1
+brings the TinyCC compiler (package ``tccbox``) and uses it. On Linux and macOS sasmodels uses the system compiler
+``cc`` (gcc / clang; on macOS ``xcode-select --install``). The TinyCC of tccbox is no substitute there: on Linux
+it fails for lack of the C library headers (tested); macOS was not tested. ``SAS_COMPILER`` (tinycc, mingw, msvc, unix) chooses the compiler explicitly, e.g. ``mingw`` for
+the faster code of gcc (MSYS2) on Windows; :func:`compiler` tells which one is used.
 """
 
 from __future__ import annotations
 
+import os
 import threading
 from collections import OrderedDict
 
 import numpy as np
 
 __all__ = ["available", "register_all", "set_length_unit", "length_unit", "model_names", "PREFIX_FF", "PREFIX_SQ",
-           "PREFIX_SD", "COLLECTION", "DISTRIBUTIONS", "register_distributions", "sasview_distribution"]  # fmt: skip
+           "PREFIX_SD", "COLLECTION", "DISTRIBUTIONS", "register_distributions", "sasview_distribution",
+           "PLUGIN_TAG", "compiler", "load_plugin_info", "plugin_model_files", "register_plugin_models"]  # fmt: skip
 
 PREFIX_FF, PREFIX_SQ, PREFIX_SD = "ff_sv_", "sq_sv_", "sd_sv_"
+PLUGIN_TAG = "plugin_"  # plugin models (files): ff_sv_plugin_<model>, so they never replace a library model
 COLLECTION = "sasmodels"
 _ANGSTROM_PER = {"A": 1.0, "Å": 1.0, "nm": 10.0, "m": 1e10, "um": 1e4}  # Å per unit
 _unit = "nm"
 _lock = threading.RLock()
 _registered = {}  # function name -> _Model
 _kernels = OrderedDict()  # (model name, q bytes) -> kernel
+
+
+def compiler():
+    """The C compiler sasmodels uses ("tinycc", "mingw", "msvc", "unix"), or None without sasmodels."""
+    if not available():
+        return None
+    from sasmodels import kerneldll
+
+    return kerneldll.COMPILER
 
 
 def available():
@@ -191,7 +206,7 @@ class _Model:
         return out
 
 
-def _make_info(m):
+def _make_info(m, plugin_file=None):
     from . import headers
 
     unit = {"A": "Å"}.get(_unit, _unit)
@@ -206,6 +221,12 @@ def _make_info(m):
         pinfo.append(headers.ParameterInfo(name, f"{desc} [{shown}]" if shown else desc, d, (lo, hi)))
     prefix = PREFIX_SQ if m.is_sq else PREFIX_FF
     title = " ".join((m.info.title or "").split())
+    if plugin_file is not None:  # a plugin model: own submenu "SasView/plugin models/<category>"
+        cat = (m.info.category or "other").split(":")[-1]
+        return headers.PluginInfo(name=prefix + PLUGIN_TAG + m.name, label=f"SasView plugin: {m.name}",
+                                  collection=COLLECTION, group=f"menu:SasView/plugin models/{cat}",
+                                  brief=(title + f" (plugin model {os.path.basename(plugin_file)})").strip(),
+                                  parameters=pinfo, header=plugin_file)  # fmt: skip
     return headers.PluginInfo(name=prefix + m.name, label=f"SasView: {m.name}", collection=COLLECTION,
                               group=f"sasview:{m.info.category or 'other'}", brief=title, parameters=pinfo)  # fmt: skip
 
@@ -221,9 +242,8 @@ def model_names():
 
 def register_all(unit=None):
     """Register every sasmodels model as a studio function (again after a change of the length unit, so the
-    defaults and bounds are shown in it). Returns the names registered; [] without sasmodels."""
-    from . import functions
-
+    defaults and bounds are shown in it), and the plugin models of the SasView plugin folders
+    (:func:`register_plugin_models`). Returns the names registered; [] without sasmodels."""
     if unit is not None:
         set_length_unit(unit)
     if not available():
@@ -239,14 +259,114 @@ def register_all(unit=None):
             continue
         if len(m.params) > 50:
             continue
-        pi = _make_info(m)
-        vec = lambda f: setattr(f, "vectorized", True) or f  # noqa: E731
-        amp = None if m.is_sq else vec(lambda q, p, m=m: m.amplitude(q, p))
-        volf = None if m.is_sq else vec(lambda x, p, dist, m=m: m.volume(x, p, dist))
-        functions._PYTHON_FUNCTIONS[pi.name] = (pi, vec(lambda q, p, m=m: m.intensity(q, p)), amp, volf)
-        _registered[pi.name] = m
-        names.append(pi.name)
-    return names + register_distributions()
+        names.append(_register(m, _make_info(m)))
+    return names + register_plugin_models(reload=True) + register_distributions()
+
+
+def _register(m, pi):
+    from . import functions
+
+    vec = lambda f: setattr(f, "vectorized", True) or f  # noqa: E731
+    amp = None if m.is_sq else vec(lambda q, p, m=m: m.amplitude(q, p))
+    volf = None if m.is_sq else vec(lambda x, p, dist, m=m: m.volume(x, p, dist))
+    functions._PYTHON_FUNCTIONS[pi.name] = (pi, vec(lambda q, p, m=m: m.intensity(q, p)), amp, volf)
+    _registered[pi.name] = m
+    return pi.name
+
+
+# --------------------------------------------------------------------------- plugin models (files)
+# SasView plugin models are sasmodels model files (.py, possibly with .c sources next to them): written with SasView's
+# model editors, downloaded from the SasView marketplace (https://marketplace.sasview.org) or by hand. The folders
+# of pysasfit.studio.paths.sasview_plugin_dirs() are searched; every model becomes ff_sv_plugin_<name> (or
+# sq_sv_plugin_<name>) in the submenu "SasView / plugin models / <category>", with the same conventions as the
+# library models above.
+_plugin_files = {}  # function name -> file
+_plugin_errors = []  # (file, message) of the last scan
+
+
+def plugin_model_files(dirs=None):
+    """The ``.py`` files of the SasView plugin folders (``dirs``, default :func:`paths.sasview_plugin_dirs`) that look
+    like sasmodels models (they define ``parameters`` or ``model_info``/``Model``); helper files such as
+    ``__init__.py`` are left out."""
+    import glob
+    import re
+
+    from . import paths
+
+    out = []
+    for d in paths.sasview_plugin_dirs() if dirs is None else dirs:
+        for fn in sorted(glob.glob(os.path.join(d, "*.py"))):
+            if os.path.basename(fn).startswith("_"):
+                continue
+            try:
+                with open(fn, encoding="utf-8", errors="replace") as fh:
+                    text = fh.read()
+            except OSError:
+                continue
+            if re.search(r"^(parameters|model_info|Model)\s*=", text, re.M):
+                out.append(fn)
+    return out
+
+
+def load_plugin_info(path):
+    """sasmodels ModelInfo of the plugin model file ``path``: a model definition (``parameters``, ``Iq`` / C
+    ``source``), or a file of SasView's Add/Multiply editor (``model_info = load_model_info(...)``, ``Model =
+    make_model_from_info(...)``)."""
+    from sasmodels import custom, modelinfo
+
+    module = custom.load_custom_kernel_module(os.path.abspath(path))
+    info = getattr(module, "model_info", None)
+    if info is None and hasattr(module, "Model"):
+        info = getattr(module.Model, "_model_info", None)
+    if info is None:
+        info = modelinfo.make_model_info(module)
+    return info
+
+
+def register_plugin_models(reload=False, dirs=None, errors=None):
+    """Register the SasView plugin models of the plugin folders (see :func:`plugin_model_files`) as studio functions
+    ``ff_sv_plugin_<name>`` / ``sq_sv_plugin_<name>``. ``reload``: forget the plugin models registered before and
+    read the files again. ``errors``: a list receiving ``(file, message)`` for files that could not be loaded (also
+    kept in :func:`plugin_errors`). Returns the names registered; [] without sasmodels."""
+    from . import functions
+
+    if reload:
+        for name in list(_plugin_files):
+            functions._PYTHON_FUNCTIONS.pop(name, None)
+            _registered.pop(name, None)
+        _plugin_files.clear()
+    del _plugin_errors[:]
+    if not available():
+        return []
+    names = []
+    for fn in plugin_model_files(dirs):
+        if fn in _plugin_files.values():
+            continue
+        try:
+            m = _Model(load_plugin_info(fn))
+            if len(m.params) > 50:
+                raise ValueError("more than 50 parameters")
+            pi = _make_info(m, plugin_file=fn)
+            if pi.name in _plugin_files:
+                raise ValueError(f"a plugin model named '{m.name}' was already loaded from {_plugin_files[pi.name]}")
+        except Exception as exc:  # noqa: BLE001 -- a broken file must not break the menus
+            _plugin_errors.append((fn, f"{type(exc).__name__}: {exc}"))
+            continue
+        _plugin_files[pi.name] = fn
+        names.append(_register(m, pi))
+    if errors is not None:
+        errors.extend(_plugin_errors)
+    return names
+
+
+def plugin_errors():
+    """``(file, message)`` of the plugin model files the last scan could not load."""
+    return list(_plugin_errors)
+
+
+def plugin_models():
+    """``{function name: file}`` of the SasView plugin models registered."""
+    return dict(_plugin_files)
 
 
 def is_sasview_name(name):

@@ -7,6 +7,9 @@ pysasfit-studio eval ff_sphere --q 0.01 0.1 0.5 --set R=50 eta=1
 pysasfit-studio explore [ff_sphere] [--sq SQ] [--sd SD] [--add FF[,SD[,SQ]]] [--project FILE]   # needs PySide6
 pysasfit-studio tree [ff|sq|sd]          # menu tree of the functions (groups from the .def files)
 pysasfit-studio new-plugin my_gauss [--dir DIR]
+pysasfit-studio plugin-wizard [DESCRIPTION.wizard.json]   # the plugin wizard (needs PySide6)
+pysasfit-studio plugins [--reload]                       # Python plugins and SasView plugin models found
+pysasfit-studio marketplace [--category C] [--download ID ...] [--overwrite]   # SasView marketplace
 pysasfit-studio sasview-adapter ff_sphere [--dir DIR]
 pysasfit-studio profiles OUTDIR [--source SASfitGit/src/plugins]
 pysasfit-studio install-binaries SOURCE [--dest DIR] [--frolov]
@@ -127,6 +130,53 @@ def _menu():
             print("error:", e)
 
 
+def _plugin_commands(a):
+    if a.cmd == "plugin-wizard":
+        try:
+            from PySide6 import QtWidgets
+
+            from .plugin_wizard import PluginWizard
+        except ImportError as e:
+            print(f"the plugin wizard needs PySide6 and matplotlib (pip install pysasfit[gui]): {e}")
+            return 1
+        from . import plugin_template
+
+        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
+        plugin = plugin_template.load(a.description) if a.description else None
+        dlg = PluginWizard(plugin=plugin, folder=os.path.dirname(os.path.abspath(a.description)) if a.description else None)
+        dlg.show()
+        return app.exec()
+    if a.cmd == "plugins":
+        from . import sasmodels_bridge
+        from .functions import plugin_files, register_plugin_files
+
+        errors = []
+        register_plugin_files(reload=True, errors=errors)
+        print("Python plugin folders:", ", ".join(paths.python_plugin_dirs()) or "(none)")
+        for fn, names in plugin_files().items():
+            print(f"  {fn}: {', '.join(names) or '(no new functions)'}")
+        print("SasView plugin folders:", ", ".join(paths.sasview_plugin_dirs()) or "(none)")
+        if sasmodels_bridge.available():
+            print("C compiler of sasmodels:", sasmodels_bridge.compiler(), "(environment variable SAS_COMPILER)")
+            sasmodels_bridge.register_plugin_models(reload=True, errors=errors)
+            for name, fn in sasmodels_bridge.plugin_models().items():
+                print(f"  {name:40s} {fn}")
+        else:
+            print("  (sasmodels is not installed)")
+        for fn, msg in errors:
+            print(f"ERROR {fn}: {msg}")
+        return 1 if errors else 0
+    from . import marketplace
+
+    if a.download:
+        for mid in a.download:
+            print("\n".join(marketplace.download(mid, overwrite=a.overwrite)))
+        return 0
+    for m in marketplace.list_models(a.category or None):
+        print(f"{m.id:5d}  {m.name:32s} {m.category:18s} {m.author:18s} {'verified' if m.verified else ''}")
+    return 0
+
+
 def main(argv=None):
     args = sys.argv[1:] if argv is None else list(argv)
     if args[:1] == ["explore"]:  # own argument parser, see explorer.main
@@ -189,9 +239,18 @@ def main(argv=None):
         help="the plugins folder of the source tree; omit to show the current one",
     )
     s.add_argument("--clear", action="store_true", help="forget the folder")
+    s = sub.add_parser("plugin-wizard", help="write a Python plugin with one or several functions (GUI)")
+    s.add_argument("description", nargs="?", help="a sasstudio_<name>.wizard.json to continue")
+    sub.add_parser("plugins", help="the Python plugin files and SasView plugin models found, with load errors")
+    s = sub.add_parser("marketplace", help="list the SasView marketplace models or download some")
+    s.add_argument("--category")
+    s.add_argument("--download", nargs="+", type=int, metavar="ID")
+    s.add_argument("--overwrite", action="store_true")
     sub.add_parser("status")
     sub.add_parser("menu")
     a = ap.parse_args(args)
+    if a.cmd in ("plugin-wizard", "plugins", "marketplace"):
+        return _plugin_commands(a)
 
     if a.cmd == "list":
         _list(a.type)

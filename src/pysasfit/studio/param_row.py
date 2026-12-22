@@ -33,6 +33,11 @@ def slider_range(value, bounds=(-math.inf, math.inf)):
     return a, b
 
 
+# The bounds of the fit are edited in the table of the Fit panel (tab Constraints); True shows them again beneath the
+# fit box of every ticked row (min / max), as before 2026-12-22.
+SHOW_BOUNDS = False
+
+
 class ParameterRow(QtWidgets.QWidget):
     """label | value field | (slider) | (radio) | fit checkbox for one model parameter."""
 
@@ -162,7 +167,7 @@ class ParameterRow(QtWidgets.QWidget):
 
     # ------------------------------------------------------------ fit, bounds
     def _on_fit(self, on):
-        self.bounds_box.setVisible(bool(on))
+        self.bounds_box.setVisible(bool(on) and SHOW_BOUNDS)
         self.fitToggled.emit(bool(on))
 
     def _on_bounds(self):

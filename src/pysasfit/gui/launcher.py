@@ -102,7 +102,7 @@ _TOOL_INFO = {
 
 # launcher menus; a tool's own menu entries that the launcher does not provide itself are
 # appended to them (e.g. "Save project as…" of pySASstudio, "Save NXcanSAS…" of pySASred)
-_MENUS = ("File", "View", "Settings", "Help")
+_MENUS = ("File", "View", "Settings", "Plugins", "Help")
 _COVERED = {"File": ("open project", "save project"), "Settings": ("preferences", "forget last session")}
 
 
@@ -246,6 +246,10 @@ class Launcher(QtWidgets.QMainWindow):
         menu.addAction(forget)
         self.settings_actions = [act, forget]
         menu.aboutToShow.connect(lambda: self._fill_menu(menu, "Settings", self.settings_actions))
+        # the Plugins menu of the tool in front (model explorer: plugin wizard, reload, SasView marketplace)
+        pmenu = self.menuBar().addMenu("&Plugins")
+        pmenu.aboutToShow.connect(lambda: self._fill_plugins_menu(pmenu))
+        self.plugins_menu = pmenu
         # documentation in the web browser, plus the Help entries of the tool in front (model explorer:
         # extended help of the functions, F1)
         hmenu = self.menuBar().addMenu("&Help")
@@ -473,6 +477,16 @@ class Launcher(QtWidgets.QMainWindow):
             menu.addSeparator()
             for a in extra:
                 menu.addAction(a)
+
+    def _fill_plugins_menu(self, menu):
+        self._fill_menu(menu, "Plugins", [])
+        acts = [a for a in menu.actions() if not a.isSeparator()]
+        for a in menu.actions():
+            if a.isSeparator() and menu.actions().index(a) == 0:
+                menu.removeAction(a)
+        if not acts:
+            a = menu.addAction("(the model explorer has the plugin wizard and the SasView marketplace)")
+            a.setEnabled(False)
 
     def _fill_view_menu(self):
         m = self.view_menu

@@ -2,6 +2,10 @@
 
 ## Python plugins
 
+The plugin wizard (*Plugins › New plugin…* in the model explorer) writes a plugin with one or several functions,
+with tests and data sheets; SasView plugin models and the SasView marketplace are loaded as well. See
+{doc}`plugins`. The single-function template below is the older, minimal way.
+
 A Python function appears in the menus like a SASfit plugin and overrides a C plugin of the same name. Create the
 files from the template:
 
