@@ -82,4 +82,4 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_dab_1d`, `ff_dab_epsilon`
+{ref}`ff_dab_1d`, {ref}`ff_dab_epsilon`

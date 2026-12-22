@@ -3,21 +3,20 @@
 ```
 
 (ff_cylinder)=
-
 # Cylinder
 
 `ff_cylinder` · form factor · plugin `cylinders`
 
-|                 |                                                                            |
-| --------------- | -------------------------------------------------------------------------- |
-| **Function**    | `sasfit_ff_cylinder`, `_f` (amplitude), `_v` (volume)                      |
-| **Type**        | form factor                                                                |
-| **Plugin**      | `cylinders`                                                                |
+| | |
+|---|---|
+| **Function** | `sasfit_ff_cylinder`, `_f` (amplitude), `_v` (volume) |
+| **Type** | form factor |
+| **Plugin** | `cylinders` |
 | **SASfit menu** | Cylinder (group `ff_plugins_cylindrical_obj`, header `sasfit_cylinders.h`) |
-| **C source**    | `src/plugins/cylinders/sasfit_ff_cylinder.c`                               |
-| **Python port** | `pysasfit.studio.ports.cylinders`                                          |
-| **Orientation** | isotropic (depends only on the modulus q of the scattering vector)         |
-| **Validation**  | Port and C function agree to a relative deviation ≤ 1e-10.                 |
+| **C source** | `src/plugins/cylinders/sasfit_ff_cylinder.c` |
+| **Python port** | `pysasfit.studio.ports.cylinders` |
+| **Orientation** | isotropic (depends only on the modulus q of the scattering vector) |
+| **Validation** | Port and C function agree to a relative deviation ≤ 1e-10. |
 
 ## Description
 
@@ -58,12 +57,12 @@ $S = 2\pi R^2 + 2\pi R L$.
 
 ## Parameters
 
-| p[i] | name    | meaning                                           | unit | default | domain  |
-| ----:| ------- | ------------------------------------------------- | ---- | -------:| ------- |
-| 0    | `R`     | radius of the cross-section                       | nm   | 5       | [0, ∞)  |
-| 1    | `dummy` | unused                                            |      |         | unused  |
-| 2    | `L`     | length of the cylinder                            | nm   | 40      | [0, ∞)  |
-| 3    | `eta`   | scattering length density contrast to the solvent | [η]  | 1       | (-∞, ∞) |
+| p[i] | name | meaning | unit | default | domain |
+|---:|---|---|---|---:|---|
+| 0 | `R` | radius of the cross-section | nm | 5 | [0, ∞) |
+| 1 | `dummy` | unused |  |  | unused |
+| 2 | `L` | length of the cylinder | nm | 40 | [0, ∞) |
+| 3 | `eta` | scattering length density contrast to the solvent | [η] | 1 | (-∞, ∞) |
 
 Lengths are in the unit reciprocal to q (nm for q in nm⁻¹). [η] is the unit chosen for scattering length densities; I(q) is then in [η]² nm⁶ per particle (multiply by the number density for an absolute intensity).
 
@@ -78,12 +77,12 @@ Computed with the Python port for the default parameters (black) and other value
 
 ## Characteristic values (default parameters)
 
-| quantity                            | value     | remark                               |
-| ----------------------------------- | ---------:| ------------------------------------ |
-| I(q → 0)                            | 9.870e+06 | evaluated at q = 1.000e-06           |
-| V (volume function `_v`)            | 3142      |                                      |
-| R_g (Guinier, from I(q) at small q) | 12.08     | R_g² = −3 d ln I / d(q²) at q → 0    |
-| high-q slope d ln I / d ln q        | -4.012    | fit over the last decade of the plot |
+| quantity | value | remark |
+|---|---:|---|
+| I(q → 0) | 9.870e+06 | evaluated at q = 1.000e-06 |
+| V (volume function `_v`) | 3142 |  |
+| R_g (Guinier, from I(q) at small q) | 12.08 | R_g² = −3 d ln I / d(q²) at q → 0 |
+| high-q slope d ln I / d ln q | -4.012 | fit over the last decade of the plot |
 
 ## Python
 
@@ -113,4 +112,4 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R = p[0]
 
 ## See also
 
-`ff_longcylinder`, `ff_disc`, `ff_rod`, `ff_cylshell1`, {ref}`ff_cylinder_opo`
+{ref}`ff_longcylinder`, {ref}`ff_disc`, {ref}`ff_rod`, {ref}`ff_cylshell1`, {ref}`ff_cylinder_opo`

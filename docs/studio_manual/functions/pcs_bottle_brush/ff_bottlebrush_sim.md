@@ -80,7 +80,7 @@ Computed with the Python port for the default parameters (black) and other value
 |---|---:|---|
 | I(q → 0) | 5.697e+05 | evaluated at q = 1.000e-06 |
 | R_g (Guinier, from I(q) at small q) | 29.14 | R_g² = −3 d ln I / d(q²) at q → 0 |
-| high-q slope d ln I / d ln q | -34.18 | fit over the last decade of the plot |
+| high-q slope d ln I / d ln q | -34.15 | fit over the last decade of the plot |
 
 ## Python
 

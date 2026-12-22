@@ -92,4 +92,4 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for r = p[0]
 
 ## See also
 
-{ref}`ff_cylinder`, `ff_rodlike_micelle_plusprism`
+{ref}`ff_cylinder`, {ref}`ff_rodlike_micelle_plusprism`

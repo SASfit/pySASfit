@@ -12,6 +12,10 @@ The PDF is made with
     packages and fonts it needs on first use and keeps them in its cache (needs internet on the first run), or
   * latexmk with XeLaTeX, if a TeX distribution (TeX Live, MiKTeX) is installed and tectonic is not.
 SVG figures are converted to PDF by sphinxcontrib-svg2pdfconverter with rsvg-convert (librsvg).
+
+rsvg-convert writes PDF 1.7, while XeTeX's PDF writer (xdvipdfmx, also inside tectonic) defaults to PDF 1.5 and
+warns for every included figure ("Trying to include PDF file with version (1.7) ..."). The output version is
+therefore set to 1.7 (``\\special{pdf:minorversion 7}`` before ``\\begin{document}``, see :func:`pdf_version`).
 """
 
 from __future__ import annotations
@@ -26,6 +30,23 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs")
 BUILD = os.path.join(DOCS, "_build", "latex")
 TEX = "pySASfit.tex"
+
+
+PDF_SPECIAL = r"\special{pdf:minorversion 7}"
+
+
+def pdf_version(tex_path):
+    """Make the PDF version 1.7 (that of the figures from rsvg-convert): insert :data:`PDF_SPECIAL` before
+    ``\\begin{document}`` of the LaTeX file written by Sphinx (once; nothing if it is already there)."""
+    with open(tex_path, encoding="utf-8") as f:
+        text = f.read()
+    if PDF_SPECIAL in text or "\\begin{document}" not in text:
+        return False
+    text = text.replace("\\begin{document}", PDF_SPECIAL + "  % PDF 1.7 like the figures (tools/build_pdf.py)\n"
+                        "\\begin{document}", 1)
+    with open(tex_path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return True
 
 
 def main(argv=None):
@@ -43,6 +64,7 @@ def main(argv=None):
     if a.clean:
         cmd.insert(3, "-E")
     subprocess.run(cmd, check=True)
+    pdf_version(os.path.join(BUILD, TEX))
     if a.tex_only:
         print(os.path.join(BUILD, TEX))
         return 0

@@ -102,4 +102,4 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_dozierstar2`, {ref}`ff_benoitstar`, {ref}`ff_gauss_exvol_star`, `ff_blob__star_`
+{ref}`ff_dozierstar2`, {ref}`ff_benoitstar`, {ref}`ff_gauss_exvol_star`, {ref}`ff_blob__star_`

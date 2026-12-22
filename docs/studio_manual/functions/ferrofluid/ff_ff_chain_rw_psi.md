@@ -189,4 +189,4 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_ff_chain_saw_psi`, {ref}`ff_ff_chain_parabolic_psi`, {ref}`ff_langevin`, `ff_superparamagnetic_ff_psi`
+{ref}`ff_ff_chain_saw_psi`, {ref}`ff_ff_chain_parabolic_psi`, {ref}`ff_langevin`, {ref}`ff_superparamagnetic_ff_psi`

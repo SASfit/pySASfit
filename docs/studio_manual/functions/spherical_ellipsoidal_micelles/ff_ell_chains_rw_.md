@@ -145,4 +145,4 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_sphere_chains_rw_`, {ref}`ff_sphere_chains_rw__rc`, {ref}`ff_sphere_chains_rw__nagg`, {ref}`ff_ell_chains_rw__rc`, {ref}`ff_ell_chains_rw__nagg`, `ff_sphere_chains_saw_`, `ff_sphere_r__a`
+{ref}`ff_sphere_chains_rw_`, {ref}`ff_sphere_chains_rw__rc`, {ref}`ff_sphere_chains_rw__nagg`, {ref}`ff_ell_chains_rw__rc`, {ref}`ff_ell_chains_rw__nagg`, {ref}`ff_sphere_chains_saw_`, {ref}`ff_sphere_r__a`

@@ -136,4 +136,4 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_broken_rods_star`, {ref}`ff_benoitstar`, `ff_koyama_worm`, `ff_kholodenko_worm`
+{ref}`ff_broken_rods_star`, {ref}`ff_benoitstar`, {ref}`ff_koyama_worm`, {ref}`ff_kholodenko_worm`

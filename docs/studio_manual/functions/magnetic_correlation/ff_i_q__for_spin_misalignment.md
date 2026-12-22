@@ -95,4 +95,4 @@ I = f.intensity(q, p)
 
 ## See also
 
-`ff_magnetic_shell_psi`, `ff_superparamagnetic_ff_psi`
+{ref}`ff_magnetic_shell_psi`, {ref}`ff_superparamagnetic_ff_psi`

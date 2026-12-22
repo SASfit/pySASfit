@@ -14,15 +14,16 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import LinearSegmentedColormap, LogNorm
+from matplotlib.colors import LogNorm
 
 INK = "#191919"
 MUTED = "#666666"
 GRID = "#e3e3e3"
 SERIES = ["#257de0", "#f47230", "#00b894"]  # categorical slots 1-3 (light mode)
-SEQ = LinearSegmentedColormap.from_list(
-    "pysasfit_blue", ["#ffffff", "#cce3fd", "#84b9f3", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
-)
+# 2D maps: the colour map of the pySASfit tools (CET-L20 since 2026-12-22; was a white-to-blue ramp)
+from pysasfit.core import colormaps as _colormaps  # noqa: E402
+
+SEQ = _colormaps.default()
 
 W1, H1 = 5.6, 3.5  # inches, 1D plots
 

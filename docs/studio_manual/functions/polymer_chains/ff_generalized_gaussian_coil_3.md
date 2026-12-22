@@ -130,4 +130,4 @@ F = f.amplitude(q, p)  # scattering amplitude
 
 ## See also
 
-{ref}`ff_gauss`, {ref}`ff_gauss2`, {ref}`ff_gauss3`, {ref}`ff_gauspoly`, {ref}`ff_generalized_gaussian_coil`, {ref}`ff_generalized_gaussian_coil_2`, `ff_kholodenko_worm`, `ff_benoitstar`
+{ref}`ff_gauss`, {ref}`ff_gauss2`, {ref}`ff_gauss3`, {ref}`ff_gauspoly`, {ref}`ff_generalized_gaussian_coil`, {ref}`ff_generalized_gaussian_coil_2`, {ref}`ff_kholodenko_worm`, {ref}`ff_benoitstar`

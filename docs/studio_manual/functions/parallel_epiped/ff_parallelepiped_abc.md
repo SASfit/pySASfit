@@ -85,4 +85,4 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for A = p[0]
 
 ## See also
 
-{ref}`ff_parallelepiped_opo`, `ff_hexahedra_opo_random`
+{ref}`ff_parallelepiped_opo`, {ref}`ff_hexahedra__opo_random_`
