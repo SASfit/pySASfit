@@ -16,6 +16,12 @@ SVG figures are converted to PDF by sphinxcontrib-svg2pdfconverter with rsvg-con
 rsvg-convert writes PDF 1.7, while XeTeX's PDF writer (xdvipdfmx, also inside tectonic) defaults to PDF 1.5 and
 warns for every included figure ("Trying to include PDF file with version (1.7) ..."). The output version is
 therefore set to 1.7 (``\\special{pdf:minorversion 7}`` before ``\\begin{document}``, see :func:`pdf_version`).
+
+Further preamble lines (:data:`PREAMBLE_EXTRA`, inserted the same way) remove most remaining warnings: wider page
+number column of the table of contents (four-digit pages), ``\\emergencystretch`` for paragraphs, no reports of
+underfull boxes and of overfull boxes below 1 pt, Unicode ε in formulas as ``\\varepsilon``, the characters ⟨ ⟩ ⟂
+from the math font (missing in some versions of FreeSans / FreeSerif Italic), and small caps in italics replaced
+by upright small caps (FreeSerif has no italic small caps).
 """
 
 from __future__ import annotations
@@ -34,16 +40,35 @@ TEX = "pySASfit.tex"
 
 PDF_SPECIAL = r"\special{pdf:minorversion 7}"
 
+#: LaTeX lines added before \begin{document} (see the module docstring)
+PREAMBLE_EXTRA = r"""% --- added by tools/build_pdf.py: fewer LaTeX warnings ---
+\makeatletter
+\renewcommand{\@pnumwidth}{2.4em}% four-digit page numbers in the table of contents
+\renewcommand{\@tocrmarg}{3.4em}
+\makeatother
+\setlength{\emergencystretch}{3em}% stretch the spaces of a paragraph instead of running into the margin
+\hbadness=10000 \vbadness=10000 % underfull (loose) boxes are not reported
+\hfuzz=1pt \vfuzz=1pt % overfull boxes below 1 pt are not reported
+\Umathcode"03B5="0"1"22 % Unicode epsilon in formulas: \varepsilon of the math font
+\usepackage{newunicodechar}
+\newunicodechar{⟨}{\texorpdfstring{\ensuremath{\langle}}{<}}
+\newunicodechar{⟩}{\texorpdfstring{\ensuremath{\rangle}}{>}}
+\newunicodechar{⟂}{\texorpdfstring{\ensuremath{\perp}}{_|_}}
+\DeclareFontShape{TU}{FreeSerif(0)}{m}{scit}{<->ssub * FreeSerif(0)/m/sc}{}
+\DeclareFontShape{TU}{FreeSerif(0)}{b}{scit}{<->ssub * FreeSerif(0)/b/sc}{}
+% --- end of tools/build_pdf.py additions ---
+"""
+
 
 def pdf_version(tex_path):
-    """Make the PDF version 1.7 (that of the figures from rsvg-convert): insert :data:`PDF_SPECIAL` before
-    ``\\begin{document}`` of the LaTeX file written by Sphinx (once; nothing if it is already there)."""
+    """Patch the LaTeX file written by Sphinx: insert :data:`PDF_SPECIAL` (PDF 1.7, that of the figures from
+    rsvg-convert) and :data:`PREAMBLE_EXTRA` before ``\\begin{document}`` (once; nothing if already there)."""
     with open(tex_path, encoding="utf-8") as f:
         text = f.read()
     if PDF_SPECIAL in text or "\\begin{document}" not in text:
         return False
-    text = text.replace("\\begin{document}", PDF_SPECIAL + "  % PDF 1.7 like the figures (tools/build_pdf.py)\n"
-                        "\\begin{document}", 1)
+    text = text.replace("\\begin{document}", PREAMBLE_EXTRA + PDF_SPECIAL
+                        + "  % PDF 1.7 like the figures (tools/build_pdf.py)\n\\begin{document}", 1)
     with open(tex_path, "w", encoding="utf-8") as f:
         f.write(text)
     return True

@@ -121,4 +121,4 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R = p[0]
 
 ## See also
 
-{ref}`ff_spherical_shell_i`, `ff_spherical_shell_iii`, `ff_fuzzysphere`, {ref}`sd_std_lognorm`, {ref}`sq_hard_sphere__py_`
+{ref}`ff_spherical_shell_i`, {ref}`ff_spherical_shell_iii`, {ref}`ff_fuzzysphere`, {ref}`sd_std_lognorm`, {ref}`sq_hard_sphere__py_`
