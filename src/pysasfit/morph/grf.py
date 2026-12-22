@@ -14,35 +14,51 @@ Two generators:
     with |k_i| drawn from P(k) = k^2 f(k)/(2 pi^2) (here by inverse CDF instead of
     rejection), isotropic directions and random phases. Not periodic, but cost
     O(N_w N^3) -- use a few thousand waves.
+
+2026-12-22: the transforms use scipy.fft on all cores (was numpy.fft) and run on the GPU (CuPy) for large grids when
+the preference numerics.gpu.backend allows it (see :mod:`pysasfit.core.gpu`); the random numbers are still drawn
+with NumPy on the CPU, so a seed gives the same field on CPU and GPU (to rounding).
 """
 
 from __future__ import annotations
 
 import numpy as np
 
+from ..core import gpu as _gpu
 from .correlation import spectral_function, wavevector_distribution
 
 __all__ = ["grid_distances", "field_fft", "field_cosine", "level_cut", "cut_level", "power_spectrum_on_grid"]
 
 
-def _signed_coords(n, a):
-    i = np.arange(n)
-    return a * np.where(i <= n // 2, i, i - n)
+def _signed_coords(n, a, xp=np):
+    i = xp.arange(n)
+    return a * xp.where(i <= n // 2, i, i - n)
 
 
-def grid_distances(n, a):
+def grid_distances(n, a, xp=np):
     """Minimum-image distance of every voxel of a periodic n^3 grid (spacing a) to the origin."""
-    x = _signed_coords(n, a)
-    return np.sqrt(x[:, None, None] ** 2 + x[None, :, None] ** 2 + x[None, None, :] ** 2)
+    x = _signed_coords(n, a, xp)
+    return xp.sqrt(x[:, None, None] ** 2 + x[None, :, None] ** 2 + x[None, None, :] ** 2)
 
 
-def power_spectrum_on_grid(r, g, n, a):
+def _ops(n):
+    """CPU or GPU operations for an n^3 grid (preference numerics.gpu.backend)."""
+    return _gpu.ops(_gpu.use_gpu(work=int(n) ** 3))
+
+
+def power_spectrum_on_grid(r, g, n, a, o=None):
     """Power spectrum of the periodised g on the grid (rfftn layout) and the share of
-    negative power that had to be set to zero (a diagnostic of the r range / box)."""
-    gg = np.interp(grid_distances(n, a), r, g, right=0.0)
-    S = np.fft.rfftn(gg).real
-    neg = float(-S[S < 0].sum() / np.abs(S).sum()) if np.any(S < 0) else 0.0
-    return np.clip(S, 0.0, None), neg
+    negative power that had to be set to zero (a diagnostic of the r range / box).
+    With ``o`` (:func:`pysasfit.core.gpu.ops`) the spectrum stays on its device."""
+    keep = o is not None
+    o = o or _gpu.ops(False)
+    xp = o.xp
+    gg = xp.interp(grid_distances(n, a, xp), o.asarray(r, float), o.asarray(g, float), right=0.0)
+    S = o.rfftn(gg).real
+    neg_mask = S < 0
+    neg = float(-S[neg_mask].sum() / xp.abs(S).sum()) if bool(neg_mask.any()) else 0.0
+    S = xp.clip(S, 0.0, None)
+    return (S if keep else o.asnumpy(S)), neg
 
 
 def field_fft(r, g, n, a, rng=None, dtype=np.float32):
@@ -52,12 +68,14 @@ def field_fft(r, g, n, a, rng=None, dtype=np.float32):
     that was discarded.
     """
     rng = np.random.default_rng(rng)
-    S, neg = power_spectrum_on_grid(r, g, n, a)
-    w = np.fft.rfftn(rng.standard_normal((n, n, n)))
-    psi = np.fft.irfftn(w * np.sqrt(S), s=(n, n, n), axes=(0, 1, 2))
+    o = _ops(n)
+    xp = o.xp
+    S, neg = power_spectrum_on_grid(r, g, n, a, o)
+    w = o.rfftn(o.asarray(rng.standard_normal((n, n, n))))
+    psi = o.irfftn(w * xp.sqrt(S), s=(n, n, n), axes=(0, 1, 2))
     psi -= psi.mean()
     psi /= psi.std()
-    return psi.astype(dtype), {"negative_power": neg}
+    return o.asnumpy(psi.astype(dtype)), {"negative_power": neg, "device": o.name}
 
 
 def field_cosine(r, g, n, a, n_waves=2000, rng=None, k=None, dtype=np.float32, chunk=64, progress=None):
@@ -75,21 +93,24 @@ def field_cosine(r, g, n, a, n_waves=2000, rng=None, k=None, dtype=np.float32, c
     st = np.sqrt(1 - cz ** 2)
     kv = kmag[:, None] * np.column_stack([st * np.cos(ph), st * np.sin(ph), cz])
     phase = rng.uniform(0, 2 * np.pi, n_waves)
-    x = a * np.arange(n)
-    psi = np.zeros((n, n, n), np.complex128)
+    o = _ops(n)
+    xp = o.xp
+    x = o.asarray(a * np.arange(n))
+    kv, phase = o.asarray(kv), o.asarray(phase)
+    psi = xp.zeros((n, n, n), xp.complex128)
     for i0 in range(0, n_waves, chunk):
         sl = slice(i0, i0 + chunk)
-        ex = np.exp(1j * (kv[sl, 0:1] * x + phase[sl, None]))    # (c, n)
-        ey = np.exp(1j * kv[sl, 1:2] * x)
-        ez = np.exp(1j * kv[sl, 2:3] * x)
-        psi += np.einsum("ci,cj,ck->ijk", ex, ey, ez, optimize=True)
+        ex = xp.exp(1j * (kv[sl, 0:1] * x + phase[sl, None]))    # (c, n)
+        ey = xp.exp(1j * kv[sl, 1:2] * x)
+        ez = xp.exp(1j * kv[sl, 2:3] * x)
+        psi += xp.einsum("ci,cj,ck->ijk", ex, ey, ez, optimize=True)
         if progress is not None:
             progress(min(1.0, (i0 + chunk) / n_waves))
-    out = np.sqrt(2.0 / n_waves) * psi.real
+    out = float(np.sqrt(2.0 / n_waves)) * psi.real
     out -= out.mean()
     out /= out.std()
-    return out.astype(dtype), {"n_waves": n_waves, "fraction_beyond_nyquist":
-                               float(np.mean(kmag > np.pi / a))}
+    return o.asnumpy(out.astype(dtype)), {"n_waves": n_waves, "fraction_beyond_nyquist":
+                                          float(np.mean(kmag > np.pi / a)), "device": o.name}
 
 
 def cut_level(psi, porosity, mode="quantile", alpha=None):

@@ -288,7 +288,7 @@ class HDF5Viewer(QtWidgets.QWidget):
                                     "(x_pixel_size, y_pixel_size of the NXdetector); off: fill the panel")
         self.cmap = QtWidgets.QComboBox()
         from ..core import colormaps
-        colormaps.fill_combo(self.cmap, current="viridis")
+        colormaps.fill_combo(self.cmap, current=colormaps.DEFAULT)
         for w in (self.logx, self.logy, self.logc, self.errbars, self.keep_aspect):
             w.toggled.connect(lambda _on: self._draw())
             bar.addWidget(w)

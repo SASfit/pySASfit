@@ -40,7 +40,7 @@ import numpy as np
 
 __all__ = ["DenssError", "DenssInfo", "find_denss", "DenssResult", "DenssAllResult", "run_denss", "run_denss_all",
            "read_mrc", "write_mrc", "read_fit", "read_stats", "isosurface", "level_for_volume", "SHIM", "sphere_curve",
-           "selftest"]
+           "selftest", "denss_gpu", "cached_denss_gpu"]
 
 IS_WIN = sys.platform.startswith("win")
 
@@ -170,6 +170,45 @@ def find_denss(python: Optional[str] = None, refresh: bool = False) -> DenssInfo
     raise DenssError("DENSS not found. Install it for the Python that runs pySASfit:\n"
                      f'    "{sys.executable}" -m pip install denss\n'
                      "or set Settings → Preferences → pyDENsity → Python with DENSS.\n" + "\n".join(errors))
+
+
+def denss_gpu(python: Optional[str] = None, refresh: bool = False):
+    """(usable, description) of DENSS' GPU option (``--gpu``, CuPy) for the interpreter that runs DENSS: whether
+    that Python imports CuPy and sees a CUDA device (2026-12-22). Checked once and kept between sessions;
+    ``refresh`` checks again. (None, reason) if DENSS itself is not found."""
+    from ..core import installcache
+    key = "denss-gpu:" + (python or "")
+    if not refresh:
+        c = installcache.get(key)
+        if c and "ok" in c:
+            return bool(c["ok"]), str(c.get("info", ""))
+    try:
+        info = find_denss(python)
+    except DenssError as e:
+        return None, str(e).splitlines()[0]
+    code = ("import cupy\n"
+            "n = cupy.cuda.runtime.getDeviceCount()\n"
+            "assert n > 0, 'no CUDA device'\n"
+            "p = cupy.cuda.runtime.getDeviceProperties(0)\n"
+            "name = p.get('name', b'')\n"
+            "print((name.decode() if isinstance(name, bytes) else str(name)) + ', CuPy ' + cupy.__version__)")
+    try:
+        p = subprocess.run([info.python, "-c", code], capture_output=True, text=True, timeout=120, **_no_window())
+        ok = p.returncode == 0
+        text = p.stdout.strip() if ok else ((p.stderr or p.stdout).strip().splitlines() or ["CuPy not usable"])[-1]
+    except (OSError, subprocess.TimeoutExpired) as e:
+        ok, text = False, str(e)
+    installcache.put(key, {"ok": ok, "info": text})
+    return ok, text
+
+
+def cached_denss_gpu(python: Optional[str] = None):
+    """The result of the last :func:`denss_gpu` check without starting a Python; (None, "") if not checked."""
+    from ..core import installcache
+    c = installcache.get("denss-gpu:" + (python or ""))
+    if c and "ok" in c:
+        return bool(c["ok"]), str(c.get("info", ""))
+    return None, ""
 
 
 def cached_denss(python: Optional[str] = None) -> Optional[DenssInfo]:

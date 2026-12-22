@@ -124,7 +124,7 @@ class ImageTool(QtWidgets.QWidget):
         self.scale.setCurrentIndex(self.scale.findData("asinh"))
         self.cmap = QtWidgets.QComboBox()
         from ..core import colormaps
-        colormaps.fill_combo(self.cmap, current="viridis")
+        colormaps.fill_combo(self.cmap, current=colormaps.DEFAULT)
         self.masked = QtWidgets.QComboBox()
         self.masked.addItem("masked grey", "grey")
         self.masked.addItem("masked hidden", "hidden")

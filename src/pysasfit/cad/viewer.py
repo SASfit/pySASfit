@@ -400,13 +400,14 @@ class ModelView:
             self.redraw()
 
 
-def sld_colours(values, cmap="viridis", vmin=None, vmax=None):
+def sld_colours(values, cmap=None, vmin=None, vmax=None):
     """RGB per value from a colour map; equal SLDs get equal colours. Returns (colours, (vmin, vmax))."""
-    import matplotlib
     v = np.asarray(values, float)
     lo = np.nanmin(v) if vmin is None else vmin
     hi = np.nanmax(v) if vmax is None else vmax
-    cm = matplotlib.colormaps.get_cmap(cmap)
+    from ..core import colormaps                 # registers the pySASfit maps; default CET-L20
+
+    cm = colormaps.get(cmap or colormaps.DEFAULT)
     if not np.isfinite(lo) or hi - lo < 1e-12 * max(1.0, abs(hi)):
         x = np.full(len(v), 0.6)
         lo, hi = lo - 1, hi + 1
@@ -431,13 +432,16 @@ def plot_iq(q, I, ax=None, label=None, ylabel='I(q) / cm$^{-1}$', **kw):
     return ax
 
 
-def plot_pattern2d(qmax, Pimg, ax=None, vmin_decades=6, cmap='magma'):
+def plot_pattern2d(qmax, Pimg, ax=None, vmin_decades=6, cmap=None):
     import matplotlib.pyplot as plt
     from matplotlib.colors import LogNorm
     if ax is None:
         ax = plt.figure().add_subplot()
     vmax = Pimg.max()
-    im = ax.imshow(np.maximum(Pimg, vmax * 10.0 ** -vmin_decades), origin='lower', cmap=cmap,
+    from ..core import colormaps
+
+    im = ax.imshow(np.maximum(Pimg, vmax * 10.0 ** -vmin_decades), origin='lower',
+                   cmap=colormaps.get(cmap or colormaps.DEFAULT),
                    extent=(-qmax, qmax, -qmax, qmax), norm=LogNorm(vmin=vmax * 10.0 ** -vmin_decades, vmax=vmax))
     ax.set_xlabel('q$_x$ / nm$^{-1}$'); ax.set_ylabel('q$_y$ / nm$^{-1}$')
     ax.figure.colorbar(im, ax=ax, label='I / cm$^{-1}$', fraction=0.046)

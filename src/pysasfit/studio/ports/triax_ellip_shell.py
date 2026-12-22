@@ -244,6 +244,13 @@ def carved_amplitude(qp, mu, r0, alpha):
     ls = np.arange(0, L + 1, 2)
     sgn = np.where((ls // 2) % 2 == 1, -1.0, 1.0) * (2 * ls + 1) * B[ls]
     qz, mz = qp[nz], mu[nz]
+    from . import _ports_numba as _pn
+
+    if _pn.AVAILABLE:                       # compiled: Miller recurrence for all j_l at once (2026-12-22)
+        coef = np.zeros(L + 1)
+        coef[ls] = sgn
+        out[nz] = _pn.carved_amplitude(qz, mz, r, w, L, coef)
+        return out
     res = np.empty(qz.shape)
     for i0 in range(0, qz.size, 2048):
         qq, mm = qz[i0 : i0 + 2048], mz[i0 : i0 + 2048]

@@ -363,6 +363,23 @@ the SASfit result with their `pol` parameter; the comparison with the C function
 C fix: `ff_magnetic_shell_cross` wrote ψ = π/2 into the caller's ψ parameter and read it as degrees
 (sin²ψ = 7.5e-4 instead of 1); it now uses ψ = 90°.
 
+## Speed of the slowest ports (2026-12-22)
+
+Times for 100 q points with the default parameters (2 CPU cores, Numba installed):
+
+| port | before | now | change |
+|---|---|---|---|
+| `ff_langevin`, `ff_langevin_*`, `ff_tisane*` | 10–18 s | 0.04–0.1 s | composite Gauss–Legendre (20 points) between the jumps of the adiabatic sign instead of scipy `quad` per piece; panels ≤ 0.25 rad of the field phase, divided by the steepness of the Langevin function (1 + μ/kT (B₀ + B₁)); deviation from a 30× refined rule ≤ 2·10⁻⁶ |
+| `ff_msas_gdab` | 148 s | 0.2 s | the r range ended at \|G/G₀\| < 10⁻¹⁷, below the rounding floor of G/G₀ (1.1·10⁻¹⁶), so it always ran to the cap 10⁴ ξ; now 10⁻¹⁵ (omitted tail < 10⁻¹⁵) |
+| `ff_msas_polydisp_spheres` | 24 s | 1.9 s | G(z) of all radii as one matrix (was a loop over z) |
+| all `ff_msas_*` | — | — | Hankel transform: q values grouped in octaves, f(r) evaluated once per group (was once per q), transforms as matrix products; equal to the per-q rule to 10⁻¹⁰ |
+| `ff_carved_triax_ellip_shell` | 26 s | 2.4 s | Numba: j_l(q r) of all orders by Miller's downward recurrence (was `spherical_jn` per order), Legendre recurrence, parallel over orientations |
+| `ff_spheroid_w_dbl_sz_distr` | 13 s | 6 s | Numba: the triple sum over both semi axes and the orientation fused, parallel |
+
+The compiled kernels (`ports/_ports_numba.py`) use the same nodes and weights as the NumPy code (identical to
+rounding, tested); without Numba the NumPy code runs. Evaluating the nodes of the size integral in threads gives
+no gain (the Python ports hold the interpreter lock), so the size integral stays serial.
+
 ## Writing a port
 
 A port module defines functions `f(q, p, psi=None)` and a list `SPECS` of dictionaries with the fields of

@@ -19,7 +19,7 @@ if not os.environ.get("PYSASFIT_NO_NUMBA"):
     except Exception:  # noqa: BLE001
         HAVE_NUMBA = False
 
-__all__ = ["HAVE_NUMBA", "box_iso", "box_fixed", "superball_table", "threads"]
+__all__ = ["HAVE_NUMBA", "box_iso", "box_fixed", "superball_table", "superellipsoid_table", "threads"]
 
 
 def threads():
@@ -93,6 +93,41 @@ if HAVE_NUMBA:
                         sz0, sz1 = 2.0 * c1z * sz0 - sz1, sz0
                         k += 1
         return A
+
+
+if HAVE_NUMBA:
+    from ..core.numba_special import lambda1 as _lambda1
+
+    @_nb.njit(parallel=True, cache=True)
+    def _superell(xs, ux, uy, uz, W, t, r, r2w, b, inv_vol, F1, F2):
+        for i in _nb.prange(xs.size):
+            x = xs[i]
+            s1 = 0.0
+            s2 = 0.0
+            for o in range(W.size):
+                xr = x * np.sqrt(ux[o] * ux[o] + b * b * uy[o] * uy[o])
+                xz = x * uz[o]
+                A = 0.0
+                for j in range(t.size):
+                    A += np.cos(xz * t[j]) * r2w[j] * _lambda1(xr * r[j])
+                A *= inv_vol
+                s1 += W[o] * A
+                s2 += W[o] * A * A
+            F1[i] = s1
+            F2[i] = s2
+
+
+def superellipsoid_table(xs, ux, uy, uz, W, t, r, wz, b, vol):
+    """(F1, F2) = orientation averages of the normalised super-ellipsoid amplitude A and of A^2 at the unit-size
+    arguments ``xs`` (x = q R); orientation nodes (ux, uy, uz) with weights W, z nodes t with profile r and
+    weights wz (see :class:`pysasfit.scatter.shapes_ext.SuperEllipsoid`)."""
+    f = np.ascontiguousarray
+    xs = f(xs, float)
+    F1, F2 = np.empty(xs.size), np.empty(xs.size)
+    r = f(r, float)
+    _superell(xs, f(ux, float), f(uy, float), f(uz, float), f(W, float), f(t, float), r, f(r * r * wz, float),
+              float(b), 1.0 / float(vol), F1, F2)
+    return F1, F2
 
 
 def superball_table(nx, dx, qx, qy, qz, W, Xf, Yf, Zf, Wf, vol):

@@ -2,7 +2,7 @@
 """Colour maps offered by the pySASfit tools, in groups, including perceptually uniform rainbow and diverging maps.
 
     from pysasfit.core import colormaps
-    colormaps.fill_combo(combo, current="viridis")   # a QComboBox with every map, grouped (headers not selectable)
+    colormaps.fill_combo(combo)                      # a QComboBox with every map, grouped; DEFAULT selected
     ax.imshow(img, cmap=colormaps.get("cet_R4"))     # or cmap="cet_R4": the maps are registered in matplotlib
 
 Perceptually uniform means equal steps in the data give equal perceived steps in colour, with no artificial
@@ -11,7 +11,10 @@ structures are neither invented nor hidden.
 
 Groups:
 
-* sequential -- matplotlib's uniform maps (viridis, cividis, inferno, magma, plasma) and gray;
+* sequential -- CET-L20 (the default of every tool since 2026-12-22: Kovesi's linear map black-blue-green-orange-
+  yellow, lightness 20 to 95, perceptually uniform and with more colour contrast than viridis), matplotlib's
+  uniform maps (viridis, cividis, inferno, magma, plasma), Crameri's lipari (dark blue-purple-orange-cream) and
+  navia (dark blue-teal-green-cream), and gray;
 * rainbow, perceptually uniform -- the CET rainbows of Kovesi (R1 blue-green-yellow-red-magenta and R2
   blue-green-yellow-red, both with lightness 35 to 85; R4 blue-green-yellow-red with lightness 10 to 90, more
   contrast) and Crameri's batlow / batlowK (rainbow-like, also readable with colour-vision deficiencies and
@@ -30,11 +33,15 @@ P. Kovesi; Scientific colour maps MIT, F. Crameri).
 """
 from __future__ import annotations
 
-__all__ = ["GROUPS", "LABELS", "DIVERGING", "register", "get", "names", "is_diverging", "fill_combo"]
+__all__ = ["DEFAULT", "GROUPS", "LABELS", "DIVERGING", "register", "get", "default", "names", "is_diverging",
+           "fill_combo"]
+
+#: colour map of every image when nothing else is chosen (2026-12-22: CET-L20, was viridis)
+DEFAULT = "cet_L20"
 
 #: (group title, [map names]) in the order they are offered
 GROUPS = [
-    ("sequential", ["viridis", "cividis", "inferno", "magma", "plasma", "gray"]),
+    ("sequential", ["cet_L20", "viridis", "cividis", "inferno", "magma", "plasma", "lipari", "navia", "gray"]),
     ("rainbow, perceptually uniform", ["cet_R1", "cet_R2", "cet_R4", "batlow", "batlowK"]),
     ("diverging", ["cet_D1", "cet_D1A", "cet_D9", "cet_D13", "vik", "roma", "cork", "broc",
                                          "coolwarm", "RdBu_r", "cet_R3", "cet_D4", "berlin"]),
@@ -43,11 +50,14 @@ GROUPS = [
 
 #: short descriptions (tooltips)
 LABELS = {
+    "cet_L20": "CET-L20 black-blue-green-orange-yellow, lightness 20-95, perceptually uniform (Kovesi); default",
     "viridis": "blue-green-yellow, uniform (matplotlib default)",
     "cividis": "blue-yellow, uniform, also for red-green colour-vision deficiency",
     "inferno": "black-red-yellow, uniform",
     "magma": "black-purple-white, uniform",
     "plasma": "blue-purple-yellow, uniform",
+    "lipari": "lipari: dark blue-purple-orange-cream, uniform, colour-vision-deficiency safe (Crameri)",
+    "navia": "navia: dark blue-teal-green-cream, uniform, colour-vision-deficiency safe (Crameri)",
     "gray": "black to white",
     "cet_R1": "CET-R1 rainbow blue-green-yellow-red-magenta, lightness 35-85, perceptually uniform (Kovesi)",
     "cet_R2": "CET-R2 rainbow blue-green-yellow-red, lightness 35-85, perceptually uniform (Kovesi)",
@@ -103,6 +113,11 @@ def get(name):
     return matplotlib.colormaps[name]
 
 
+def default():
+    """The default colour map (:data:`DEFAULT`) as a matplotlib colour map."""
+    return get(DEFAULT)
+
+
 def names():
     """Every offered map name, in the order of :data:`GROUPS`."""
     return [n for _g, ns in GROUPS for n in ns]
@@ -118,7 +133,7 @@ def fill_combo(combo, current=None, groups=None, extra=(), first=()):
     text (so ``currentText()`` / ``findText()`` keep working) and a small preview of each map as its icon.
     ``groups``: titles of the groups to offer (default: all); ``extra``: further names (e.g. a map stored in
     an old session) appended under "other"; ``first``: (text, data) items put before the groups (e.g. "as
-    central"). ``current`` is selected if offered (else the first item)."""
+    central"). ``current`` is selected if offered (default and fallback: :data:`DEFAULT`, else the first item)."""
     from PySide6 import QtCore, QtGui
     register()
     combo.blockSignals(True)
@@ -154,6 +169,8 @@ def fill_combo(combo, current=None, groups=None, extra=(), first=()):
         combo.setMinimumContentsLength(8)
         combo.view().setMinimumWidth(combo.view().sizeHintForColumn(0) + 24)
         i = combo.findText(current) if current else -1
+        if i < 0:
+            i = combo.findText(DEFAULT)
         if i < 0:
             i = combo.findText(offered[0]) if offered else -1
         combo.setCurrentIndex(i)

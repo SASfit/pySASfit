@@ -70,7 +70,7 @@ title bars are coloured; their colour can be changed under Preferences → Appea
   * *data | model* (data left and model right of q_x = 0);
   * the normalised residuals (data − model)/σ.
 
-  The scale can be log or linear, and the colour map can be chosen. Moving the cursor over the image shows q and
+  The scale can be log or linear, and the colour map can be chosen (default CET-L20). Moving the cursor over the image shows q and
   d = 2π/q in the status bar.
 
   With *2D: q range from q max* ticked, the image is a square q map of ±q max with the given number of grid points.
@@ -348,10 +348,12 @@ Typical times for a 128 × 128 image (2 CPU cores):
 | cylinder, isotropic / Gaussian orientation | 0.4 / 0.6 s | same |
 | cube, isotropic (σ = 0.07) | 380 s | 3.5 s (Numba), 9 s (NumPy) |
 | superball, isotropic | 24 s | 2.8 s (Numba) |
+| super ellipsoid (barrel), isotropic | 197 s (1D, 200 q: 60 s) | 0.005 s (1D: 0.15 s, b = 1; 0.9 s, b ≠ 1) |
+| Kratky–Porod chain, σ > 0 (1D) | 0.6 s | 0.07 s |
 | fcc, oriented, HKLmax 4 | 13 s | 0.02 s |
 | Fd3m, oriented, HKLmax 9, Lorentzian | 91 s | 0.3 s |
 
-The gains come from four changes:
+The gains come from these changes:
 * **Lattice factor.** Reflections of equal |G| share the radial factor and the normalisation, which are now
   cached. The angles to all reflections of a shell come from one matrix product. Gaussian factors are evaluated
   only where they exceed 10⁻²⁰ of their maximum.
@@ -364,8 +366,17 @@ The gains come from four changes:
 * **Numba (optional).** Compiled kernels run on all CPU cores for boxes (isotropic and oriented) and for the
   superball table. Install it with `pip install -e ".[fast]"`, or with pacman under MSYS2. The code checks
   that the results equal the NumPy code to 10⁻¹². `PYSASFIT_NO_NUMBA=1` switches the kernels off.
+* **Super ellipsoid (2026-12-22).** The orientation average depends on q R only through x = q R ξ (ξ: size
+  factor of the Schulz distribution), so ⟨A⟩(x) and ⟨A²⟩(x) are tabulated once per shape (cubic spline, 20
+  points per oscillation, extended when a larger x is needed) and the size average is a sum over the spline. For
+  a circular cross-section (b = 1) the azimuthal integral drops out. The 2D image and β(q) use the same table.
+  Deviations from the former direct quadrature: below 10⁻⁵ relative (tests: 7·10⁻⁶ at the minima). The table is
+  computed by a Numba kernel (J₁ by the Cephes approximation) or by NumPy.
+* **Kratky–Porod chain (2026-12-22).** Kholodenko's integral is evaluated for all q at once and the
+  Gauss–Legendre nodes are computed once (they were recomputed for every node of the length distribution).
 
-GPU libraries (CuPy, PyOpenCL) are not used. Their wheels do not install into the MSYS2 Python.
+GPU libraries (CuPy, PyOpenCL) are not used here: after these changes the slowest models take about a second
+on the CPU, and CuPy wheels do not install into the MSYS2 Python.
 
 ## Differences from SasScatter2 and limitations
 

@@ -36,25 +36,29 @@ def voxel_intensity(mat, a, drho2=1.0, nbins=None, periodic=True):
     n = mat.shape[0]
     if mat.shape != (n, n, n):
         raise ValueError("cubic matrix expected")
-    eta = mat.astype(np.float64)
+    from ..core import gpu as _gpu                     # 2026-12-22: scipy.fft on all cores, or the GPU (large grids)
+
+    o = _gpu.ops(_gpu.use_gpu(work=n ** 3))
+    xp = o.xp
+    eta = o.asarray(mat).astype(xp.float64)
     eta -= eta.mean()
-    F = np.fft.rfftn(eta)
-    P = (np.abs(F) ** 2) * a ** 3 / n ** 3
-    kx = 2 * np.pi * np.fft.fftfreq(n, a)
-    kz = 2 * np.pi * np.fft.rfftfreq(n, a)
-    kk = np.sqrt(kx[:, None, None] ** 2 + kx[None, :, None] ** 2 + kz[None, None, :] ** 2)
+    F = o.rfftn(eta)
+    P = (F.real ** 2 + F.imag ** 2) * a ** 3 / n ** 3
+    kx = o.asarray(2 * np.pi * np.fft.fftfreq(n, a))
+    kz = o.asarray(2 * np.pi * np.fft.rfftfreq(n, a))
+    kk = xp.sqrt(kx[:, None, None] ** 2 + kx[None, :, None] ** 2 + kz[None, None, :] ** 2)
     # rfft half space: planes 0 < kz < Nyquist count twice
     w = np.full(kz.shape, 2.0)
     w[0] = 1.0
     if n % 2 == 0:
         w[-1] = 1.0
-    W = np.broadcast_to(w[None, None, :], kk.shape)
+    W = xp.broadcast_to(o.asarray(w)[None, None, :], kk.shape)
     dq = 2 * np.pi / (n * a)
-    idx = np.rint(kk / dq).astype(int).ravel()
-    nb = idx.max() + 1 if nbins is None else nbins
+    idx = xp.rint(kk / dq).astype(int).ravel()
+    nb = int(idx.max()) + 1 if nbins is None else nbins
     keep = idx < nb
-    cnt = np.bincount(idx[keep], weights=W.ravel()[keep], minlength=nb)
-    s = np.bincount(idx[keep], weights=(P * W).ravel()[keep], minlength=nb)
+    cnt = o.asnumpy(xp.bincount(idx[keep], weights=W.ravel()[keep], minlength=nb))
+    s = o.asnumpy(xp.bincount(idx[keep], weights=(P * W).ravel()[keep], minlength=nb))
     q = np.arange(nb) * dq
     good = (cnt > 0) & (q > 0)
     return q[good], drho2 * s[good] / cnt[good], cnt[good]

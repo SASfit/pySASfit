@@ -24,7 +24,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from scipy import integrate, optimize, special
+from scipy import optimize, special
 
 from .. import polarisation as pol
 from .common import make_spec
@@ -644,11 +644,14 @@ class _LP:
                 return float(self.kernel_t(t, t))
             a, b = t - db / 2.0, t + db / 2.0
             pts = sorted(set([a, b, t - dt / 2.0, t + dt / 2.0] + self._sign_changes_t(a, b)))
+            # 2026-12-22: composite Gauss-Legendre between the jumps (was scipy quad per piece, ~1e-12): the integrand
+            # is smooth on every piece, the panels follow the phase 2 pi nu u (<= 1 rad per panel)
             tot = 0.0
+            rate = 2.0 * math.pi * abs(self.NU) * self._sharpness()
             for lo, hi in zip(pts[:-1], pts[1:]):
                 if hi > lo:
-                    tot += integrate.quad(lambda u: float(self.kernel_t(u, t) * _trapezoid(u, db, dt, t)), lo, hi,
-                                          epsabs=0, epsrel=1e-12, limit=200)[0]  # fmt: skip
+                    u, w = _gl_panels(lo, hi, rate * (hi - lo), 0.25)
+                    tot += float(np.sum(w * self.kernel_t(u, t) * _trapezoid_vec(u, db, dt, t)))
             return tot
         if self.DLL == 0.0:
             # C (fixed 2026-11-28): monochromatic, lambda = lam_center (C used lambda = t and a zero-width triangle)
@@ -656,12 +659,19 @@ class _LP:
         lc, w = self.LAMC, self.LAMC * self.DLL
         lo, hi = lc - w, lc + w
         pts = sorted(set([lo, lc, hi] + self._sign_changes_l(t, lo, hi)))
+        # 2026-12-22: composite Gauss-Legendre between the jumps (was scipy quad per piece), panels <= 1 rad of the
+        # phase 2 pi nu SD lam / 3956
+        rate = 2.0 * math.pi * abs(self.NU * self.SD) / 3956.034613 * self._sharpness()
         tot = 0.0
         for a, b in zip(pts[:-1], pts[1:]):
             if b > a:
-                tot += integrate.quad(lambda lam: float(self.kernel(t, lam) * _triangle(lam, lc, w)), a, b,
-                                      epsabs=0, epsrel=1e-12, limit=200)[0]  # fmt: skip
+                lam, wq = _gl_panels(a, b, rate * (b - a), 0.25)
+                tot += float(np.sum(wq * self.kernel(t, lam) * _triangle_vec(lam, lc, w)))
         return tot
+
+    def _sharpness(self):
+        """Langevin argument per radian of the field phase: the kernel varies on a phase scale ~1 / (1 + this)."""
+        return 1.0 + abs(self.MUKT) * (abs(self.B0) * self.damp + abs(self.B1))
 
     def kernel_t(self, u, t):
         # TISANE: lambda = 0 and the sample-detector distance replaced by t (C: SD = t)
@@ -696,6 +706,36 @@ class _LP:
             except ValueError:
                 pass
         return out
+
+
+_GL20 = np.polynomial.legendre.leggauss(20)
+
+
+def _gl_panels(a, b, phase, max_phase=1.0):
+    """Nodes and weights of composite 20-point Gauss-Legendre on [a, b] with panels of <= ``max_phase`` rad of an
+    oscillation whose total phase on [a, b] is ``phase`` (exact to rounding for the smooth pieces of the kernels)."""
+    m = max(1, int(math.ceil(abs(phase) / max_phase)))
+    t, w = _GL20
+    e = np.linspace(a, b, m + 1)
+    h = 0.5 * np.diff(e)
+    x = (e[:-1, None] + h[:, None] * (t[None, :] + 1.0)).ravel()
+    return x, (h[:, None] * w[None, :]).ravel()
+
+
+def _triangle_vec(x, c, w):
+    x = np.asarray(x, float)
+    return np.where(np.abs(x - c) <= w, (1.0 - np.abs(x - c) / w) / w, 0.0)
+
+
+def _trapezoid_vec(x, bb, bt, c):
+    x = np.asarray(x, float)
+    y0 = 2.0 / (bb + bt)
+    inside = np.abs(x - c) <= bb / 2.0
+    flat = np.abs(c - x) <= bt / 2.0
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rise = (x - (c - bb / 2.0)) * y0 * 2.0 / (bb - bt)
+        fall = (x - (c + bb / 2.0)) * y0 * 2.0 / (bt - bb)
+    return np.where(~inside, 0.0, np.where(flat, y0, np.where(x < c - bt / 2.0, rise, fall)))
 
 
 def _triangle(x, c, w):
@@ -1059,23 +1099,47 @@ def _msas_imr(gfun, gname, r, p):
 _GL20 = np.polynomial.legendre.leggauss(20)
 
 
+def _hankel_nodes(rmax, h):
+    t, w = _GL20
+    first = min(h, rmax)
+    edges = [0.0] + [first * 10.0**-j for j in range(12, 0, -1)] + list(np.arange(first, rmax, h)) + [rmax]
+    edges = np.unique(np.clip(np.array(edges), 0.0, rmax))
+    a, b = edges[:-1], edges[1:]
+    xs = (0.5 * (b - a)[:, None] * t[None, :] + 0.5 * (b + a)[:, None]).ravel()
+    ws = (0.5 * (b - a)[:, None] * w[None, :]).ravel()
+    return xs, ws
+
+
 def _hankel_compact(f_r, q, rmax, n=None, scale=None):
     """int_0^rmax f(r) J0(q r) r dr: Gauss-Legendre panels (20 points) no wider than a quarter period of J0 and
-    than scale/2, graded geometrically towards r = 0 (f may have a weak singularity there)."""
+    than scale/2, graded geometrically towards r = 0 (f may have a weak singularity there).
+
+    2026-12-22: the q values are grouped in octaves; every group shares the node set of its largest q (f is
+    evaluated once per group instead of once per q) and its transforms are one matrix product."""
     q = np.atleast_1d(np.asarray(q, float))
     scale = rmax / 8.0 if scale is None else scale
-    t, w = _GL20
-    out = np.empty_like(q)
-    for k, qq in enumerate(q):
-        h = min(scale / 2.0, math.pi / (2.0 * qq) if qq > 0 else scale / 2.0)
-        first = min(h, rmax)
-        edges = [0.0] + [first * 10.0**-j for j in range(12, 0, -1)] + list(np.arange(first, rmax, h)) + [rmax]
-        edges = np.unique(np.clip(np.array(edges), 0.0, rmax))
-        a, b = edges[:-1], edges[1:]
-        xs = (0.5 * (b - a)[:, None] * t[None, :] + 0.5 * (b + a)[:, None]).ravel()
-        ws = (0.5 * (b - a)[:, None] * w[None, :]).ravel()
-        out[k] = np.sum(ws * f_r(xs) * xs * special.j0(qq * xs))
-    return out
+    flat = q.ravel()
+    out = np.empty(flat.size)
+    order = np.argsort(flat)
+    i = 0
+    while i < order.size:
+        q0 = flat[order[i]]
+        j = i + 1
+        while j < order.size and flat[order[j]] <= max(2.0 * q0, 0.0) and q0 > 0:
+            j += 1
+        if q0 <= 0:
+            j = i + 1
+        idx = order[i:j]
+        qg = float(flat[idx].max())
+        h = min(scale / 2.0, math.pi / (2.0 * qg) if qg > 0 else scale / 2.0)
+        xs, ws = _hankel_nodes(rmax, h)
+        fx = ws * f_r(xs) * xs
+        step = max(1, int(4e6 // max(xs.size, 1)))
+        for k in range(0, idx.size, step):
+            sel = idx[k:k + step]
+            out[sel] = special.j0(flat[sel, None] * xs[None, :]) @ fx
+        i = j
+    return out.reshape(q.shape)
 
 
 def _msas_spheres(q, p):
@@ -1111,18 +1175,34 @@ def _msas_polydisp(q, p):
     k02 = (2 * math.pi / lam) ** 2
     tau = sig_t * tt
 
+    wl = W * ln
+
     def f(r):
         r = np.asarray(r, float)
         out = np.zeros_like(r)
-        for k, rr in enumerate(r):
-            if rr > 2 * hi:
-                continue
-            gz = _gz_sphere_vec(rr, R, eta)
-            out[k] = np.sum(W * ln * gz)
+        inside = np.nonzero(r <= 2 * hi)[0]
+        step = max(1, int(2e6 // max(R.size, 1)))           # blocks of r x R (vectorised, was a loop over r)
+        for i in range(0, inside.size, step):
+            idx = inside[i:i + step]
+            out[idx] = _gz_sphere_mat(r[idx], R, eta) @ wl
         g = out / norm
         return np.where(r > 2 * hi, 0.0, k02 * (np.exp(tau * g / k02) - math.exp(-tau / k02)) / (2 * math.pi * tt))
 
     return _hankel_compact(f, q, 2 * hi, scale=mu)
+
+
+def _gz_sphere_mat(z, R, eta):
+    """gz_sphere for an array of z (rows) and radii R (columns); the same expression as :func:`_gz_sphere_vec`."""
+    z = np.asarray(z, float)[:, None]
+    R = np.asarray(R, float)[None, :]
+    G0 = 2 * math.pi * R**4 * eta * eta
+    Rs = np.where(R > 0, R, 1.0)
+    xi = np.clip(z / (2 * Rs), 1e-300, 1.0)
+    x2 = xi * xi
+    sq = np.sqrt(np.maximum(1 - x2, 0.0))
+    Gz = math.pi * R**4 * eta * eta * (sq * (2 + x2) + x2 * (4 - x2) * np.log(xi / (1 + sq)))
+    out = np.where(z > 2 * R, -G0, Gz - G0)
+    return np.where(z == 0, 0.0, out)
 
 
 def _gz_sphere_vec(z, R, eta):
@@ -1146,11 +1226,12 @@ def _msas_inf(gfun, gname, q, p, scale):
     tau = sig_t * t
     pg = np.array([p[0], p[1], 0.0, p[3]], float)
     G0 = _gz_norm(gname, pg)
-    # range: until |G(z)/G0| < 1e-17
+    # range: until |G(z)/G0| < 1e-15 (2026-12-22: was 1e-17, below the rounding floor ~1.1e-16 of g, so the loop ran to
+    # the cap 1e4 scale and the transform used ~1000x more nodes than needed; the omitted tail is < 1e-15 relative)
     rmax = scale
     while True:
         g = gfun(np.array([rmax]), pg)[0] / G0 + 1.0
-        if abs(g) < 1e-17 or rmax > 1e4 * scale:
+        if abs(g) < 1e-15 or rmax > 1e4 * scale:
             break
         rmax *= 1.5
     f = lambda r: k02 * (np.exp(tau * (gfun(r, pg) / G0) / k02) - math.exp(-tau / k02)) / (2 * math.pi * t)

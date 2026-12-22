@@ -83,9 +83,18 @@ and q_x had the opposite sign of the frame above. The following changed:
 ## Colour maps
 
 Every colour-map menu (pySASred detector images, pyTOOLbox images and HDF5 viewer, pySCAtter 2D, pySASstudio 2D
-map) offers the same maps in four groups; hovering over a map shows a short description.
+map, pyCADsas detector image and body colours) offers the same maps in four groups; hovering over a map shows a
+short description.
 
-- **sequential** (viridis, cividis, inferno, magma, plasma, gray): intensities, the usual choice.
+The **default of every tool is CET-L20** (P. Kovesi's linear map black – blue – green – orange – yellow, lightness
+20 to 95): perceptually uniform with monotonically increasing lightness, like viridis, but with more colour
+contrast, so weak features of detector images stand out. It is also used where no menu exists (pySASmorph 2D
+data, pyDENsity and pyDENSSmulti slices, the colours of time series of curves in pySASred and pyTOOLbox). In code:
+`pysasfit.core.colormaps.DEFAULT` (the name `"cet_L20"`) and `colormaps.default()` (the matplotlib map).
+
+- **sequential** (CET-L20, viridis, cividis, inferno, magma, plasma; lipari and navia of F. Crameri; gray):
+  intensities, the usual choice. lipari (dark blue – purple – orange – cream) and navia (dark blue – teal –
+  green – cream) are uniform and readable with colour-vision deficiencies and in greyscale.
 - **rainbow, perceptually uniform** (CET-R1, R2, R4 of P. Kovesi; batlow, batlowK of F. Crameri): when a
   rainbow is wanted, e.g. to tell many contour levels apart. Equal steps in the data give equal perceived
   colour steps, without the false bands of jet.
@@ -96,5 +105,6 @@ map) offers the same maps in four groups; hovering over a map shows a short desc
 - **not perceptually uniform** (turbo, jet): only for comparison with older figures.
 
 The CET maps are by P. Kovesi, *Good colour maps: how to design them*, arXiv:1509.03700 (2015), CC BY 4.0;
-the Scientific colour maps by F. Crameri, Zenodo doi:10.5281/zenodo.1243862, MIT licence; see
+the Scientific colour maps (batlow, lipari, navia, vik, …) by F. Crameri, Zenodo doi:10.5281/zenodo.1243862, MIT
+licence; see
 {mod}`pysasfit.core.colormap_data`.

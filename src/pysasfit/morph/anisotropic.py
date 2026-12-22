@@ -682,16 +682,21 @@ def _grid_vectors(n, a):
 def field_from_grid_correlation(gg, rng=None, dtype=np.float32):
     """Unit-variance periodic Gaussian field whose covariance on the grid is ``gg`` (n^3, FFT layout:
     gg[i, j, k] = g at the minimum-image vector of voxel (i, j, k)). Returns (field, negative power share)."""
+    from ..core import gpu as _gpu                     # 2026-12-22: scipy.fft on all cores, or the GPU (large grids)
+
     rng = np.random.default_rng(rng)
     n = gg.shape[0]
-    S = np.fft.rfftn(gg).real
-    neg = float(-S[S < 0].sum() / np.abs(S).sum()) if np.any(S < 0) else 0.0
-    S = np.clip(S, 0.0, None)
-    wn = np.fft.rfftn(rng.standard_normal((n, n, n)))
-    psi = np.fft.irfftn(wn * np.sqrt(S), s=(n, n, n), axes=(0, 1, 2))
+    o = _gpu.ops(_gpu.use_gpu(work=n ** 3))
+    xp = o.xp
+    S = o.rfftn(o.asarray(gg)).real
+    neg_mask = S < 0
+    neg = float(-S[neg_mask].sum() / xp.abs(S).sum()) if bool(neg_mask.any()) else 0.0
+    S = xp.clip(S, 0.0, None)
+    wn = o.rfftn(o.asarray(rng.standard_normal((n, n, n))))
+    psi = o.irfftn(wn * xp.sqrt(S), s=(n, n, n), axes=(0, 1, 2))
     psi -= psi.mean()
     psi /= psi.std()
-    return psi.astype(dtype), neg
+    return o.asnumpy(psi.astype(dtype)), neg
 
 
 def _bilinear(r, mu, table, R, Rpar):

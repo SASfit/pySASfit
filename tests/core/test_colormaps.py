@@ -53,4 +53,19 @@ def test_combo_groups_headers_not_selectable():
         assert not (cb.model().item(i).flags() & QtCore.Qt.ItemFlag.ItemIsEnabled)
     assert "Spectral" in texts and texts.index("cet_R4") < texts.index("cet_D1")
     C.fill_combo(cb, current="no-such-map")
-    assert cb.currentText() == "viridis"
+    assert cb.currentText() == C.DEFAULT == "cet_L20"
+    C.fill_combo(cb)
+    assert cb.currentText() == "cet_L20"
+
+
+@pytest.mark.parametrize("name", ["cet_L20", "lipari", "navia"])
+def test_new_sequential_maps_increase_in_lightness(name):
+    """CET-L20 (default since 2026-12-22), Crameri lipari and navia: lightness rises monotonically, wide range."""
+    L = _lightness(C.get(name), 64)
+    assert np.all(np.diff(L) > 0), name
+    assert L[-1] - L[0] > 70, name
+    assert name in C.GROUPS[0][1] and C.get(name + "_r") is not None
+
+
+def test_default_map():
+    assert C.names()[0] == C.DEFAULT and C.default().name == "cet_L20"

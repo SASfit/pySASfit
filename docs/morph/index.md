@@ -223,7 +223,11 @@ installs pyqtgraph and PyOpenGL (3D panel), h5py and tifffile; `.[morph-pyvista]
 * **Box size L**: several correlation lengths; `suggest_box` takes 5 × 2π/q* (maximum of the Kratky plot).
   If γ(r) has not decayed at half the box diagonal, a warning is given.
 * **Voxels n**: the voxel size a = L/n should resolve π/q_max; otherwise the finest structure is lost
-  (warning). 128³ takes well under a second, 256³ a few seconds and about 1 GB of memory.
+  (warning). 128³ takes well under a second, 256³ a few seconds and about 1 GB of memory. The FFTs (field,
+  voxel intensity, correlation function) use scipy.fft on all cores, and from 64³ voxels on the GPU when CuPy
+  finds one (preference *Shared numerics → Calculation on the GPU*); the random numbers are drawn on the CPU, so
+  a seed gives the same structure on CPU and GPU. The cosine (Berk) generator runs its wave sums as matrix
+  products (BLAS, or cuBLAS on the GPU).
 * **Porod range**: the data must reach a q⁻⁴ regime. A large Porod share of the invariant (> 20 %), K ≤ 0 or no
   clear Porod regime (automatic range) is reported.
 

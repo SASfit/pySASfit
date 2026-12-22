@@ -561,6 +561,13 @@ register(T, TT, "Global optimisers for fits: NLopt and bumps", [
     S("numerics.bumps.burn", 100, "bumps DREAM: burn-in steps", "", kind="int", lo=0, hi=10_000_000),
     S("numerics.bumps.samples", 10000, "bumps: samples", "", kind="int", lo=10, hi=100_000_000),
 ])
+register(T, TT, "Calculation on the GPU (pyDENSSmulti, SASmorph)", [
+    S("numerics.gpu.backend", "auto", "large array calculations on",
+      "GPU: needs CuPy (conda install -c conda-forge cupy) and an NVIDIA GPU; it is checked once with a self-test. "
+      "pyCADsas has its own setting. 'python -m pysasfit.core.gpu' says whether the GPU is usable.",
+      kind="choice", choices=[("auto", "GPU if usable, for large grids"), ("cpu", "CPU (numpy / numba, all cores)"),
+                              ("cupy", "GPU (CuPy) whenever usable")]),
+])
 register(T, TT, "Background models: start values of fitted terms (SLD profile)", [
     S("numerics.background.constant_level", 0.5, "constant: × median of the high-q tail", "", lo=0, hi=10),
     S("numerics.background.constant_tail", 0.05, "constant: high-q tail (fraction of points, ≥ 3)", "",

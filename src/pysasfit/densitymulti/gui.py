@@ -1156,8 +1156,9 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             return
         x = run["result"]
         kind, i = what
+        from ..core import colormaps as _cmaps
         if kind == "phi":
-            m, cmap, lo, hi, lab = x.phi[i], "viridis", 0.0, 1.0, "φ"
+            m, cmap, lo, hi, lab = x.phi[i], _cmaps.default(), 0.0, 1.0, "φ"
         elif kind == "phi_sd":
             m = run["avg"].phi_sd[i]
             cmap, lo, hi, lab = "magma", 0.0, max(float(np.nanmax(m)), 1e-6), "σ(φ)"

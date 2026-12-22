@@ -796,6 +796,11 @@ Formerly pySASbox: values saved under `sasbox.…` are read as `toolbox.…`.
 - **bumps: samples** — `numerics.bumps.samples` · factory: **10000** · range: 10 … 1e+08  
   bumps: number of samples drawn; when 'steps' is 0 it sets the number of generations (samples / population). For DREAM more samples give smoother posterior histograms and uncertainties.
 
+#### Calculation on the GPU (pyDENSSmulti, SASmorph)
+
+- **large array calculations on** — `numerics.gpu.backend` · factory: **auto** · auto, cpu, cupy  
+  Where the large grid calculations of pyDENSSmulti (the iteration: FFTs, shell averages, the per-voxel least squares, shrink-wrap) and of SASmorph (Gaussian random fields, voxel intensities and correlation functions) run. 'GPU if usable' (the default): on the GPU for grids from 64^3 voxels on, when CuPy finds an NVIDIA GPU and passes a self-test (FFT, Gaussian filter, labelling against numpy/scipy); otherwise and for small grids on the CPU. 'GPU (CuPy) whenever usable' also for small grids. Double precision everywhere; results agree with the CPU to rounding. The environment variable PYSASFIT_NO_GPU=1 switches the GPU off. pyCADsas has its own setting (pyCADsas, Calculation).
+
 #### Background models: start values of fitted terms (SLD profile)
 
 - **constant: × median of the high-q tail** — `numerics.background.constant_level` · factory: **0.5** · range: 0 … 10  

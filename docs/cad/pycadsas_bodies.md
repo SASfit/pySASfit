@@ -54,8 +54,8 @@ F(0) = Σ SLD·volume and P(q) = ⟨|F|²⟩/F(0)², and R<sub>g</sub> of the ex
 * **Table**: one row per body (check box = shown, name, colour, SLD, priority, volume of its material), its voids
   below it with their volumes. Names can be edited.
 * **Solvent SLD** above the table.
-* **Colours** come from the SLD through the colour map of the Model panel: equal SLDs, equal colours, and a legend
-  shows name and SLD. Click a body in the 3D view and the table follows (and the other way round).
+* **Colours** come from the SLD through the colour map of the Model panel (default CET-L20): equal SLDs, equal
+  colours, and a legend shows name and SLD. Click a body in the 3D view and the table follows (and the other way round).
 * **Display** in the Model panel: *all opaque*, *selection opaque, others transparent* (shows where an inner part
   sits), *selection only*, *all transparent*; *outline* draws the selection in magenta on top of everything.
 * After a change of SLDs nothing is recalculated until you press *Calculate*; the status line says so.

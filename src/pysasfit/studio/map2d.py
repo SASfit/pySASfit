@@ -127,7 +127,7 @@ def detector_map(model, qmax, n=128, n_psi=36, n_q=None, intensity=None):
     return qx, qy, f(np.stack([PSI, Qc], axis=-1))
 
 
-def plot(qx, qy, intensity, ax=None, log=True, cmap="viridis", unit=""):
+def plot(qx, qy, intensity, ax=None, log=True, cmap=None, unit=""):
     """Show a detector map with matplotlib; returns the image."""
     import matplotlib.pyplot as plt
     from matplotlib.colors import LogNorm
@@ -141,6 +141,9 @@ def plot(qx, qy, intensity, ax=None, log=True, cmap="viridis", unit=""):
         if pos.size:
             norm = LogNorm(vmin=max(pos.min(), pos.max() * 1e-8), vmax=pos.max())
             data = np.where(data > 0, data, np.nan)
+    from ..core import colormaps                 # registers the pySASfit maps; default CET-L20
+
+    cmap = colormaps.get(cmap or colormaps.DEFAULT)
     im = ax.imshow(data, origin="lower", extent=(qx[0], qx[-1], qy[0], qy[-1]), cmap=cmap, norm=norm,
                    interpolation="nearest", aspect="equal")  # fmt: skip
     ax.set_xlabel(f"q_x {unit}".strip())

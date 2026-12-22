@@ -101,7 +101,7 @@ towards the sample (q_x to the right, q_y up; {doc}`../conventions`). ψ, the di
 SASfit plugins and their Python ports, e.g. sheared cylinders/spheroids, polymers under shear flow, deformed
 polymers and networks) the model is evaluated at *ψ steps* directions in [0°, 180°) and interpolated onto
 *pixels* × *pixels* points in [-q max, q max]² (q max empty: that of the I(q) panel). Isotropic models need one
-evaluation. *log I* and the colour map change only the display. With *auto* the map follows every change of the
+evaluation. *log I* and the colour map (default CET-L20) change only the display. With *auto* the map follows every change of the
 model while the panel is visible; a map that takes more than 3 s switches *auto* off (press *Update*).
 
 From a script: `pysasfit.studio.map2d.detector_map(model, qmax)` returns `(qy, qz, I)`, `map2d.plot(qy, qz, I)`

@@ -187,7 +187,58 @@ class SuperEllipsoid(Shape):
     def F_vec(self, qb):
         return self._vec(qb, 'F')
 
+    # orientation average: unit-size table of <A>(x), <A^2>(x) (x = q R), then the Schulz-Zimm average by size
+    # quadrature on the spline (A depends on q, R and the size factor only through x xi).  The table is computed
+    # once per shape (b, nu, k, alpha, nz) and extended when a larger x is needed.
+    def _extent(self):
+        return max(1.0, self.b, self.nu * (1 + max(self.alpha, 0.0)))
+
+    def _table(self, xneed):
+        L = self._extent()
+        dx = 0.1 / L                                     # >= 20 points per oscillation of A^2
+        xmax = max(10.0, 5.0 * np.ceil(float(xneed) * 1.02 / 5.0))
+        key = (self.b, self.nu, self.k, self.alpha, self.t.size)
+        tab = _TAB.get(("se",) + key)
+        if tab is not None and tab[2] >= xmax:
+            return tab
+        n = int(np.clip(24 + 2 * xmax * max(1, self.nu, self.b), 24, 64))
+        mu, wm = _gl(n, 0.0, 1.0)
+        if self.b == 1.0:                                # circular cross-section: no azimuthal dependence
+            ph, wp = np.zeros(1), np.ones(1)
+        else:
+            ph, wp = _gl(n, 0.0, np.pi / 2)
+        MU, PH = np.meshgrid(mu, ph, indexing='ij')
+        W = np.outer(wm, wp); W = (W / W.sum()).ravel()
+        st = np.sqrt(1 - MU ** 2)
+        ux, uy, uz = (st * np.cos(PH)).ravel(), (st * np.sin(PH)).ravel(), MU.ravel()
+        xs = np.arange(0.0, xmax + dx / 2, dx)
+        from . import _accel
+        if _accel.HAVE_NUMBA:
+            F1, F2 = _accel.superellipsoid_table(xs, ux, uy, uz, W, self.t, self.r, self.wz, self.b, self.vol)
+        else:
+            F1, F2 = np.empty(xs.size), np.empty(xs.size)
+            r2w = self.r ** 2 * self.wz
+            for i, x in enumerate(xs):
+                xr = (x * np.sqrt(ux ** 2 + (self.b * uy) ** 2))[:, None]
+                A = (np.cos((x * uz)[:, None] * self.t) * r2w * BLOCK[2].mono(xr * self.r, 'F')).sum(-1) / self.vol
+                F1[i] = (W * A).sum()
+                F2[i] = (W * A * A).sum()
+        tab = (CubicSpline(xs, F1), CubicSpline(xs, F2), float(xs[-1]))
+        _TAB[("se",) + key] = tab
+        return tab
+
     def _iso(self, q, kind):
+        q = np.atleast_1d(np.asarray(q, float))
+        sq = self._sizes(kind)
+        keep = sq.w > 1e-15 * sq.w.max()                 # nodes far out in the tail do not contribute
+        xi, w = sq.xi[keep], sq.w[keep] / sq.w[keep].sum()
+        x = q.ravel()[:, None] * self.R * xi[None, :]
+        tab = self._table(float(x.max()) if x.size else 1.0)
+        spl = tab[0] if kind == 'F' else tab[1]
+        return (spl(x) * w).sum(1).reshape(q.shape)
+
+    def _iso_direct(self, q, kind):
+        """Direct orientation and size quadrature (reference for tests; slow)."""
         q = np.atleast_1d(np.asarray(q, float))
         n = int(np.clip(24 + 2 * q.max() * self.R * max(1, self.nu, self.b), 24, 64))
         mu, wm = _gl(n, 0.0, 1.0)

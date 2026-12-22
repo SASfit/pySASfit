@@ -81,6 +81,18 @@ With maps > 1, independent maps (consecutive seeds) are computed in threads, ali
 by their principal axes (8 sign choices, mirror images included: SAS cannot tell enantiomers apart), and averaged;
 the spread of every φ_c is kept. Each map is also saved in `map_xx`.
 
+### Calculation speed (CPU, GPU)
+
+Most of the time of one step goes into the per-voxel bounded least squares of the component scheme (projected
+gradient with the capped-simplex projection), the rest into the FFTs, the shell averages and shrink-wrap. With
+Numba the least squares run compiled on all cores (one voxel per iteration of a parallel loop; results equal
+the NumPy code to rounding, ~10⁻¹⁵). With CuPy and an NVIDIA GPU the whole iteration (maps, FFTs, shell
+averages, least squares, Gaussian filter, connectivity) runs on the GPU for grids from 64³ voxels on (preference
+*Shared numerics → Calculation on the GPU*, or `Settings(backend="cpu" | "cupy" | "auto")`); the shell arrays
+(K × shells) stay on the CPU. The random start and all results are the same on CPU and GPU to rounding.
+Measured (core-shell test, 40³, K = 4, 2 cores): 50 steps 2.2 s → 1.6 s with Numba; the gain grows with the
+number of cores.
+
 ## Panels
 
 | panel | content |

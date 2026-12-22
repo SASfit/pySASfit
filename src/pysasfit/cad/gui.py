@@ -48,7 +48,7 @@ Dock = QtCore.Qt.DockWidgetArea
 UNITS = ["nm", "Å", "µm", "mm", "m"]
 UNIT_KEYS = {"Å": "A", "µm": "um"}
 FILTER = "CAD models (*.stl *.step *.stp);;STL (*.stl);;STEP (*.step *.stp);;all files (*)"
-DEFAULT_CMAP = "magma"
+DEFAULT_CMAP = "cet_L20"                 # = pysasfit.core.colormaps.DEFAULT (2026-12-22, was magma)
 
 
 # Python's cyclic garbage collector may run in ANY thread. If it ran in a calculation thread it would free dead Qt
@@ -1017,7 +1017,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self.outline.toggled.connect(self._update_view)
         self.sld_cmap = QtWidgets.QComboBox()
         from ..core import colormaps
-        colormaps.fill_combo(self.sld_cmap, current="viridis")
+        colormaps.fill_combo(self.sld_cmap, current=colormaps.DEFAULT)
         self.sld_cmap.setToolTip("colours of the bodies from their SLDs (equal SLDs, equal colours); the range is "
                                  "that of all SLDs including the solvent")
         self.sld_cmap.currentIndexChanged.connect(self._recolour)
@@ -1278,7 +1278,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         real = [k for k, sf in enumerate(self.P.surfaces) if sf.kind != "overlap"]
         _cm, lo, hi = self.sld_range()                        # range of the shown bodies (and the solvent)
         vals = [self.P.region_sld(k) for k in real]
-        cols, _rng = viewer.sld_colours(vals, self.sld_cmap.currentText() or "viridis", lo, hi)
+        cols, _rng = viewer.sld_colours(vals, self.sld_cmap.currentText() or DEFAULT_CMAP, lo, hi)
         out = np.zeros((len(self.P.surfaces), 3))
         out[real] = cols
         for k, sf in enumerate(self.P.surfaces):
@@ -1290,7 +1290,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         """(colour map, lowest, highest SLD) of the colours of the bodies (3D view and Slice panel)."""
         shown = [k for k, sf in enumerate(self.P.surfaces) if sf.kind != "overlap" and self.P.surface_visible(k)]
         vals = [self.P.region_sld(k) for k in shown] + [self.P.solvent]
-        return self.sld_cmap.currentText() or "viridis", float(np.min(vals)), float(np.max(vals))
+        return self.sld_cmap.currentText() or DEFAULT_CMAP, float(np.min(vals)), float(np.max(vals))
 
     def _slice_shown(self):
         d = self.docks.get("slice")

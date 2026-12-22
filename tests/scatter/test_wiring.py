@@ -89,8 +89,9 @@ def settings():
     def add(name, **kw):
         out.append((name, cfg(**kw)))
     for part, pn in enumerate(P.PARTICLES):
-        if part == 7:
-            continue                                   # super ellipsoid: minutes per curve, see test below
+        if part == 7:                                  # super ellipsoid: always orientation averaged (2026-12-22:
+            add(f"{pn} / {P.ORDIS[7]}", ComboBoxParticle=part, Ordis=7)   # tabulated, fast enough for the matrix)
+            continue
         for od in (7, 0, 6, 13):
             if part == 4 and od in (0, 13):
                 continue                               # cube: isotropic and z-dir only (CalcError otherwise)
@@ -176,8 +177,7 @@ def test_matrix_covers_every_parameter_and_combo_entry():
 
 
 #: combo entries the engine does not calculate as such (documented; listed so that a change is noticed)
-NOT_CALCULATED = {"LType": {13, 19},                   # CP-Layers, LDQ12: treated as 'None'
-                  "ComboBoxParticle": {7}}             # super ellipsoid: calculated, but too slow for the matrix
+NOT_CALCULATED = {"LType": {13, 19}}                   # CP-Layers, LDQ12: treated as 'None'
 
 
 # ------------------------------------------------------------------------------------------- combo boxes

@@ -474,6 +474,14 @@ HELP = {
         "Mixture validation tab: a numerical OZ solve is rejected when max|G(Γ) − Γ| exceeds this value.",
 
     # =================================================================== Shared numerics
+    "numerics.gpu.backend":
+        "Where the large grid calculations of pyDENSSmulti (the iteration: FFTs, shell averages, the per-voxel "
+        "least squares, shrink-wrap) and of SASmorph (Gaussian random fields, voxel intensities and correlation "
+        "functions) run. 'GPU if usable' (the default): on the GPU for grids from 64^3 voxels on, when CuPy finds "
+        "an NVIDIA GPU and passes a self-test (FFT, Gaussian filter, labelling against numpy/scipy); otherwise and "
+        "for small grids on the CPU. 'GPU (CuPy) whenever usable' also for small grids. Double precision "
+        "everywhere; results agree with the CPU to rounding. The environment variable PYSASFIT_NO_GPU=1 switches "
+        "the GPU off. pyCADsas has its own setting (pyCADsas, Calculation).",
     "numerics.deflation.p":
         "Deflation (Farrell, Birkisson & Funke 2015): after an unphysical root r is found, the solver's "
         "step is multiplied by η = Π(1/‖x − r‖^p + α), which repels it from r. p sets how sharply.",

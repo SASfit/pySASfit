@@ -27,7 +27,7 @@ clicking a hit selects that object in the tree.
 | Matrix | the values as a table (row and column headers give the index) |
 | Text | the value as text; for a group, the list of its members |
 
-Options: *log x*, *log y*, *log colour*, *error bars* (NeXus plots), the colour map, and **pixel aspect**: a
+Options: *log x*, *log y*, *log colour*, *error bars* (NeXus plots), the colour map (default CET-L20), and **pixel aspect**: a
 detector image is drawn with the true aspect ratio of its pixels, taken from `x_pixel_size` and `y_pixel_size`
 (with their units) of the dataset's `NXdetector` group, also when the image is shown through a link (such as
 `data1/counts` of SANS-I). `x_pixel_size` belongs to the last dimension, `y_pixel_size` to the one before; the

@@ -400,7 +400,7 @@ class MainWindow(EfficiencyMixin, DockMixin, QtWidgets.QMainWindow):
         bar.addWidget(labelled("colour scale", self.det_scale))
         self.det_cmap = QtWidgets.QComboBox()
         from ..core import colormaps
-        colormaps.fill_combo(self.det_cmap, current="viridis")
+        colormaps.fill_combo(self.det_cmap, current=colormaps.DEFAULT)
         self.det_cmap.currentIndexChanged.connect(lambda _i: self._draw_detector())
         bar.addWidget(labelled("colours", self.det_cmap))
         self.det_view = QtWidgets.QComboBox()
@@ -2354,7 +2354,8 @@ class MainWindow(EfficiencyMixin, DockMixin, QtWidgets.QMainWindow):
         if series:
             import matplotlib as mpl
             norm = mpl.colors.Normalize(min(times), max(times) if max(times) > min(times) else min(times) + 1)
-            cmap = mpl.colormaps["viridis"]
+            from ..core import colormaps as _cmaps
+            cmap = _cmaps.default()
         for k, (key, r) in enumerate(shown_items):
             lab = r.parameters.get("label") or key
             col = {"color": cmap(norm(r.parameters["time_s"]))} if series else {}
@@ -2595,7 +2596,7 @@ class MainWindow(EfficiencyMixin, DockMixin, QtWidgets.QMainWindow):
         if i >= 0:
             self.det_scale.setCurrentIndex(i)
         from ..core import colormaps
-        for cb, key, cur in ((self.det_cmap, "detector_cmap", "viridis"),
+        for cb, key, cur in ((self.det_cmap, "detector_cmap", colormaps.DEFAULT),
                              (self.det_cmap_panels, "detector_panel_cmap", "as central")):
             stored = str(s.get(key, "") or "")
             if stored and cb.findText(stored) < 0 and stored != "as central":   # a map of an older session

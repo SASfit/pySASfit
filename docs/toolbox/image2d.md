@@ -25,7 +25,7 @@ parameters, notes and the header items of the raw run (`SASprocess/metadata`).
 
 * **qx – qy** (equal axes, 1/nm), **pixels** (beam centre marked) or **polar (ψ, q)** (nearest-pixel
   resampling as in pySASred's polar view);
-* colour scale linear, log(1+I), symlog or asinh, colour map, masked pixels grey, hidden or shown; the colour
+* colour scale linear, log(1+I), symlog or asinh, colour map (default CET-L20), masked pixels grey, hidden or shown; the colour
   range follows the valid pixels;
 * q rings (list of q in 1/nm) drawn as circles (qx – qy) or lines (polar);
 * the cursor read-out gives the pixel, q, ψ and I ± dI, and whether the pixel is masked.

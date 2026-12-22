@@ -402,6 +402,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                 self.inst.setText(f"<b>DENSS {info.version}</b><br>{info.python}"
                                   + (f"<br><i>found {when}; Search again to check</i>" if when else ""))
                 self.installed = True
+                self._show_gpu(*D.cached_denss_gpu(self.python_path()))
             self._update_buttons()
             return
         try:
@@ -412,11 +413,31 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                 QtWidgets.QApplication.restoreOverrideCursor()
             self.inst.setText(f"<b>DENSS {info.version}</b><br>{info.python}")
             self.installed = True
+            QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.WaitCursor)
+            try:
+                self._show_gpu(*D.denss_gpu(self.python_path(), refresh=force))
+            finally:
+                QtWidgets.QApplication.restoreOverrideCursor()
         except D.DenssError as e:
             self.inst.setText(f"<span style='color:#c00'>{str(e).splitlines()[0]}</span><br>"
                               + "<br>".join(str(e).splitlines()[1:3]))
             self.installed = False
         self._update_buttons()
+
+    def _show_gpu(self, ok, info):
+        """Enable DENSS' GPU option only when CuPy works in the Python that runs DENSS (unknown: left enabled)."""
+        if ok is None:
+            self.gpu.setEnabled(True)
+            self.gpu.setToolTip("--gpu: DENSS on the GPU (needs CuPy and an NVIDIA GPU in the Python that runs DENSS; "
+                                "not checked yet: Search again)")
+        elif ok:
+            self.gpu.setEnabled(True)
+            self.gpu.setToolTip(f"--gpu: DENSS on the GPU ({info})")
+        else:
+            self.gpu.setChecked(False)
+            self.gpu.setEnabled(False)
+            self.gpu.setToolTip(f"--gpu not available in the Python that runs DENSS: {info}\n"
+                                "Install CuPy there (conda install -c conda-forge cupy) and press Search again.")
 
     def _update_buttons(self):
         ok = getattr(self, "installed", None) is not False and not self._busy
@@ -883,7 +904,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                                ("x = 0 (y, z)", "y = 0 (x, z)", "z = 0 (x, y)")):
             ext = [-sl.shape[1] * x.voxel[0] / 2, sl.shape[1] * x.voxel[0] / 2,
                    -sl.shape[0] * x.voxel[0] / 2, sl.shape[0] * x.voxel[0] / 2]
-            im = ax.imshow(sl, origin="lower", cmap="RdBu_r" if rho.min() < -0.05 * vmax else "viridis",
+            from ..core import colormaps as _cmaps
+            im = ax.imshow(sl, origin="lower", cmap="RdBu_r" if rho.min() < -0.05 * vmax else _cmaps.default(),
                            vmin=-vmax if rho.min() < -0.05 * vmax else 0, vmax=vmax, extent=ext)
             ax.set_title(lab, fontsize="small")
             ax.set_xlabel("Å")

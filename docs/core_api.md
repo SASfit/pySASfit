@@ -69,8 +69,9 @@ Used by the launcher and by pyTOOLbox (see {doc}`launcher`).
 
 ## Colour maps
 
-The colour maps offered in the colour-map menus of pySASred, pyTOOLbox, pySCAtter and the pySASstudio 2D map
-(see {doc}`conventions` for when to use which).
+The colour maps offered in the colour-map menus of pySASred, pyTOOLbox, pySCAtter, pyCADsas and the pySASstudio 2D
+map; the default is CET-L20 (`colormaps.DEFAULT`, `colormaps.default()`); see {doc}`conventions` for when to use
+which.
 
 ```{eval-rst}
 .. automodule:: pysasfit.core.colormaps
@@ -85,3 +86,12 @@ The colour maps offered in the colour-map menus of pySASred, pyTOOLbox, pySCAtte
 .. automodule:: pysasfit.core.flowlayout
    :members:
 ```
+
+## Accelerators: Numba and the GPU
+
+`pysasfit.core.accel` (Numba, all CPU cores: `HAVE_NUMBA`, `batched_solve`, `parallel_map`, `n_workers`) and
+`pysasfit.core.gpu` (CuPy): `gpu.available()` says whether a GPU can be used and why not, `gpu.use_gpu(work)`
+applies the preference `numerics.gpu.backend` (auto from 64³ elements, cpu, cupy), and `gpu.ops(on_gpu)` gives
+the array module and the FFT, Gaussian-filter and labelling functions of NumPy/SciPy or CuPy/cupyx with one
+interface. `pysasfit.core.numba_special` holds compiled J₀, J₁ and 2J₁(x)/x (Cephes) for the kernels.
+`PYSASFIT_NO_NUMBA=1` and `PYSASFIT_NO_GPU=1` switch them off.

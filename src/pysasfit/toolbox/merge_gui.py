@@ -698,7 +698,8 @@ class MergeTool(QtWidgets.QWidget):
             vals = [v for v, _ in ser if v is not None]
             import matplotlib as mpl
             norm = mpl.colors.Normalize(min(vals), max(vals)) if len(vals) > 1 else None
-            cmap = mpl.colormaps["viridis"]
+            from ..core import colormaps as _cmaps
+            cmap = _cmaps.default()
             for k, (v, m) in enumerate(ser):
                 if not len(m.q):
                     continue

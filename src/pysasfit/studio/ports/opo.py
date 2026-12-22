@@ -1207,6 +1207,11 @@ def ff_spheroid_w_dbl_sz_distr(q, p, psi=None, c_compat=False, amplitude=False):
         x, w = np.polynomial.legendre.leggauss(12)
         mu = (0.5 * (em[1:] + em[:-1])[:, None] + 0.5 * (em[1:] - em[:-1])[:, None] * x).ravel()
         wmu = (0.5 * (em[1:] - em[:-1])[:, None] * w).ravel()
+        from . import _ports_numba as _pn
+
+        if _pn.AVAILABLE:                   # compiled triple sum (2026-12-22)
+            out[idx] = (deta if amplitude else deta * deta) * _pn.sds_sum(qq, re, wre, rp, wrp, mu, wmu, amplitude)
+            continue
         tot = 0.0
         for a, wa in zip(re, wre):
             r = np.sqrt(a * a * (1.0 - mu[None, :] ** 2) + rp[:, None] ** 2 * mu[None, :] ** 2)

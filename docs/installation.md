@@ -71,6 +71,22 @@ without it.
 pysasfit-studio install-binaries <SASstudio folder or unpacked SASfit release>
 ```
 
+## Optional accelerators: Numba and CuPy
+
+Both are optional; without them every tool computes the same results with NumPy/SciPy, only slower.
+
+* **Numba** (`pip install numba`, conda-forge `numba`, MSYS2 `mingw-w64-ucrt-x86_64-python-numba`): compiled
+  kernels on all CPU cores in pySCAtter (boxes, superball, super-ellipsoid tables, Schulz kernel), the
+  pySASstudio ports (sheared objects, superhelices, carved triaxial shell, spheroid with two size distributions),
+  pyDENSSmulti (per-voxel least squares), pySASfitInversion (EM / MaxEnt loops), pyCADsas and the batched OZ
+  solves. `PYSASFIT_NO_NUMBA=1` switches it off (for comparisons).
+* **CuPy** (`pixi run -e gpu ...`, or `conda install -c conda-forge cupy`; needs an NVIDIA GPU and its driver):
+  pyCADsas (own setting *pyCADsas → Calculation*), and the grid calculations of pyDENSSmulti and SASmorph
+  (setting *Shared numerics → Calculation on the GPU*, by default on the GPU from 64³ voxels when one is usable).
+  `python -m pysasfit.core.gpu` says whether the GPU can be used. DENSS (pyDENsity) brings its own GPU option;
+  pyDENsity offers it when CuPy works in the Python that runs DENSS. `PYSASFIT_NO_GPU=1` keeps everything on
+  the CPU.
+
 ## Programs
 
 | command | opens |

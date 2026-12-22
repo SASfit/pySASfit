@@ -241,7 +241,7 @@ automatic direct-beam centres are determined again.
   (the default); *symlog*, linear below 1 count and logarithmic above, which also shows negative values (after a
   subtraction); *asinh*, a smooth version of symlog. The colour bar is labelled 0, 1, 10, 10², … for the
   non-linear scales. The colour range comes from the **unmasked pixels only**.
-* **colours**: the colour map.
+* **colours**: the colour map (default CET-L20, see {doc}`../conventions`).
 * **÷ efficiency**, **÷ solid angle**: the raw image divided by the efficiency map shown (pixels without an
   estimate blank) and / or by the solid angle of every pixel (counts per sr, with the beam centre of the
   geometry); the colour bar gives the unit. Both work in the cartesian and the polar view.

@@ -186,19 +186,24 @@ def invert_sesans(delta, G, dG=None, n_nodes=60, alphas=None, r_max_factor=1.2):
 def voxel_correlation(field, a, r_max=None):
     """Radially averaged autocorrelation C(r) = <df(0) df(r)> of a periodic n^3 field (spacing a), r <= r_max
     (default L/2). Returns (r, C) with r the bin centres (bins of width a, the first at r = 0)."""
+    from ..core import gpu as _gpu                     # 2026-12-22: scipy.fft on all cores, or the GPU (large grids)
+
     f = np.asarray(field, float)
     n = f.shape[0]
-    df = f - f.mean()
-    F = np.fft.rfftn(df)
-    corr = np.fft.irfftn(np.abs(F) ** 2, s=f.shape, axes=(0, 1, 2)) / f.size
-    i = np.arange(n)
-    x = a * np.where(i <= n // 2, i, i - n)
-    d = np.sqrt(x[:, None, None] ** 2 + x[None, :, None] ** 2 + x[None, None, :] ** 2)
+    o = _gpu.ops(_gpu.use_gpu(work=f.size))
+    xp = o.xp
+    fx = o.asarray(f)
+    df = fx - fx.mean()
+    F = o.rfftn(df)
+    corr = o.irfftn(F.real ** 2 + F.imag ** 2, s=f.shape, axes=(0, 1, 2)) / f.size
+    i = xp.arange(n)
+    x = a * xp.where(i <= n // 2, i, i - n)
+    d = xp.sqrt(x[:, None, None] ** 2 + x[None, :, None] ** 2 + x[None, None, :] ** 2)
     r_max = 0.5 * n * a if r_max is None else r_max
-    idx = np.rint(d / a).astype(int).ravel()
+    idx = xp.rint(d / a).astype(int).ravel()
     nb = int(r_max / a) + 1
     keep = idx < nb
-    cnt = np.bincount(idx[keep], minlength=nb)
-    sm = np.bincount(idx[keep], weights=corr.ravel()[keep], minlength=nb)
+    cnt = o.asnumpy(xp.bincount(idx[keep], minlength=nb))
+    sm = o.asnumpy(xp.bincount(idx[keep], weights=corr.ravel()[keep], minlength=nb))
     good = cnt > 0
     return (np.arange(nb) * a)[good], sm[good] / cnt[good]

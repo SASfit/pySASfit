@@ -39,6 +39,8 @@ from typing import Callable, Optional, Sequence
 
 import numpy as np
 
+from ..core.accel import HAVE_NUMBA
+
 try:                                      # scipy.fft is faster and can use several threads
     from scipy import fft as _fft
     _FFT_KW = {"workers": -1}
@@ -372,6 +374,75 @@ def project_capped_simplex(phi):
     return p
 
 
+if HAVE_NUMBA:
+    import numba as _nb
+
+    @_nb.njit(cache=True, inline="always")
+    def _proj_col(v, out, buf):
+        """Projection of one column v (M,) onto {x >= 0, sum x <= 1} (same rule as project_capped_simplex)."""
+        M = v.shape[0]
+        tot = 0.0
+        for c in range(M):
+            out[c] = v[c] if v[c] > 0.0 else 0.0
+            tot += out[c]
+        if tot <= 1.0:
+            return
+        for c in range(M):                     # sort descending (insertion sort, M is small)
+            buf[c] = v[c]
+        for i in range(1, M):
+            key = buf[i]
+            j = i - 1
+            while j >= 0 and buf[j] < key:
+                buf[j + 1] = buf[j]
+                j -= 1
+            buf[j + 1] = key
+        css = 0.0
+        theta = 0.0
+        for k in range(M):
+            css += buf[k]
+            if buf[k] - (css - 1.0) / (k + 1) > 0:
+                theta = (css - 1.0) / (k + 1)
+        for c in range(M):
+            d = v[c] - theta
+            out[c] = d if d > 0.0 else 0.0
+
+    @_nb.njit(parallel=True, cache=True)
+    def _fista_kernel(H, G, x0, L, iters, out):
+        M, N = G.shape
+        mom = np.empty(iters)                       # momentum factors (t_k - 1) / t_k+1, the same for all voxels
+        t = 1.0
+        for k in range(iters):
+            tn = 0.5 * (1.0 + np.sqrt(1.0 + 4.0 * t * t))
+            mom[k] = (t - 1.0) / tn
+            t = tn
+        Hs = H / L
+        Gs = G / L
+        nb = (N + 255) // 256
+        for blk in _nb.prange(nb):                  # blocks of voxels: work arrays allocated once per block
+            x = np.empty(M)
+            y = np.empty(M)
+            xn = np.empty(M)
+            z = np.empty(M)
+            buf = np.empty(M)
+            for n in range(blk * 256, min(N, blk * 256 + 256)):
+                for c in range(M):
+                    x[c] = x0[c, n]
+                    y[c] = x[c]
+                for k in range(iters):
+                    for c in range(M):
+                        hy = 0.0
+                        for d in range(M):
+                            hy += Hs[c, d] * y[d]
+                        z[c] = y[c] - hy + Gs[c, n]
+                    _proj_col(z, xn, buf)
+                    f = mom[k]
+                    for c in range(M):
+                        y[c] = xn[c] + f * (xn[c] - x[c])
+                        x[c] = xn[c]
+                for c in range(M):
+                    out[c, n] = x[c]
+
+
 def bounded_lsq(D, C, w, iters=40, x0=None):
     """Per-voxel weighted least squares  min Σ_k w_k (D_k − Σ_c C_kc φ_c)²  with φ ≥ 0, Σ_c φ_c ≤ 1.
 
@@ -386,6 +457,11 @@ def bounded_lsq(D, C, w, iters=40, x0=None):
         return np.zeros((C.shape[1], D.shape[1]))
     if x0 is None:
         x0 = project_capped_simplex(np.linalg.pinv(H) @ G)
+    if HAVE_NUMBA and G.shape[1] > 0:                 # compiled: one voxel per iteration of a parallel loop
+        out = np.empty_like(G)
+        _fista_kernel(np.ascontiguousarray(H), np.ascontiguousarray(G), np.ascontiguousarray(x0, dtype=float),
+                      L, int(iters), out)
+        return out
     x = x0
     y = x.copy()
     t = 1.0
@@ -397,28 +473,69 @@ def bounded_lsq(D, C, w, iters=40, x0=None):
     return x
 
 
+def _project_xp(xp, phi):
+    """:func:`project_capped_simplex` for any array module (CuPy on the GPU)."""
+    p = xp.maximum(phi, 0)
+    over = p.sum(axis=0) > 1
+    if bool(over.any()):
+        v = phi[:, over]
+        u = -xp.sort(-v, axis=0)
+        css = xp.cumsum(u, axis=0) - 1
+        k = xp.arange(1, v.shape[0] + 1)[:, None]
+        cond = u - css / k > 0
+        rho = v.shape[0] - 1 - xp.argmax(cond[::-1], axis=0)
+        theta = css[rho, xp.arange(v.shape[1])] / (rho + 1)
+        p[:, over] = xp.maximum(v - theta, 0)
+    return p
+
+
+def _bounded_lsq_xp(xp, D, C, w, iters, x0):
+    """:func:`bounded_lsq` (NumPy algorithm) for any array module; ``D`` and ``x0`` on its device."""
+    C = np.asarray(C, float)
+    w = np.asarray(w, float)
+    H = C.T @ (w[:, None] * C)
+    L = float(np.max(np.linalg.eigvalsh(H))) if H.size else 1.0
+    if L <= 0:
+        return xp.zeros((C.shape[1], D.shape[1]))
+    Hx = xp.asarray(H)
+    G = xp.asarray(C.T) @ (xp.asarray(w)[:, None] * D)
+    x = x0
+    y = x.copy()
+    t = 1.0
+    for _ in range(iters):
+        xn = _project_xp(xp, y - (Hx @ y - G) / L)
+        tn = 0.5 * (1 + math.sqrt(1 + 4 * t * t))
+        y = xn + ((t - 1) / tn) * (xn - x)
+        x, t = xn, tn
+    return x
+
+
 def _gauss(a, sigma):
     from scipy.ndimage import gaussian_filter
     return gaussian_filter(a, sigma, mode="wrap")
 
 
-def _largest_blob(mask):
-    from scipy.ndimage import label
+def _largest_blob(mask, o=None):
+    if o is None:
+        from scipy.ndimage import label
+        xp = np
+    else:
+        label, xp = o.label, o.xp
     lab, n = label(mask)
-    if n <= 1:
+    if int(n) <= 1:
         return mask
-    sizes = np.bincount(lab.ravel())
+    sizes = xp.bincount(lab.ravel())
     sizes[0] = 0
-    return lab == int(np.argmax(sizes))
+    return lab == int(xp.argmax(sizes))
 
 
-def _centre_shift(w):
+def _centre_shift(w, xp=np):
     """Integer voxel shift that moves the centre of mass of the weight map ``w`` to the box centre."""
     n = w.shape[0]
-    tot = w.sum()
+    tot = float(w.sum())
     if tot <= 0:
         return (0, 0, 0)
-    idx = np.arange(n)
+    idx = xp.arange(n)
     cm = [float((w.sum(axis=tuple(j for j in range(3) if j != a)) * idx).sum() / tot) for a in range(3)]
     return tuple(int(round(n / 2 - c)) for c in cm)
 
@@ -454,6 +571,7 @@ class Settings:
     sld_bounds: Optional[tuple] = None   # "average": (lo, hi) bounds of the SLD map, None: none
     min_occupancy: float = 0.05          # "average": the SLD is defined where the occupancy exceeds this
     seed: Optional[int] = None
+    backend: Optional[str] = None        # "auto", "cpu", "cupy" (GPU); None: the preference numerics.gpu.backend
     h2o: float = SLD_H2O
     d2o: float = SLD_D2O
 
@@ -686,18 +804,39 @@ def reconstruct(components: Sequence[Component], contrasts: Sequence[Contrast], 
         dens = len(qa) / max(qa.max() - qa.min(), 1e-12) * dq           # data points per shell interval
         sig[k] = np.interp(g.qshell, qa, e) / math.sqrt(max(dens, 1.0))
 
+    # CPU (numpy/scipy, the per-voxel least squares compiled with numba) or GPU (CuPy): the large arrays (maps,
+    # transforms, support) live on the device of `o`; the shell arrays (K x shells) stay on the CPU
+    from ..core import gpu as _gpu
+
+    o = _gpu.ops(_gpu.use_gpu(work=K * n ** 3, backend=getattr(s, "backend", None)))
+    xp = o.xp
+    Cx = o.asarray(C)
+    rsx = o.asarray(rs)
+    wts_x = o.asarray(wts)
+    shell_x = o.asarray(g.shell)
+    counts = np.maximum(g.counts, 1)
+    nshell = len(g.counts)
+    support = o.asarray(support)
+    phi = o.asarray(phi)
+    if rho is not None:
+        rho = o.asarray(rho)
+
+    def shell_means(P):
+        sm = xp.stack([xp.bincount(shell_x.ravel(), weights=P[k].ravel(), minlength=nshell) for k in range(K)])
+        return o.asnumpy(sm) / counts
+
     def contrast_maps():
         if rho is None:
-            return np.einsum("kc,c...->k...", C, phi) * support
-        return phi[0][None] * (rho[None] - rs[:, None, None, None]) * support
+            return xp.einsum("kc,c...->k...", Cx, phi) * support
+        return phi[0][None] * (rho[None] - rsx[:, None, None, None]) * support
 
     cancelled = False
     step = 0
     for step in range(1, s.max_steps + 1):
         drho = contrast_maps()
-        F = _fft.fftn(drho, axes=(1, 2, 3), **_FFT_KW)
+        F = o.fftn(drho, axes=(1, 2, 3))
         P = (F.real ** 2 + F.imag ** 2)
-        Im = np.array([_shell_mean(P[k], g) for k in range(K)])           # shell means of |F|²
+        Im = shell_means(P)                                                # shell means of |F|²
         model = Im * conc[:, None] * unit
         if not absolute:                                                   # global scale, relative LS on shells
             m = np.where(use, model / np.where(use, T, 1), 0.0)
@@ -713,8 +852,8 @@ def reconstruct(components: Sequence[Component], contrasts: Sequence[Contrast], 
         fac = np.full_like(mod, s.beyond_factor)
         ok = use & (mod > 0)
         fac[ok] = np.sqrt(T[ok] / mod[ok])
-        F *= fac[np.arange(K)[:, None, None, None], g.shell[None]]
-        D = _fft.ifftn(F, axes=(1, 2, 3), **_FFT_KW).real
+        F *= o.asarray(fac)[xp.arange(K)[:, None, None, None], shell_x[None]]
+        D = o.ifftn(F, axes=(1, 2, 3)).real
         # combination of the contrasts
         if rho is None:
             sel = support.ravel()
@@ -724,51 +863,55 @@ def reconstruct(components: Sequence[Component], contrasts: Sequence[Contrast], 
                 # fitted scale: scale and amplitude are degenerate. Fix the amplitude so that the densest voxels of
                 # the unconstrained solution are fully occupied (Σφ = 1); the scale follows in the next step.
                 Hc = C.T @ (wts[:, None] * C)
-                phi_u = np.linalg.pinv(Hc) @ (C.T @ (wts[:, None] * Dk))
-                occ = np.maximum(phi_u, 0).sum(axis=0)
-                ptop = float(np.percentile(occ, s.occupancy_percentile))
+                phi_u = o.asarray(np.linalg.pinv(Hc)) @ (Cx.T @ (wts_x[:, None] * Dk))
+                occ = xp.maximum(phi_u, 0).sum(axis=0)
+                ptop = float(xp.percentile(occ, s.occupancy_percentile))
                 if ptop > 1e-30:
                     Dk = Dk / ptop
-            new = np.zeros((M, n ** 3))
-            new[:, sel] = bounded_lsq(Dk, C, wts, iters=s.lsq_iters, x0=project_capped_simplex(x0))
+            new = xp.zeros((M, n ** 3))
+            if o.gpu:
+                new[:, sel] = _bounded_lsq_xp(xp, Dk, C, wts, s.lsq_iters, _project_xp(xp, x0))
+            else:
+                new[:, sel] = bounded_lsq(Dk, C, wts, iters=s.lsq_iters, x0=project_capped_simplex(x0))
             phi = new.reshape((M,) + shape)
         else:
             # occupancy: per-voxel least squares of D_k = a − ρ_s,k b (a = b ρ), b clipped to [0, 1]
-            SD = np.tensordot(wts, D, axes=(0, 0))
-            SrD = np.tensordot(wts * rs, D, axes=(0, 0))
+            SD = xp.tensordot(wts_x, D, axes=(0, 0))
+            SrD = xp.tensordot(wts_x * rsx, D, axes=(0, 0))
             b = (sr * SD - sw * SrD) / det2
             if not absolute:                       # fitted scale: the densest voxels are fully occupied
                 bs = b[support]
-                ptop = float(np.percentile(bs, s.occupancy_percentile)) if bs.size else 0.0
+                ptop = float(xp.percentile(bs, s.occupancy_percentile)) if bs.size else 0.0
                 if ptop > 1e-30:
                     b, D = b / ptop, D / ptop
-            b = np.clip(b, 0.0, 1.0) * support
+            b = xp.clip(b, 0.0, 1.0) * support
             # SLD: DENSS-Multiple's real-space average of the contrasts' proposals ρ_s,k + Δρ'_k / b (this is also the
             # least-squares SLD for the given occupancy)
             ok = b > s.min_occupancy
-            prop = rs[:, None, None, None] + D / np.where(ok, b, 1.0)[None]
-            new_rho = np.tensordot(wts / sw, prop, axes=(0, 0))
+            prop = rsx[:, None, None, None] + D / xp.where(ok, b, 1.0)[None]
+            new_rho = xp.tensordot(wts_x / sw, prop, axes=(0, 0))
             if s.sld_bounds is not None:
-                new_rho = np.clip(new_rho, *sorted(s.sld_bounds))
-            rho = np.where(ok, new_rho, rho)
+                new_rho = xp.clip(new_rho, *sorted(s.sld_bounds))
+            rho = xp.where(ok, new_rho, rho)
             phi = b[None]
         # shrink-wrap
         if step >= s.shrinkwrap_start and step % s.shrinkwrap_every == 0:
             occ = phi.sum(axis=0)
-            sm = _gauss(occ, sigma)
-            new_sup = sm > s.shrinkwrap_threshold * sm.max() if sm.max() > 0 else support
+            sm = o.gauss(occ, sigma)
+            smax = float(sm.max())
+            new_sup = sm > s.shrinkwrap_threshold * smax if smax > 0 else support
             if step >= s.connectivity_step:
-                new_sup = _largest_blob(new_sup)
-            if new_sup.sum() >= 8:
+                new_sup = _largest_blob(new_sup, o)
+            if int(new_sup.sum()) >= 8:
                 support = new_sup
             sigma = max(s.sigma_end, sigma * s.sigma_decay)
             if step <= s.recentre_until:
-                sh = _centre_shift(occ * support)
+                sh = _centre_shift(occ * support, xp)
                 if any(sh):
-                    support = np.roll(support, sh, axis=(0, 1, 2))
-                    phi = np.roll(phi, sh, axis=(1, 2, 3))
+                    support = xp.roll(support, sh, axis=(0, 1, 2))
+                    phi = xp.roll(phi, sh, axis=(1, 2, 3))
                     if rho is not None:
-                        rho = np.roll(rho, sh, axis=(0, 1, 2))
+                        rho = xp.roll(rho, sh, axis=(0, 1, 2))
         phi *= support
         if progress is not None and step % 10 == 0:
             progress(step, float(np.mean(chis)))
@@ -779,6 +922,10 @@ def reconstruct(components: Sequence[Component], contrasts: Sequence[Contrast], 
             h = np.array([np.mean(c) for c in hist_chi[-s.conv_window:]])
             if np.std(h) <= s.conv_tol * np.mean(h):
                 break
+    phi, support = o.asnumpy(phi), o.asnumpy(support)
+    if rho is not None:
+        rho = o.asnumpy(rho)
+    o, xp, Cx, rsx = _gpu.ops(False), np, C, rs        # contrast_maps below runs on the CPU again
     if cancelled:
         warn.append(f"stopped by the user after {step} steps")
     elif step >= s.max_steps:

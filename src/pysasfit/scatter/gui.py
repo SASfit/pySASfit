@@ -383,7 +383,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self.log2d.toggled.connect(lambda _c: self.draw_2d())
         self.cmap2d = QtWidgets.QComboBox()
         from ..core import colormaps
-        colormaps.fill_combo(self.cmap2d, current="viridis")
+        colormaps.fill_combo(self.cmap2d, current=colormaps.DEFAULT)
         self.cmap2d.currentIndexChanged.connect(lambda _i: self.draw_2d())
         self.hkl2d = QtWidgets.QCheckBox("hkl")
         self.hkl2d.setToolTip("Mark the Bragg reflections of the lattice that lie on the detector (oriented crystal) "

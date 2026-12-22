@@ -14,6 +14,8 @@ All lengths in the same unit (nm in the GUI), q in the inverse unit.  ``P(0) = 1
 """
 from __future__ import annotations
 
+import functools
+
 import numpy as np
 from scipy.special import gamma as _G, gammaln
 
@@ -24,32 +26,42 @@ __all__ = ["KratkyPorodChain", "powerlaw_shell_sphere", "TeubnerStrey", "PercusY
 
 
 # ----------------------------------------------------------------------------- worm-like chain
+@functools.lru_cache(maxsize=8)
+def _leggauss(n):
+    return np.polynomial.legendre.leggauss(n)
+
+
 def _kholodenko_mono(q, L, b, nz=400):
-    """Kholodenko's worm-like chain form factor (P(0) = 1) for contour length L and Kuhn length b."""
+    """Kholodenko's worm-like chain form factor (P(0) = 1) for contour length L and Kuhn length b.
+
+    Vectorised over q (blocks of q x z nodes); the Gauss-Legendre nodes are computed once per node count."""
     q = np.atleast_1d(np.asarray(q, float))
     x = 3.0 * L / b
     # Gauss-Legendre nodes on [0, x]; the integrand is smooth (f(z) ~ 1 near 0, decays like e^-z)
-    t, w = np.polynomial.legendre.leggauss(nz)
+    t, w = _leggauss(int(nz))
     z = 0.5 * x * (t + 1.0)
     wz = 0.5 * x * w
-    out = np.empty(q.shape)
-    a = q * b / 3.0
-    for k, ak in enumerate(a):
-        with np.errstate(over="ignore", invalid="ignore"):
-            if ak < 1.0:
-                E = np.sqrt(1.0 - ak * ak)
-                # sinh(Ez)/(E sinh z) written with exponentials (no overflow at large z)
-                f = np.where(z > 1e-8, (np.exp((E - 1) * z) - np.exp(-(E + 1) * z)) / (E * (1 - np.exp(-2 * z))),
-                             1.0)
-            elif ak > 1.0:
-                F = np.sqrt(ak * ak - 1.0)
-                f = np.where(z > 1e-8, np.sin(F * z) / (F * np.sinh(np.minimum(z, 700.0))), 1.0)
-            else:
-                f = np.where(z > 1e-8, z / np.sinh(np.minimum(z, 700.0)), 1.0)
-        I1 = np.sum(wz * f)
-        I2 = np.sum(wz * z * f)
-        out[k] = 2.0 / x * (I1 - I2 / x)
-    return out
+    zz = z[None, :]
+    small = zz <= 1e-8
+    shz = np.sinh(np.minimum(zz, 700.0))
+    den = 1 - np.exp(-2 * zz)
+    out = np.empty(q.size)
+    a_all = (q * b / 3.0).ravel()
+    for i0 in range(0, a_all.size, 256):
+        a = a_all[i0:i0 + 256][:, None]
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            E = np.sqrt(np.maximum(1.0 - a * a, 0.0))
+            F = np.sqrt(np.maximum(a * a - 1.0, 0.0))
+            # a < 1: sinh(Ez)/(E sinh z) written with exponentials (no overflow at large z)
+            f_lt = (np.exp((E - 1) * zz) - np.exp(-(E + 1) * zz)) / (np.where(E > 0, E, 1.0) * den)
+            f_gt = np.sin(F * zz) / (np.where(F > 0, F, 1.0) * shz)
+            f_eq = zz / shz
+            f = np.where(a < 1.0, f_lt, np.where(a > 1.0, f_gt, f_eq))
+            f = np.where(small, 1.0, f)
+        I1 = f @ wz
+        I2 = f @ (wz * z)
+        out[i0:i0 + 256] = 2.0 / x * (I1 - I2 / x)
+    return out.reshape(q.shape)
 
 
 class KratkyPorodChain:

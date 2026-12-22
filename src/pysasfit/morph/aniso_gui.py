@@ -30,6 +30,11 @@ __all__ = ["AnisoWindow", "main"]
 MATRIX_FORMATS = {"VTK structured points (*.vtk)": ".vtk", "TIFF stack (*.tif)": ".tif", "NumPy (*.npy)": ".npy"}
 
 
+def _default_cmap():
+    from ..core import colormaps
+    return colormaps.default()
+
+
 def _fig():
     f = Figure(figsize=(6, 4), layout="constrained")
     return f, FigureCanvasQTAgg(f)
@@ -400,7 +405,7 @@ class AnisoWindow(QtWidgets.QMainWindow):
         vmin, vmax = np.percentile(d.I[pos], [2, 99.8]) if pos.any() else (1e-3, 1)
         norm = LogNorm(vmin=max(vmin, vmax * 1e-6), vmax=vmax)
         ax = axs[0]
-        ax.scatter(d.qx[pos], d.qy[pos], c=d.I[pos], s=2, marker="s", norm=norm, cmap="viridis", linewidths=0)
+        ax.scatter(d.qx[pos], d.qy[pos], c=d.I[pos], s=2, marker="s", norm=norm, cmap=_default_cmap(), linewidths=0)
         t = np.radians(self.axis.value() if res is None else res.axis_deg)
         qm = float(d.q.max())
         ax.plot([-qm * np.cos(t), qm * np.cos(t)], [-qm * np.sin(t), qm * np.sin(t)], "--", color="magenta", lw=1)
@@ -412,7 +417,8 @@ class AnisoWindow(QtWidgets.QMainWindow):
             e1, e2, Md = folded_map(res, "data")
             _, _, Mm = folded_map(res, "model")
             for a2, M, title in ((axs[1], Md, "data (folded)"), (axs[2], Mm, "level-cut model")):
-                im = a2.pcolormesh(e1, e2, np.where(M > 0, M, np.nan).T, norm=norm, cmap="viridis", shading="flat")
+                im = a2.pcolormesh(e1, e2, np.where(M > 0, M, np.nan).T, norm=norm, cmap=_default_cmap(),
+                                   shading="flat")
                 a2.set_aspect("equal")
                 a2.set_xlabel("q_∥ (along the axis)")
                 a2.set_ylabel("q_⊥")
