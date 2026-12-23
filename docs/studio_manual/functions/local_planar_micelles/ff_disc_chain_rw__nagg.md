@@ -63,6 +63,13 @@ $$
 
 **Parametrisation n_agg, V_core.** $L_c = 2n_{\rm agg}V_{\rm core}/(1-x_{\rm solv})$.
 
+**Check against the scattering equations** (pySEBpolymers: a solid cylinder of diameter $D$ and thickness $L_c$ with
+$N$ Gaussian polymers attached by one end at random points on either face, $d = 0$). $I(0)$ is the same, which
+checks the material balance $L_c(1 - x_{\rm solv}) = 2n_{\rm agg}V_{\rm core}$ with $N = 2Sn_{\rm agg}$. For
+$D = 120$ nm, $L_c = 4$ nm, $R_g = 2$ nm and $N = 904$ the three parametrisations of the same disc agree with the
+scattering equations to 1.5 % for $q < 0.5$ nm$^{-1}$ and to 5 % up to 3 nm$^{-1}$ (local planar approximation; it
+improves with $D$).
+
 **Forward scattering.** $I(0) = N^2(r_s + r_c)^2$.
 
 ## Parameters
@@ -119,6 +126,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for nagg = p[0]
 - The intensity is that of one object (multiply by the number density).
 - The local planar approximation needs a radius of curvature ≫ L_core + 2R_g.
 - The same number of chains per area is assumed on both faces (for a strongly curved vesicle the outer face would carry more).
+- The libsasfit functions DISC+Chains(RW), _Lc and _nagg give the same intensity (_Lc and _nagg since 2026-12-23: they lacked the factor 2 of the material balance).
 
 ## History
 

@@ -102,6 +102,10 @@ y = f.intensity(x, p)  # f(x)
 
 - The same shape as the generalized Gaussian 2 peak, with another parameter order.
 
+## History
+
+- 2026-12-23 (C): the amplitude version was a stub that returned 0; now the area version normalised to the height A at the mode, as the port (agreement 10⁻¹⁴).
+
 ## References
 
 1. Hosking, J. R. M. & Wallis, J. R. (1997). Regional Frequency Analysis: an Approach Based on L-Moments. Cambridge University Press. (Generalized normal, generalized extreme value.)

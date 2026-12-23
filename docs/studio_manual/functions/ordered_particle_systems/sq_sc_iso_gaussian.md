@@ -142,6 +142,7 @@ S = f.intensity(q, p)
 
 - 2026-11-28 (C): the argument of K of the Pearson VII shape is (B g/Δψ)², as the peak shape requires (was (B/Δψ)² (g/Δψ)²).
 - 2026-12-13 (port): peaks, K, Debye–Waller factor and prefactors come from `pysasfit.scatter.ops_core`, shared with pySCAtter; K in closed form (before: adaptive quadrature).
+- 2026-12-23 (C): K of the Lorentzian and Pearson VII shapes by Gauss–Legendre quadrature instead of truncated series (up to 5·10⁻⁶ off for the Pearson VII shape with ν = 1).
 
 ## References
 

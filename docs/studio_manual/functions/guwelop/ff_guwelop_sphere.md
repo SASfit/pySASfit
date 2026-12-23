@@ -19,7 +19,7 @@
 | **C source** | `src/plugins/guwelop/sasfit_ff_guwelop_sphere.c` |
 | **Python port** | `pysasfit.studio.ports.guwelop` |
 | **Orientation** | isotropic (depends only on the modulus q of the scattering vector) |
-| **Validation** | Port and C function agree to a relative deviation ≤ 3e-07 (the C code integrates numerically with SASfit's precision setting). |
+| **Validation** | Port and C function agree to a relative deviation ≤ 1e-07. |
 
 ## Description
 
@@ -117,8 +117,12 @@ F = f.amplitude(q, p)  # scattering amplitude
 
 ## Notes
 
-- The Fourier integrals use Gauss–Legendre panels at quantiles of F, graded towards 0, fine enough for the kernel oscillations.
-- Port notes: C cuts η at the quantile 1 - nriq of F (SASfit setting), the port at 1 - 1e-14
+- The Fourier integrals use Gauss–Legendre panels at quantiles of F, graded towards 0, fine enough for the kernel oscillations (C and port).
+- Port notes: C fixed 2026-12-23: the port's quantile panels (cut at 1 - 1e-14, was 1 - nriq) and N (1 - F)
+
+## History
+
+- 2026-12-23 (C): the four functions computed N (1 − N F) instead of N (1 − F) since 2026-11-24, when sasfit_sd_p_guwelop_f began to return N F (wrong for N ≠ 1); fixed. The Fourier integrals now use the quantile panels of the port (sasfit_integrate up to the quantile 1 − nriq lost accuracy for qλ > 15).
 
 ## References
 

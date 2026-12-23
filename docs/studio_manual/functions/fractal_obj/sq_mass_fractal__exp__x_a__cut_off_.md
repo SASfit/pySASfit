@@ -16,7 +16,7 @@
 | **C source** | `src/plugins/fractal_obj/sasfit_sq_mass_fractal__exp__x_a__cut_off_.c` |
 | **Python port** | `pysasfit.studio.ports.sqother` |
 | **Orientation** | isotropic (depends only on the modulus q of the scattering vector) |
-| **Validation** | Port and C function agree to a relative deviation ≤ 1e-05 (the C code integrates numerically with SASfit's precision setting). |
+| **Validation** | Port and C function agree to a relative deviation ≤ 1e-09. |
 
 ## Description
 
@@ -54,8 +54,9 @@ S(q) = 1 + \frac{D}{r_0^D}\int_0^\infty r^{D-1}\,e^{-(r/\xi)^\alpha}\,\frac{\sin
 \qquad S(0) = 1 + \frac{D}{\alpha}\,\Gamma\Big(\frac D\alpha\Big)\Big(\frac{\xi}{r_0}\Big)^{D}.
 $$
 
-For $q\xi > 100$ the integral is evaluated at $q\xi = 100$ and continued with the fractal power law
-$(q\xi)^{-D}$. The port reproduces the Teixeira and Gaussian closed forms for $\alpha = 1, 2$ to $10^{-11}$.
+The integral is evaluated at all $q$ with a Gauss–Jacobi panel at $r = 0$ (weight $r^{D-1}$) and Gauss–Legendre
+panels that resolve $\sin qr$ beyond (until 2026-12-23 C continued it beyond $q\xi = 100$ with the power law
+$(q\xi)^{-D}$, up to 2 % off in $S - 1$). The port reproduces the Teixeira and Gaussian closed forms for $\alpha = 1, 2$ to $10^{-11}$.
 
 ## Parameters
 
@@ -108,10 +109,12 @@ S = f.intensity(q, p)
 - α ≤ 0 is refused (α = 0 makes the integral diverge).
 - Unlike the closed forms this function does not require ξ ≥ r₀.
 - A sharper cut-off than the exponential often fits a narrow Guinier-to-power-law crossover better; Besselink & ten Elshof (2014) relate the sharpness to the polydispersity of the aggregates (Schulz-type cut-off, not in SASfit).
+- Port notes: C fixed 2026-12-23: integrates by panels at all q (extrapolated (q ξ)^-D beyond q ξ = 100)
 
 ## History
 
 - 2026-12-13 (C): q is kept in a local copy of the parameters; it was written into p[MAXPAR−1] of the caller's parameter block (a race when threads share it). Errors of the numerical integration are passed on. α = 0 is refused (the check was α < 0).
+- 2026-12-23 (C and port): integrated at all q by panels; before, the power law (qξ)^−D was extrapolated beyond qξ = 100, which dropped the cut-off corrections (up to 2 % in S − 1).
 
 ## References
 

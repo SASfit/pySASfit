@@ -100,7 +100,11 @@ y = f.intensity(x, p)  # f(x)
 
 ## Notes
 
-- Mode ln σ (ξ > −1); ξ = 0: p = e^(x − e^(x/σ))/σ.
+- Mode ln σ (ξ > −1); ξ = 0: p = e^(x − e^(x/σ))/σ. The amplitude version refuses ξ < −1 (no finite maximum).
+
+## History
+
+- 2026-12-23 (C): the amplitude version was a stub that returned 0; now the area version normalised to the height A at the mode, as the port (agreement 10⁻¹⁴).
 
 ## References
 

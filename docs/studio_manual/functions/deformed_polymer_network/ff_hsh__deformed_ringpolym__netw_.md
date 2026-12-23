@@ -78,7 +78,7 @@ $R_g$ is the radius of gyration of the **linear** chain of the same length; the 
 (the undeformed limit is the Casassa ring with that radius, checked to 10⁻¹⁵).
 
 **Numerics.** $\ln K$ is evaluated without the cancellation of $-ax + a\xi(1 - e^{-x/\xi})$ (as
-$-a\xi(u - 1 + e^{-u})$, $u = x/\xi$, with `expm1`). The integrand is concentrated at small $x$ for large $qR_g$: the
+$-a\xi(u - 1 + e^{-u})$, $u = x/\xi$, with `expm1`; port, and C since 2026-12-23). The integrand is concentrated at small $x$ for large $qR_g$: the
 port splits the integral where $\ln K < -45$ and integrates both parts with tanh–sinh quadrature; C uses
 `sasfit_integrate`.
 
@@ -155,6 +155,7 @@ I = f.intensity(q, p)
 
 - 2026-11-17: the WE functions checked ψ < 0 on the scratch value of the previous call.
 - 2026-12-18: q and ψ are kept in a local copy of the parameters (were written into p[MAXPAR−2..−1] of the caller); integration errors are passed on.
+- 2026-12-23: ln K without cancellation (expm1) also in C; C and port agree to 10⁻¹⁵.
 
 ## References
 

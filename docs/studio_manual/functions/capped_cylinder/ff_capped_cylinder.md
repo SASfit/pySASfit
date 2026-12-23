@@ -16,7 +16,7 @@
 | **C source** | `src/plugins/capped_cylinder/sasfit_ff_capped_cylinder.c` |
 | **Python port** | `pysasfit.studio.ports.opo` |
 | **Orientation** | isotropic (depends only on the modulus q of the scattering vector) |
-| **Validation** | Port and C function agree to a relative deviation ≤ 1e-06 (the C code integrates numerically with SASfit's precision setting). |
+| **Validation** | Port and C function agree to a relative deviation ≤ 1e-07. |
 
 ## Description
 
@@ -41,7 +41,9 @@ A = \pi r^2L\,j_0\big(\tfrac{qL}{2}\cos\alpha\big)\Lambda(qr\sin\alpha)
  \frac{J_1\big(qR_c\sin\alpha\sqrt{1-t^2}\big)}{qR_c\sin\alpha\sqrt{1-t^2}}\,\mathrm dt,
 $$
 
-$I = \eta^2\langle\int_0^1 A^2\,\mathrm d\cos\alpha\rangle_{r,L}$.
+$I = \eta^2\langle\int_0^1 A^2\,\mathrm d\cos\alpha\rangle_{r,L}$. As in the C code, only the cylinder radius is
+distributed; the caps keep the radius $R_c$ of the median r. The log-normal averages use 48-point Gauss–Hermite
+quadrature in ln r and ln L, the orientation and the cap integral Gauss–Legendre rules (C and port).
 
 ## Parameters
 
@@ -92,7 +94,11 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for r = p[0]
 ## Notes
 
 - The port requires σ_r, σ_L > 0 as the C code (log-normal integration).
-- Port notes: log-normal of R and L by Gauss-Hermite (C: cubature over find_LogNorm_int_range; c_compat=True integrates over that range)
+- Port notes: log-normal of R and L by Gauss-Hermite (C fixed 2026-12-23: the same rules, before cubature over find_LogNorm_int_range; c_compat=True reproduces that range)
+
+## History
+
+- 2026-12-23 (C): Gauss–Hermite / Gauss–Legendre rules as in the port instead of sasfit_cubature over the truncated ranges of find_LogNorm_int_range (which took minutes per q); C and port agree to 10⁻⁹.
 
 ## References
 

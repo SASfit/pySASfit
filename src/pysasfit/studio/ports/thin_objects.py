@@ -33,8 +33,10 @@ P' = <2 (π R/q)² (1 - 2 J1(2qR)/(2qR))>, P'(0) = <(π R²)²>):
 Thin closed shells (batch 8, 2026-11-24), P = Pcs · P':
 
 * ``ff_ellsh_sd_homoxs``, ``ff_ellsh_sd_bilayergauss``: P' of an infinitely thin spheroidal shell (semi-axes
-  R, R, εR; surface S), <(S j0(q R √(sin²α + ε² cos²α)))²> over α and a log-normal R; amplitudes (``_f``) as
-  products of the averaged amplitudes (as C); volume <S> t;
+  R, R, εR), <F²> over α and a log-normal R, with the amplitude per thickness F of the thin limit t → 0 of the shell
+  between (R, R, εR) and (R+t, R+t, εR+t) of ff_ellipsoidal_shell_0 (since 2026-12-23, C and port; see
+  ``thin_ellipsoidal_shell_amp``); amplitudes (``_f``) as products of the averaged amplitudes (as C); volume
+  <V'> t with V' = 4π/3 R²(1 + 2ε);
 * ``ff_cylsh_sd_homoxs``, ``ff_cylsh_sd_bilayergauss``: P' of an infinitely thin closed cylindrical shell
   (radius R, height H): <(2π R² Λ(qR sin α) cos(qH cos α/2) + 2π R H J0(qR sin α) j0(qH cos α/2))²> over α and
   log-normal R, H (C has no amplitude and volume).
@@ -53,6 +55,9 @@ ff_disc_sd_homoxs used half of its R0 parameter as the disc radius (named D in t
 ff_disc_sd_bilayergauss); Pcs:BilayerGauss used an uninitialised parameter structure for the log-normal.
 Batch 8: Pcs:BilayerGauss had no amplitude (``_f`` returned 0, so ellsh_sd_bilayergauss_f was 0); the volume of
 ellsh_sd_bilayergauss was (4π R0/3)³ e^{9σ²/2} (not a volume), that of ellsh_sd_homoxs 0 — both are <S> t now.
+2026-12-23 (C and port): the thin spheroidal shell used S j0(q R(α)), the thin limit of a scaled (homothetic) shell,
+with a wrong surface S (ε/e instead of ε²/e for ε < 1, ae/tan instead of ae/sin for ε > 1: −35 % … +28 % in S);
+it now is the thin limit of ff_ellipsoidal_shell_0 (I(0) = (Δη t 4π/3 R²(1 + 2ε))²), volume <V'> t.
 """
 
 from __future__ import annotations
@@ -354,23 +359,45 @@ ff_worm_kholodenko_sd_ellcylsh = _worm_sd(kholodenko, kholodenko_layout=True)
 
 # ------------------------------------------------------------------------------------------------ batch 8: thin shells
 def _ell_surface(R, eps):
-    """Surface of a spheroid with semi-axes (R, R, εR)."""
+    """Surface of a spheroid with semi-axes (R, R, εR) (C before 2026-12-23: ε/e and ae/tan, wrong)."""
     R = np.asarray(R, float)
     if eps < 1.0:
-        ae = math.acos(eps)
-        return 2.0 * math.pi * R * R * (1.0 + eps * math.atanh(math.sin(ae)) / math.sin(ae))
+        e = math.sqrt(1.0 - eps * eps)
+        return 2.0 * math.pi * R * R * (1.0 + eps * eps * math.atanh(e) / e)
     if eps > 1.0:
-        ae = math.acos(1.0 / eps)
-        return 2.0 * math.pi * R * R * (1.0 + eps * ae / math.tan(ae))
+        e = math.sqrt(1.0 - 1.0 / (eps * eps))
+        return 2.0 * math.pi * R * R * (1.0 + eps * math.asin(e) / e)
     return 4.0 * math.pi * R * R
+
+
+def _ell_dvdt(eps):
+    """Volume per thickness of the thin shell (R, R, εR) → (R+t, R+t, εR+t) for R = 1: 4π/3 (1 + 2ε)."""
+    return 4.0 * math.pi / 3.0 * (1.0 + 2.0 * eps)
+
+
+def thin_ellipsoidal_shell_amp(x, eps, alpha):
+    """Amplitude per thickness of the thin spheroidal shell (semi-axes 1, 1, ε) at x = q R √(sin²α + ε² cos²α):
+    the thin limit of ff_ellipsoidal_shell_0, d/dt [V(t) Φ(q r(t))] = V' Φ(x) + 3 V (r'/r)(sin x/x − Φ(x)),
+    V = 4π/3 ε, V' = 4π/3 (1 + 2ε), r r' = ε cos²α + sin²α; times R² for radius R. 4π sin x/x for ε = 1."""
+    x = np.asarray(x, float)
+    s2 = np.sin(alpha) ** 2
+    g2 = s2 + (eps * np.cos(alpha)) ** 2
+    small = np.abs(x) < 0.1
+    xs = np.where(small, 1.0, x)
+    x2 = x * x
+    phi = np.where(small, 1.0 + x2 * (-1 / 10 + x2 * (1 / 280 + x2 * (-1 / 15120 + x2 * (1 / 1330560 - x2 / 172972800)))),
+                   3.0 * (np.sin(xs) - xs * np.cos(xs)) / xs**3)  # fmt: skip
+    w = np.where(small, x2 * (-1 / 15 + x2 * (1 / 210 + x2 * (-1 / 7560 + x2 * (1 / 498960 - x2 / 51891840)))),
+                 np.sin(xs) / xs - phi)  # fmt: skip
+    return 4.0 * math.pi / 3.0 * ((1.0 + 2.0 * eps) * phi + 3.0 * eps * (eps * (1.0 - s2) + s2) / g2 * w)
 
 
 def thin_ellipsoidal_shell_pprime(q, R, eps, sigma, power=2):
     """P'(q) of an infinitely thin spheroidal shell (semi-axes R, R, εR), log-normal R (median R, width σ):
-    <(S j0(q R √(sin²α + ε² cos²α)))^power> over α (weight sin α on [0, π/2]) and R. P'(0) = <S²>."""
+    <(R² F(q R √(sin²α + ε² cos²α)))^power> over α (weight sin α on [0, π/2]) and R, F = thin_ellipsoidal_shell_amp
+    (the thin limit of ff_ellipsoidal_shell_0). P'(0) = (4π/3 (1 + 2ε))² <R⁴>."""
     q = np.atleast_1d(np.asarray(q, float))
     sigma = abs(sigma)
-    S0 = float(_ell_surface(1.0, eps))
     out = np.empty(q.shape)
     for i, qi in enumerate(q):
         nu, wn = _lognorm_axis(sigma, qi * R * max(1.0, eps), 2.0 * power * sigma ** 2)
@@ -384,7 +411,7 @@ def thin_ellipsoidal_shell_pprime(q, R, eps, sigma, power=2):
             al, wa = np.array([math.pi / 2.0]), np.ones(1)
         g = np.sqrt(np.sin(al) ** 2 + (eps * np.cos(al)) ** 2)[:, None]
         r = R * nu[None, :]
-        F = S0 * r * r * _j0(qi * r * g)
+        F = r * r * thin_ellipsoidal_shell_amp(qi * r * g, eps, al[:, None])
         out[i] = wa @ (F ** power) @ wn
     return out
 
@@ -471,10 +498,11 @@ def ff_ellsh_sd_bilayergauss_f(q, p):
 
 
 def ellsh_volume(x, p, dist=0):
-    """Mean shell volume <S(R)> t = S(R0, ε) exp(2 σ_R0²) t (dist replaces p[dist] by x)."""
+    """Mean shell volume <V'(R)> t = 4π/3 R0² (1 + 2ε) exp(2 σ_R0²) t (dist replaces p[dist] by x); the volume of the
+    thin shell (R, R, εR) → (R+t, R+t, εR+t) of ff_ellipsoidal_shell_0 (C and port since 2026-12-23; was <S> t)."""
     x = np.asarray(x, float)
     v = [np.where(dist == k, x, p[k]) for k in range(5)]
-    return float(_ell_surface(1.0, float(np.asarray(v[4]).ravel()[0]))) * v[2] ** 2 * np.exp(2.0 * v[3] ** 2) * np.abs(v[0])
+    return _ell_dvdt(v[4]) * v[2] ** 2 * np.exp(2.0 * v[3] ** 2) * np.abs(v[0])
 
 
 def ff_cylsh_sd_homoxs(q, p):
@@ -580,14 +608,16 @@ SPECS = [
               {0: (1.0, 8.0, "log"), 2: (10.0, 200.0, "log"), 4: (0.3, 3.0, "log"), 6: (-1.0, 3.0, "lin"),
                7: (-1.0, 1.0, "lin")}, amplitude=ff_ellsh_sd_homoxs_f, volume=ellsh_volume,
               source=_SRC + "ellsh_sd_homoxs.c", reduced=lambda q, p: np.asarray(q, float) * abs(p[2]),
-              reduced_label="q R0", rtol=1e-9, c_integrates=True, group=_GROUP),
+              reduced_label="q R0", rtol=1e-9, c_integrates=True, group=_GROUP,
+              notes="C fixed 2026-12-23: thin limit of ff_ellipsoidal_shell_0 (was S j0(q r(α)) with a wrong surface S)"),
     make_spec("ff_ellsh_sd_bilayergauss", ff_ellsh_sd_bilayergauss,
               ["t", "sigma_t", "R0", "sigma_R0", "epsilon", "dummy", "sigma_out", "b_out", "sigma_core", "b_core"],
               {0: (2.0, 8.0, "log"), 2: (10.0, 200.0, "log"), 4: (0.3, 3.0, "log"), 6: (0.2, 2.0, "log"),
                7: (-1.0, 1.0, "lin"), 8: (0.2, 2.0, "log"), 9: (-1.0, 1.0, "lin")},
               amplitude=ff_ellsh_sd_bilayergauss_f, volume=ellsh_volume, source=_SRC + "ellsh_sd_bilayergauss.c",
               reduced=lambda q, p: np.asarray(q, float) * abs(p[2]), reduced_label="q R0", rtol=1e-9,
-              c_integrates=True, group=_GROUP),
+              c_integrates=True, group=_GROUP,
+              notes="C fixed 2026-12-23: thin limit of ff_ellipsoidal_shell_0 (was S j0(q r(α)) with a wrong surface S)"),
     make_spec("ff_cylsh_sd_homoxs", ff_cylsh_sd_homoxs,
               ["t", "sigma_t", "R", "sigma_R", "H", "sigma_H", "eta_l", "eta_sol"],
               {0: (1.0, 8.0, "log"), 2: (5.0, 100.0, "log"), 4: (10.0, 300.0, "log"), 6: (-1.0, 3.0, "lin"),

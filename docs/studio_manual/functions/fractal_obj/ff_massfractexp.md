@@ -97,11 +97,12 @@ I = f.intensity(q, p)
 
 ## Notes
 
-- Beyond qξ = 100 (50) the C versions of the two aggregate functions extrapolate a power law; the port integrates for all q.
+- The two aggregate functions are integrated at all q (Gauss–Jacobi panel at 0, Gauss–Legendre panels resolving sin qx beyond), in C and in the port.
 
 ## History
 
 - 2026-11-18: massfractgauss overflowed for large q R_g (Kummer transformation now) (C fixed).
+- 2026-12-23: the two aggregate functions extrapolated the power law (qξ)^−D beyond qξ = 100 (exp^α) and 50 (overlapping spheres) in C, which lost the cut-off corrections; C now integrates at all q like the port (agreement 10⁻¹¹) and no longer writes q and ξ into the caller's parameters.
 
 ## References
 

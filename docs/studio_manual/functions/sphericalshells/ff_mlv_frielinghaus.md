@@ -16,7 +16,7 @@
 | **C source** | `src/plugins/sphericalshells/sasfit_ff_mlv_frielinghaus.c + sasfit_common/f2c_utils/sasfit_th36.c` |
 | **Python port** | `pysasfit.studio.ports.last` |
 | **Orientation** | isotropic (depends only on the modulus q of the scattering vector) |
-| **Validation** | Port and C function agree to a relative deviation ≤ 5e-05. |
+| **Validation** | Port and C function agree to a relative deviation ≤ 1e-10. |
 
 ## Description
 
@@ -43,7 +43,7 @@ $$
 
 evaluated by the recursion $G_1 = 0$, $G_j = K(G_{j-1} + a_{j-1})$, $s_v = (\sum a_j^2 + 2\sum a_jG_j)/(qr_0)^2$;
 the radius is Schulz–Zimm distributed (parameter zz). The C function (theory 36 "vesicle4" of the old Fortran
-code, single precision) fixes φ = 10²⁰ and the background to 0.
+code, double precision since 2026-12-23) fixes φ = 10²⁰ and the background to 0.
 
 ## Parameters
 
@@ -93,11 +93,12 @@ I = f.intensity(q, p)
 
 ## Notes
 
-- Port notes: theory 36 'vesicle4' (H. Frielinghaus, PRE 76, 051603 (2007); S(Q) from eq. 11, stable for all Rshift); phi = 1e20 and background 0 fixed as in C; C computes in single precision (c_compat reproduces the float rounding of q, ln Gamma and the result)
+- Port notes: theory 36 'vesicle4' (H. Frielinghaus, PRE 76, 051603 (2007); S(Q) from eq. 11, stable for all Rshift); phi = 1e20 and background 0 fixed as in C; C fixed 2026-12-23: double precision (was single: q, ln Gamma and the result; c_compat=True reproduces that rounding)
 
 ## History
 
 - 2026-12-10: the 31-term closed form of the shell structure factor (which lost all digits for K near 1) was replaced by the recursion in C and port; the clamp R_shift ≥ R_main/2 was removed.
+- 2026-12-23 (C, libsasfit): th36 computes in double precision; q, ln Γ and the result were rounded to single precision (errors ~10⁻⁶ … 5·10⁻⁵). C and port agree to 10⁻¹³.
 
 ## References
 

@@ -36,7 +36,7 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 | 15z8 – 15z10 | 2026-12-18 | branched polymers, confined chains, Hammouda branched, deformed polymers, networks, reptating chain |
 | 15z11 | 2026-12-19 | shear flow (shearflow, shearflow_polymers_lin), randomly oriented stretched gGc |
 | 15z12 | 2026-12-19 | shearflow_lin_g2 normalised; R_g convention of the ring shear-flow functions in the headers |
-| (edited in place, no patch) | 2026-12-23 | two Yukawa root search; fixes of the Python ports carried over to C (generalized distributions `_ampl_`, guwelop, vesicle_peg_laplace, Frielinghaus th36 in double precision incl. `libsasfit`; precision items in {doc}`sasfit_numerics`); `libsasfit` DISC+Chains(RW)_Lc/_nagg factor 2 |
+| (edited in place, no patch) | 2026-12-23 | two Yukawa root search; fixes of the Python ports carried over to C (generalized distributions `_ampl_`, guwelop, vesicle_peg_laplace, Frielinghaus th36 in double precision incl. `libsasfit`; precision items in {doc}`sasfit_numerics`); `libsasfit` DISC+Chains(RW)_Lc/_nagg factor 2; thin spheroidal shells (`libsasfit` and thin_objects) as the thin limit of `ff_ellipsoidal_shell_0` |
 
 ## Errors that affect many functions
 
@@ -123,7 +123,20 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
   - ROD+Exp read the solvent fraction from p6 in the plain variant, and Nagg = n_agg·H instead of n_agg·S;
   - rods gave NaN at q = 0, and very_long_cyl_w_gauss_chains returned 1.
 - **local_planar_micelles:** all 12 functions were stubs; they are implemented now.
-- **libsasfit (not fixed, noted):** ThinEllShell surface (ε/e instead of ε²/e; ae/tan instead of ae/sin).
+- **Thin spheroidal shells (fixed 2026-12-23):** `libsasfit` EllSh+SD+homoXS and EllSh+SD+homoXS(S), and the
+  thin_objects functions `ff_ellsh_sd_homoxs`, `ff_ellsh_sd_bilayergauss` and `sq_p__q___thin_ellipsoidal_shell`.
+  - The amplitude was S j0(q r(α)), the thin limit of a shell whose thickness grows with the radius (homothetic).
+    For ε ≠ 1 it differed from `ff_ellipsoidal_shell_0` with a thin shell by up to a factor 2 near the minima.
+  - S was not the surface of the spheroid (ε/e instead of ε²/e, ae/tan instead of ae/sin), also in the R₀(S) of the
+    (S) variants.
+  - Now the amplitude per thickness is the limit t → 0 of the shell between (R, R, εR) and (R+t, R+t, εR+t) of
+    `ff_ellipsoidal_shell_0`: F = V′Φ(x) + 3V(r′/r)(j₀(x) − Φ(x)), with V = 4π/3·εR³, V′ = 4π/3·R²(1 + 2ε),
+    Φ(x) = 3(sin x − x cos x)/x³, x = qR(sin²α + ε²cos²α)^{1/2} and r r′ = R²(ε cos²α + sin²α). A series is used for
+    x < 0.1. The ellsh `_v` is the same V′R²t.
+  - For a sphere the result is unchanged.
+  - The `libsasfit` (S) variant returned 0 for σ_S = 0, because it read R from an unset parameter slot.
+  - C and port agree to 10⁻¹⁵ for σ = 0. The thin limit agrees with `ff_ellipsoidal_shell_0` to O(t/R).
+  - The cheaper choice was taken: averaging `ff_ellipsoidal_shell_0` over a homothetic shell would be 50–360× slower.
 - **libsasfit DISC+Chains(RW)_Lc and _nagg (fixed 2026-12-23):** all three DISC functions put the chains on both
   faces, N = 2·S·n_agg (n_agg per face), so the core of thickness L_core holds 2·n_agg core blocks per face area:
   L_core(1 − x) = 2·n_agg·V_core, as in the plain variant and the local_planar_micelles plugin. _Lc and _nagg used
@@ -341,7 +354,6 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 - DLCA/RLCA: the fitted parameter functions give g(r) < 0 for N < 4 (DLCA) or N < 3 (RLCA). Should N have a lower
   bound?
 - The one_yukawa 7th parameter.
-- The libsasfit ThinEllShell surface (see above).
 - ROD+R^-a (rod__r__a, _rc, _nagg; libsasfit and plugin): the self term of the corona, sin(ν atan x)/(ν x (1+x²)^{ν/2}) with ν = 2(1 − α), is a Gamma-distribution average of sinc(qtu) and exists only for α < 3/2; at α = 3/2 it is 1 for all q, above it grows with q. Reject α ≥ 3/2, or use another self term?
 - peak_voigt_area / peak_voigt_amplitude: σ is the Gaussian FWHM in the area version but the Gaussian standard deviation in the amplitude version (factor 2√(2 ln 2) = 2.355). Unify (which meaning?) or rename the parameter in one of them?
 - sq_p__q___worm_ps3_PRISM1: the direct correlation function c(q) = j0(q R_c) exp(−q²σ²) uses σ = exp(R_c/2 − 2), which grows exponentially with R_c (σ ≈ 10¹⁰ nm for the default R_c = 50 nm). Then c(q) ≈ 0 for every q > 0 and the interaction has no effect. This form is not in Pedersen & Schurtenberger 2004 (J. Polym. Sci. B 42, 3081; rod-like c(q) with parametrised R_g, or hard-sphere c(q)). Which σ was intended (e.g. σ = R_c/2)?

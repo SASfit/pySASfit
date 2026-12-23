@@ -98,6 +98,10 @@ y = f.intensity(x, p)  # f(x)
 
 - Mode η((p − 1) + √((p − 1)² + θ²))/θ.
 
+## History
+
+- 2026-12-23 (C): the amplitude version was a stub that returned 0; now the area version normalised to the height A at the mode, as the port (agreement 10⁻¹⁴).
+
 ## References
 
 1. Johnson, N. L., Kotz, S. & Balakrishnan, N. (1994, 1995). Continuous Univariate Distributions, Vols. 1 and 2, 2nd ed. New York: Wiley.

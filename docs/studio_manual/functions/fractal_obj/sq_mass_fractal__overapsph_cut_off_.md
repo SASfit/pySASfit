@@ -16,7 +16,7 @@
 | **C source** | `src/plugins/fractal_obj/sasfit_sq_mass_fractal__overapsph_cut_off_.c` |
 | **Python port** | `pysasfit.studio.ports.sqother` |
 | **Orientation** | isotropic (depends only on the modulus q of the scattering vector) |
-| **Validation** | Port and C function agree to a relative deviation ≤ 1e-05 (the C code integrates numerically with SASfit's precision setting). |
+| **Validation** | Port and C function agree to a relative deviation ≤ 1e-09. |
 
 ## Description
 
@@ -60,7 +60,8 @@ $$
 S(0) = 1 + \frac{D}{r_0^D}\int_0^{2\xi} r^{D-1}h\,dr = 1 + \frac{3}{(D+1)(D+3)}\Big(\frac{2\xi}{r_0}\Big)^{D}.
 $$
 
-For $q\xi > 50$ the integral is evaluated at $q\xi = 50$ and continued with $(q\xi)^{-D}$.
+The integral is evaluated at all $q$ by panels as above (until 2026-12-23 C continued it beyond $q\xi = 50$ with
+$(q\xi)^{-D}$).
 
 ## Parameters
 
@@ -110,10 +111,12 @@ S = f.intensity(q, p)
 ## Notes
 
 - The sharp end of the correlations at 2ξ produces weak oscillations of S(q) around qξ ≈ π.
+- Port notes: C fixed 2026-12-23: integrates by panels at all q (extrapolated (q ξ)^-D beyond q ξ = 50)
 
 ## History
 
 - 2026-12-13 (C): q is kept in a local copy of the parameters; it was written into p[MAXPAR−1] of the caller's parameter block (a race when threads share it). Errors of the numerical integration are passed on.
+- 2026-12-23 (C and port): integrated at all q by panels; before, the power law (qξ)^−D was extrapolated beyond qξ = 50, which dropped the cut-off corrections (up to 2 % in S − 1).
 
 ## References
 

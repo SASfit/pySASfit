@@ -103,6 +103,10 @@ y = f.intensity(x, p)  # f(x)
 
 - Barndorff-Nielsen's family; λ = 1 hyperbolic, λ = −1/2 normal inverse Gaussian. K the modified Bessel function of the second kind.
 
+## History
+
+- 2026-12-23 (C): the amplitude version was a stub that returned 0; now the area version normalised to the height A at the maximum (scan and golden section), as the port (agreement 10⁻¹⁴).
+
 ## References
 
 1. Barndorff-Nielsen, O. (1977). Exponentially decreasing distributions for the logarithm of particle size. Proc. R. Soc. Lond. A 353, 401–419. [doi:10.1098/rspa.1977.0041](https://doi.org/10.1098/rspa.1977.0041)

@@ -483,7 +483,8 @@ def sq_p__q___thin_spherical_shell(q, p):
 
 
 def sq_p__q___thin_ellipsoidal_shell(q, p):
-    """p = [R, epsilon, sigma_R]: P'(q) of an infinitely thin spheroidal shell, log-normal R."""
+    """p = [R, epsilon, sigma_R]: P'(q) of an infinitely thin spheroidal shell, log-normal R (thin limit of
+    ff_ellipsoidal_shell_0 since 2026-12-23, C and port)."""
     q = _q(q)
     _to_check(p, "sq_p__q___thin_ellipsoidal_shell")
     _err(p[1] <= 0, "epsilon > 0 required")
@@ -960,7 +961,8 @@ SPECS += [
               group="sq"),
     make_spec("sq_p__q___thin_ellipsoidal_shell", sq_p__q___thin_ellipsoidal_shell, ["R", "epsilon", "sigma_R"],
               {0: (1.0, 100.0, "log"), 1: (0.3, 3.0, "log"), 2: (0.0, 0.0, "lin")}, rtol=1e-6,
-              source=_TO + "p__q___thin_ellipsoidal_shell.c", c_integrates=True, group="sq"),
+              source=_TO + "p__q___thin_ellipsoidal_shell.c", c_integrates=True, group="sq",
+              notes="C fixed 2026-12-23: thin limit of ff_ellipsoidal_shell_0 (was S j0(q r(α)) with a wrong surface S)"),
     make_spec("sq_p__q___thin_hollow_cylinder", sq_p__q___thin_hollow_cylinder, ["R", "H", "sigma_R", "sigma_H"],
               {0: (1.0, 100.0, "log"), 1: (1.0, 200.0, "log"), 2: (0.0, 0.0, "lin"), 3: (0.0, 0.0, "lin")},
               rtol=1e-6, source=_TO + "p__q___thin_hollow_cylinder.c", c_integrates=True, group="sq"),

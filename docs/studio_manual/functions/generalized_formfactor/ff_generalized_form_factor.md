@@ -30,7 +30,7 @@ $$
 I(q) = \eta^2a^{2\alpha}(qa)^{2\nu-\beta}\,4^{-\nu}\Big(\frac{{}_0F_1(;\nu+1;-(qa)^2/4)}{\Gamma(\nu+1)}\Big)^2,
 $$
 
-averaged over a log-normal a for σ_a ≠ 0. **Lesser generalised form factors** (`ff_lesser_generalized_form_factor`:
+averaged over a log-normal a for σ_a ≠ 0 (Gauss–Hermite quadrature in ln a). **Lesser generalised form factors** (`ff_lesser_generalized_form_factor`:
 a, σ_a, –, dim, s, p, η; `…2`: a, σ_a, α, –, s, p, η): amplitude
 $q^{-\gamma/2}\eta a^\alpha2^{-\nu}{}_0F_1(;\nu+1;-(qa)^2/4)/\Gamma(\nu+1)$ with $\gamma = s$, $\beta = p - s - 1$,
 $\nu = \beta/2$ and $\alpha = {\rm dim} - s$ (version 1) or α given (version 2): s is the dimensionality of the
@@ -82,11 +82,12 @@ I = f.intensity(q, p)
 ## Notes
 
 - The parameter γ of ff_generalized_form_factor is not used by the C code (open decision in sasfit_bugs.md).
-- Port notes: compared with sigma_a = 0 (C cuts the log-normal integral)
+- Port notes: C fixed 2026-12-23: log-normal average over a by the port's 48-point Gauss-Hermite rule (was cut)
 
 ## History
 
 - 2026-11-18: generalized_form_factor left its result uninitialised for σ_a ≠ 0 (C fixed: log-normal average).
+- 2026-12-23 (C): the log-normal averages of all three functions use 48-point Gauss–Hermite quadrature in ln a, as the port (were cut at find_LogNorm_int_range, ~3·10⁻⁴); agreement 10⁻¹³.
 
 ## References
 
