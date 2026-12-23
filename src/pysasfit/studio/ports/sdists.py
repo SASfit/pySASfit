@@ -17,6 +17,7 @@ docs/studio_manual/python_ports.md.
 from __future__ import annotations
 
 import math
+import warnings
 
 import numpy as np
 from scipy import integrate, interpolate, optimize, special, stats
@@ -35,11 +36,15 @@ def _qmoment(Q, k, kmax=math.inf):
         return np.inf
     g = lambda y: float(Q(np.array([min(max(y, 1e-300), 1.0 - 2.0**-53)]))[0]) ** k  # noqa: E731
     tot = 0.0
-    for a, b in ((0.0, 1e-6), (1e-6, 0.5), (0.5, 1 - 1e-6), (1 - 1e-6, 1.0)):
-        v, err = integrate.quad(g, a, b, limit=500, epsabs=0, epsrel=1e-12)
-        if not np.isfinite(v):
-            return np.nan
-        tot += v
+    # QUADPACK warns when 1e-12 is out of reach at the singular ends y -> 0, 1 (y resolves only ~1e-16 there); the
+    # moments of the sheets were checked against the integrals over the base variable: 1e-11 or better (2026-12-23)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", integrate.IntegrationWarning)
+        for a, b in ((0.0, 1e-6), (1e-6, 0.5), (0.5, 1 - 1e-6), (1 - 1e-6, 1.0)):
+            v, err = integrate.quad(g, a, b, limit=500, epsabs=0, epsrel=1e-12)
+            if not np.isfinite(v):
+                return np.nan
+            tot += v
     return tot
 
 

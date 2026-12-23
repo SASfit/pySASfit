@@ -526,7 +526,10 @@ $$
 $P$ the regularised lower incomplete gamma function. The support is the real line (the clipping to
 $[b_l, b_u]$ makes it a size distribution); the tails decay as $|x|^{-(1+\alpha)}$ ($x\to-\infty$) and
 $x^{-(1+1/\beta)}$ ($x\to\infty$), so moments of order $k < \min(\alpha, 1/\beta)$ exist.
-""", (6, [0.4, 0.7, 1.5]), history=["2026-12-11: implemented (the C function was a stub)."], refs=[D_GCE, TX],
+""", (6, [0.4, 0.7, 1.5]), history=["2026-12-11: implemented (the C function was a stub).",
+                                   ("2026-12-23: mean and variance of the port by quadrature over the gamma variable "
+                                    "u (y = P(α, u)), to machine precision (the quadrature of Q(y) over y reached ~1e-8).")],
+    refs=[D_GCE, TX],
     clip=(1, 2), kw=["T-R{Y}", "gamma", "Cauchy"]))
 SHEETS.append(S(
     "sd_ll_l_gl__", "LL-L{GL}: log-logistic–logistic{generalized lambda} distribution",

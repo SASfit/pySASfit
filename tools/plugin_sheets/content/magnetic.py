@@ -526,12 +526,13 @@ The functions return the decaying part $G(z) - G(0)$ (0 at z = 0):
 
 | function | G(z) | G(0) |
 |---|---|---|
-| `ff_gz_sphere` | $\pi R^4\eta^2\big[\sqrt{1-\xi^2}(2+\xi^2) + \xi^2(4-\xi^2)\ln\frac{\xi}{1+\sqrt{1-\xi^2}}\big]$, $\xi = z/2R \le 1$, 0 beyond | $2\pi R^4\eta^2$ |
+| `ff_gz_sphere` | $\pi R^4\eta^2 f(\xi)$, $\xi = z/2R$ | $2\pi R^4\eta^2$ |
 | `ff_gz_dab` | $G(0)\,u\,K_1(u)$, $u = z/\xi$ | $16\pi\xi^4\eta^2$ |
 | `ff_gz_generalized_dab` | $\frac{\eta^2V^2}{2\pi a^2\Gamma(3/2+H)}\big(\frac u2\big)^{H+1/2}K_{H+1/2}(u)$, $u = z/a$ | $\frac{\eta^2V^2}{2\pi a^2(1+2H)}$ |
 | `ff_gz_ggc` | $\frac{4\pi\beta^2}{(2\pi)^2\nu z^2}\big[w^{1/2\nu}\Gamma(1-\tfrac{1}{2\nu},w) - w^{1/\nu}\Gamma(1-\tfrac1\nu,w)\big]$ | $\frac{3\pi\beta^2}{(2\pi)^2(1-5\nu^2+4\nu^4)R_g^2}$ |
 
-with $V = (2a)^3\pi^{3/2}\,(H)_{3/2}$ (Pochhammer symbol) for the generalised DAB model and
+with $f(\xi) = \sqrt{1-\xi^2}\,(2+\xi^2) + \xi^2(4-\xi^2)\ln\frac{\xi}{1+\sqrt{1-\xi^2}}$ for $\xi \le 1$ and
+$f = 0$ beyond for the sphere, $V = (2a)^3\pi^{3/2}\,(H)_{3/2}$ (Pochhammer symbol) for the generalised DAB model and
 $w = \frac{3z^2}{4(1+3\nu+2\nu^2)R_g^2}$ for the generalised Gaussian coil. The generalised DAB model reduces to
 the DAB model for H = 1/2.
 """,

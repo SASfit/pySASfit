@@ -151,15 +151,21 @@ def _ls_norm(kernel, odf, kappa, analytic=False):
             0.5 * kappa * math.cos(s) ** 2 + abs(0.5 * kappa * math.cos(s) ** 2) - abs(kappa))
         return integrate.quad(g, 0.0, _PI2, epsabs=0.0, epsrel=1e-13, limit=400)[0] / _PI2
     if kernel == "kratky":
-        g = lambda t: float(_odf_scaled(odf, t, kappa)) * math.sin(t) * special.ellipkm1(math.cos(t) ** 2)  # noqa: E731
-        pts = [_PI2 * (1 - 10.0**-k) for k in range(1, 15)]  # log singularity of K at π/2
+        # variable u = π/2 - t: cos t = sin u keeps full precision at the logarithmic singularity of K at t = π/2
+        # (in t the last pieces were only ~100 ulp wide and QUADPACK reported round-off; 2026-12-23)
+        def g(u):  # sin t = cos u, K(m = sin²t) = ellipkm1(cos²t) = ellipkm1(sin²u)
+            return float(_odf_scaled(odf, _PI2 - u, kappa)) * math.cos(u) * special.ellipkm1(math.sin(u) ** 2)
+
+        pts = [_PI2 * 10.0**-k for k in range(14, 0, -1)]  # log singularity of K at u = 0
+        var = lambda t: _PI2 - t  # noqa: E731
     else:
         g = lambda t: float(_odf_scaled(odf, t, kappa)) * math.sin(t) * _PI2  # noqa: E731
         pts = []
+        var = lambda t: t  # noqa: E731
     edges = [0.0] + pts + [_PI2]
-    if kappa > 1:
+    if kappa > 1:  # ODF width 1/sqrt(κ) around t = 0
         w = 1.0 / math.sqrt(kappa)
-        edges = sorted(set(edges + [e for e in (0.5 * w, w, 2 * w, 4 * w, 8 * w) if e < _PI2]))
+        edges = sorted(set(edges + [var(e) for e in (0.5 * w, w, 2 * w, 4 * w, 8 * w) if e < _PI2]))
     tot = sum(integrate.quad(g, a, b, epsabs=0.0, epsrel=1e-12, limit=800)[0] for a, b in zip(edges[:-1], edges[1:]))
     return tot / _PI2
 

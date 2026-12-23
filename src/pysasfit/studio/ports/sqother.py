@@ -414,9 +414,9 @@ def _fourier_tail(fun, q, a, b=np.inf, scale=None):
     fails for few oscillations over the decay length ``scale`` of fun)."""
     if scale is not None and q * scale < 5.0:
         g = lambda x: fun(x) * math.sin(q * x)  # noqa: E731
-        if np.isinf(b):
-            return (integrate.quad(g, a, a + 20 * scale, limit=500, epsabs=0, epsrel=1e-12)[0]
-                    + integrate.quad(g, a + 20 * scale, np.inf, limit=500, epsabs=0, epsrel=1e-12)[0])  # fmt: skip
+        if np.isinf(b):  # the tail beyond 20 decay lengths only to 1e-15 of the main part (it is often ~1e-300)
+            v = integrate.quad(g, a, a + 20 * scale, limit=500, epsabs=0, epsrel=1e-12)[0]
+            return v + integrate.quad(g, a + 20 * scale, np.inf, limit=500, epsabs=1e-15 * abs(v), epsrel=1e-12)[0]
         return integrate.quad(g, a, b, limit=500, epsabs=0, epsrel=1e-12)[0]
     return integrate.quad(fun, a, b, weight="sin", wvar=q, limit=500)[0]
 
@@ -454,10 +454,14 @@ def sq_mass_fractal__overapsph_cut_off_(q, p):
     r0, xi, D = p[0], p[1], p[2]
     pre = D / r0 ** D
 
+    # absolute floor: 1e-14 of the q = 0 scale pre (2 xi)^D / D (the j0 oscillations cancel the integral at larger q
+    # below 1e-12 of itself, which QUADPACK reported as round-off)
+    eps = 1e-14 * pre * (2 * xi) ** D / D
+
     def one(qq):  # QUADPACK QAWS: weight x^(D-1) at 0
         f = lambda x: pre * (1 + x / (4 * xi)) * (1 - x / (2 * xi)) ** 2 * math.sin(qq * x) / (qq * x) if qq * x > 0 \
             else pre * (1 + x / (4 * xi)) * (1 - x / (2 * xi)) ** 2  # noqa: E731
-        return integrate.quad(f, 0.0, 2 * xi, weight="alg", wvar=(D - 1.0, 0.0), limit=1000, epsabs=0, epsrel=1e-12)[0]
+        return integrate.quad(f, 0.0, 2 * xi, weight="alg", wvar=(D - 1.0, 0.0), limit=1000, epsabs=eps, epsrel=1e-12)[0]
 
     out = np.empty(q.shape)
     for i, qq in enumerate(q):
@@ -715,7 +719,7 @@ def _sa_factor(T0, two_theta):
     u = 1.0 / np.cos(two_theta) - 1.0
     lt = math.log(T0)
     x = u * lt
-    with np.errstate(invalid="ignore", divide="ignore"):
+    with np.errstate(invalid="ignore", divide="ignore", over="ignore"):  # expm1(x) = inf for large x: r -> 0
         r = np.where(np.abs(x) < 1e-300, 1.0, x / np.expm1(np.where(np.abs(x) < 1e-300, 1.0, x)))
     return r
 

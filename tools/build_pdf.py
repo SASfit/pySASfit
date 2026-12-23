@@ -23,13 +23,16 @@ underfull boxes and of overfull boxes below 1 pt, Unicode ε in formulas as ``\\
 from the math font (missing in some versions of FreeSans / FreeSerif Italic), and small caps in italics replaced
 by upright small caps (FreeSerif has no italic small caps). Overfull lines: table columns are not squeezed below
 5em (Sphinx squeezes long-text tables down to the width of three digits, so names, units and headers ran over),
-and long names may break after an underscore, in text and in inline literals (``ff_deformed_ring_polymer__bz_``).
+and long names may break after an underscore, in text and in inline literals (``ff_deformed_ring_polymer__bz_``),
+and after a hyphen in inline literals (``pysasfit-densitymulti``); display formulas wider than the line are scaled
+to the line width (:func:`fit_equations`); the contents have room for section numbers such as 114.10.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -58,8 +61,18 @@ PREAMBLE_EXTRA = r"""% --- added by tools/build_pdf.py: fewer LaTeX warnings ---
 \newunicodechar{⟂}{\texorpdfstring{\ensuremath{\perp}}{_|_}}
 \DeclareFontShape{TU}{FreeSerif(0)}{m}{scit}{<->ssub * FreeSerif(0)/m/sc}{}
 \DeclareFontShape{TU}{FreeSerif(0)}{b}{scit}{<->ssub * FreeSerif(0)/b/sc}{}
-\setlength{\tymin}{5em}% tables: no column squeezed below 5em (Sphinx: three digits), so names and units fit
+\setlength{\tymin}{7em}% tables: no column squeezed below 7em (Sphinx: three digits), so names and units fit
+\newsavebox\pysasfitmathbox
+\newcommand\pysasfitfitmath[1]{\sbox\pysasfitmathbox{$\displaystyle #1$}%
+  \ifdim\wd\pysasfitmathbox>\linewidth\resizebox{\linewidth}{!}{\usebox\pysasfitmathbox}%
+  \else\usebox\pysasfitmathbox\fi}% display formulas wider than the line are scaled to the line width
 \makeatletter
+\def\TY@warn#1{}% tabulary's "No suitable columns!" only says that all columns are narrower than \tymin
+\protected\def\pysasfithyphen#1{-\kern\z@}% inline literals may break after a hyphen (pysasfit-densitymulti)
+\renewcommand*{\sphinxhyphenininlineliteral}{\pysasfithyphen}
+\renewcommand{\sphinxtableofcontentshook}{% contents: room for section numbers such as 114.10
+  \renewcommand*\l@section{\@dottedtocline{1}{1.5em}{3.1em}}%
+  \renewcommand*\l@subsection{\@dottedtocline{2}{4.6em}{4.1em}}}
 \DeclareRobustCommand{\_}{\ifmmode\nfss@text{\textunderscore}\else\discretionary{\textunderscore}{}{\textunderscore}\fi}%
 \let\pysasfit@upquote\sphinxupquote
 \protected\def\pysasfitbreakunderscore{\def\_{\discretionary{\char"5F}{}{\char"5F}}}% (no @: the argument is rescanned)
@@ -69,13 +82,28 @@ PREAMBLE_EXTRA = r"""% --- added by tools/build_pdf.py: fewer LaTeX warnings ---
 """
 
 
+_DISPLAY_MATH = re.compile(r"\\begin\{(equation\*?)\}(\s*(?:\\label\{[^}]*\}\s*)*)\\begin\{split\}(.*?)"
+                           r"\\end\{split\}(\s*)\\end\{\1\}", re.S)
+
+
+def fit_equations(text):
+    """Display formulas (Sphinx: ``equation*`` + ``split``) as ``\\pysasfitfitmath{aligned}``: a formula wider than
+    the line is scaled down to the line width instead of running into the margin. Returns (text, count)."""
+    def rep(m):
+        return (f"\\begin{{{m.group(1)}}}{m.group(2)}\\pysasfitfitmath{{\\begin{{aligned}}{m.group(3)}"
+                f"\\end{{aligned}}}}{m.group(4)}\\end{{{m.group(1)}}}")
+    return _DISPLAY_MATH.subn(rep, text)
+
+
 def pdf_version(tex_path):
     """Patch the LaTeX file written by Sphinx: insert :data:`PDF_SPECIAL` (PDF 1.7, that of the figures from
-    rsvg-convert) and :data:`PREAMBLE_EXTRA` before ``\\begin{document}`` (once; nothing if already there)."""
+    rsvg-convert) and :data:`PREAMBLE_EXTRA` before ``\\begin{document}``, and let wide display formulas shrink
+    (:func:`fit_equations`). Once; nothing if already patched."""
     with open(tex_path, encoding="utf-8") as f:
         text = f.read()
     if PDF_SPECIAL in text or "\\begin{document}" not in text:
         return False
+    text, _n = fit_equations(text)
     text = text.replace("\\begin{document}", PREAMBLE_EXTRA + PDF_SPECIAL
                         + "  % PDF 1.7 like the figures (tools/build_pdf.py)\n\\begin{document}", 1)
     with open(tex_path, "w", encoding="utf-8") as f:

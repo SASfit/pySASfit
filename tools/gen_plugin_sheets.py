@@ -193,7 +193,10 @@ def write_index(out, sheets, ports):
                        "density, density,"), "CDF, mode, mean, variance, median, skewness, kurtosis) are described in",
                       "[Statistics of size distributions (`_v`)](statistics_v.md).", ""]
             toc.append("statistics_v")
-        lines += ["| menu group | sheets | functions |", "|---|---|---|"]
+        # longtable with fixed column widths: the function lists make the table taller than a page, and a tabulary
+        # (Sphinx's choice for < 30 rows) cannot break -- the PDF lost the rest of the form-factor table
+        lines += [":::{table}", ":class: longtable", ":widths: 18 10 72", "",
+                  "| menu group | sheets | functions |", "|---|---|---|"]
         # groups in menu order (position of their first function in the menu), then the plugin fallback
         def key(item):
             label, rows = item
@@ -222,7 +225,7 @@ def write_index(out, sheets, ports):
                 fh.write("\n".join(g))
             written.append(doc)
         # one hidden toctree per section: the navigation shows the groups of each type below its own heading
-        lines += ["", ":::{toctree}", ":hidden:", ":maxdepth: 2", "", *toc, ":::", ""]
+        lines += [":::", "", ":::{toctree}", ":hidden:", ":maxdepth: 2", "", *toc, ":::", ""]
     with open(os.path.join(out, "index.md"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(lines))
     return written

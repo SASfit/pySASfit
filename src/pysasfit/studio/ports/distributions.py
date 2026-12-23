@@ -34,6 +34,7 @@ quantile of density-defined ones). See docs/studio_manual/python_ports.md and th
 from __future__ import annotations
 
 import math
+import warnings
 
 import numpy as np
 from scipy import integrate, optimize, special, stats
@@ -47,9 +48,19 @@ __all__ = ["SPECS", "DIST_NAMES"]
 DIST_NAMES = ("type", "quantile", "quantile density", "probability", "cumulative", "mode", "mean", "variance",
               "median", "skewness", "excess kurtosis")  # fmt: skip
 _NRIQ = 1e-12  # sasfit_eps_get_nriq default (y = 1 is replaced by 1 - nriq in the C quantiles)
+_S_MAX = math.log(np.finfo(float).max)  # e^s overflows above this (log substitution of _Dist._integral)
 
 
 # ============================================================================== generic distribution machinery
+def _quad_q(g, a, b):
+    """int_a^b g(y) dy for the quantile-defined moments, without QUADPACK's IntegrationWarning: the callers test the
+    returned error estimate themselves. Q(y) is singular at y -> 0 or 1, where y has only ~1e-16 resolution, so
+    epsrel = 1e-11 is often out of reach although the result is good to ~1e-9 (2026-12-23)."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", integrate.IntegrationWarning)
+        return integrate.quad(g, a, b, limit=500, epsabs=0, epsrel=1e-11)
+
+
 class _Dist:
     """Normalised distribution; subclasses give either (pdf, cdf, lo, hi) or (Q, q)."""
 
@@ -81,6 +92,8 @@ class _Dist:
         if np.isfinite(self.lo):
             b = self.lo
             def h(s):
+                if s > _S_MAX:  # e^s = inf: no contribution (tested here, so that exp does not overflow)
+                    return 0.0
                 e = np.exp(np.float64(s))
                 pv = self._pdf1(b + e)
                 return 0.0 if pv == 0 or not np.isfinite(e) else float(g(np.float64(b + e)) * pv * e)
@@ -99,6 +112,8 @@ class _Dist:
         if x <= m:
             return integrate.quad(f, -np.inf, x, **kw)[0]
         def h(s):
+            if s > _S_MAX:  # e^s = inf: no contribution
+                return 0.0
             e = np.exp(np.float64(s))
             return 0.0 if not np.isfinite(e) else f(m + e) * e
 
@@ -206,7 +221,7 @@ class _Dist:
             parts = [(0.0, 0.5), (0.5, 1.0)]
             tot = 0.0
             for a, b in parts:
-                v, err = integrate.quad(g, a, b, limit=500, epsabs=0, epsrel=1e-11)
+                v, err = _quad_q(g, a, b)
                 if not np.isfinite(v) or (abs(v) > 0 and err > 1e-6 * abs(v) + 1e-300):
                     return np.nan
                 tot += v
@@ -227,7 +242,7 @@ class _Dist:
             g = lambda y: (float(self.Q(np.array([y]))[0]) - m1) ** 2  # noqa: E731
             tot = 0.0
             for a, b in ((0.0, 0.5), (0.5, 1.0)):
-                v, err = integrate.quad(g, a, b, limit=500, epsabs=0, epsrel=1e-11)
+                v, err = _quad_q(g, a, b)
                 if not np.isfinite(v) or err > 1e-6 * abs(v) + 1e-300:
                     return np.inf
                 tot += v
@@ -622,6 +637,8 @@ class _QWeibull(_Dist):
         self.qq, self.lam, self.kap, self.s = float(q), abs(float(lam)), abs(float(kap)), float(shift)
         self.lo = self.s
         self.hi = self.s + self.lam / (1 - self.qq) ** (1 / self.kap) if self.qq < 1 else np.inf
+        # 1 < q < 2: p ~ z^(kappa - 1 - kappa/(q - 1)), E[X^k] exists for k < kappa (2 - q)/(q - 1)
+        self.kmax = self.kap * (2 - self.qq) / (self.qq - 1) if 1 < self.qq < 2 else math.inf
 
     def pdf(self, x):
         z = np.asarray(x, float) - self.s
@@ -760,7 +777,7 @@ class _KappaLogistic(_Dist):
         zz = np.where(ok, z, 1.0)
         k, a, b, l = self.k, self.a, self.b, self.lam
         e = _exp_kappa(k, -b * zz**a)
-        v = l * a * b * zz ** (a - 1) / np.sqrt(1 + (k * b * zz**a) ** 2) * e / (1 + (l - 1) * e) ** 2 / self.sig
+        v = l * a * b * zz ** (a - 1) / np.hypot(1.0, k * b * zz**a) * e / (1 + (l - 1) * e) ** 2 / self.sig
         return np.where(ok, v, 0.0)
 
     def cdf(self, x):
@@ -1421,6 +1438,49 @@ class _GCE(_QuantileDist):
         self.t, self.a, self.b = float(theta), float(alpha), float(beta)
         # power-law tails x^-(1+alpha) (x -> -inf) and x^-(1+1/beta) (x -> inf): E[X^k] for k < min(alpha, 1/beta)
         self.kmax = min(abs(self.a), 1.0 / abs(self.b))
+
+    def _u_integral(self, k, c=0.0):
+        """E[(X - c)^k] as an integral over the gamma variable u (y = P(alpha, u)): X = theta / tan(pi e^(-beta u))
+        with the angle taken modulo pi (expm1) near u = 0 and the integrand in logarithms, so that neither tail loses
+        precision (the quadrature of Q(y)^k over y reached only ~1e-9 at the y -> 1 end; 2026-12-23)."""
+        a, b, t = self.a, self.b, self.t
+        lw0 = -math.lgamma(a)
+
+        def f(u):
+            if u <= 0.0:
+                return 0.0
+            lw = (a - 1) * math.log(u) - u + lw0  # log of the gamma density
+            e = math.exp(-b * u)
+            if e < 1e-150:  # tan(pi e) = pi e: X = theta e^(beta u) / pi, c negligible
+                return math.exp(k * (math.log(t / math.pi) + b * u) + lw)
+            d = t / math.tan(math.pi * (math.expm1(-b * u) if e > 0.5 else e)) - c
+            if d == 0.0:
+                return math.exp(lw) if k == 0 else 0.0
+            v = math.exp(k * math.log(abs(d)) + lw)
+            return -v if d < 0 and k % 2 == 1 else v
+
+        um = float(special.gammaincinv(a, 0.5))
+        kw = {"limit": 500, "epsabs": 0, "epsrel": 1e-12}
+        return integrate.quad(f, 0.0, um, **kw)[0] + integrate.quad(f, um, np.inf, **kw)[0]
+
+    def moment(self, k):
+        if k >= self.kmax:
+            return np.inf
+        if not (self.a > 0 and self.b > 0 and self.t > 0 and float(k).is_integer()):
+            return super().moment(k)
+        v = self._u_integral(int(k))
+        return v if np.isfinite(v) else np.nan
+
+    def var(self):
+        if 2 >= self.kmax:
+            return np.inf
+        if not (self.a > 0 and self.b > 0 and self.t > 0):
+            return super().var()
+        m1 = self.mean()
+        if not np.isfinite(m1):
+            return np.nan
+        v = self._u_integral(2, m1)
+        return v if np.isfinite(v) else np.inf
 
     def Q(self, y):
         y = np.asarray(y, float)

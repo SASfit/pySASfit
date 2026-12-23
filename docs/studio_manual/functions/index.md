@@ -38,6 +38,10 @@ The sheets are grouped like the menus of pySASstudio (and SASfit); each group ha
 
 ## Form factors
 
+:::{table}
+:class: longtable
+:widths: 18 10 72
+
 | menu group | sheets | functions |
 |---|---|---|
 | [Spheres & Shells](ff_spheres_shells.md) | 10 | `ff_miesphere`, `ff_mieshell`, `ff_sphere`, `ff_linear_pearls`, `ff_sphere_with_3_shells`, `ff_multilamellar_vesicle`, `ff_spherical_shell_iii`, `ff_spherical_shell_ii`, `ff_spherical_shell_i`, `ff_rnd_multilamellar_vesicle`, `ff_rnd_multilamellar_vesicle_2`, `ff_mlv_frielinghaus`, `ff_bilayered_vesicle`, `ff_hollow_sphere` |
@@ -61,6 +65,7 @@ The sheets are grouped like the menus of pySASstudio (and SASfit); each group ha
 | [Peaks](ff_peaks.md) | 15 | `ff_generalized_hyperbolic__ampl_`, `ff_generalized_extreme_value__ampl_`, `ff_exponentiated_generalized_pareto__ampl_`, `ff_generalized_normal__ampl_`, `ff_generalized_inverse_gaussian__ampl_`, `ff_kappa_generalized_gamma_distribution__ampl_`, `ff_kappa_logistic_distribution__ampl_`, `ff_q_weibull__ampl_`, `ff_q_gaussian__ampl_`, `ff_q_exponential__ampl_`, `ff_trapez__ampl_`, `ff_symm__trapez__ampl_`, `ff_smoothed_symm_trapez_ampl`, `ff_general__trapez__ampl_`, `ff_symm__general__trapez__ampl_`, `ff_generalized_hyperbolic__area_`, `ff_generalized_extreme_value__area_`, `ff_exponentiated_generalized_pareto__area_`, `ff_generalized_normal__area_`, `ff_generalized_inverse_gaussian__area_`, `ff_kappa_generalized_gamma_distribution__area_`, `ff_kappa_logistic_distribution__area_`, `ff_q_weibull__area_`, `ff_q_gaussian__area_`, `ff_q_exponential__area_`, `ff_trapez__area`, `ff_symm__trapez__area`, `ff_smoothed_symm_trapez_area`, `ff_general__trapez__area`, `ff_symm__general__trapez__area` |
 | [built-in (libsasfit)](ff_built_in_libsasfit.md) | 2 | `ff_magnetic_shell_psi`, `ff_superparamagnetic_ff_psi` |
 | [plugin libsasfit](ff_plugin_libsasfit.md) | 1 | `ff_CoPolymerMicelleSphericalProfile` |
+:::
 
 :::{toctree}
 :hidden:
@@ -91,6 +96,10 @@ ff_plugin_libsasfit
 
 ## Structure factors
 
+:::{table}
+:class: longtable
+:widths: 18 10 72
+
 | menu group | sheets | functions |
 |---|---|---|
 | [Hard Sphere 1D/2D/3D](sq_hard_sphere_1d_2d_3d.md) | 11 | `sq_hard_sphere__lhr_`, `sq_hard_sphere__mv_`, `sq_hard_sphere__4_3_`, `sq_hard_sphere__cs_`, `sq_hard_sphere__gh_`, `sq_hard_sphere__py_`, `sq_hard_sphere_hard_shell_py`, `sq_one_d_hard_spheres_aligned`, `sq_one_d_hard_spheres_random_orient`, `sq_paracrystal_1d_random`, `sq_paracrystal_1d_aligned`, `sq_paracrystal_orig_1d_random`, `sq_paracrystal_orig_1d_aligned`, `sq__d_hard_disks__rosenfeld_aligned`, `sq__d_hard_disks__guo_aligned`, `sq__d_hard_disks__rosenfeld_random`, `sq__d_hard_disks__guo_random` |
@@ -103,6 +112,7 @@ ff_plugin_libsasfit
 | [multi-lamellar](sq_multi_lamellar.md) | 12 | `sq_perfect_ordered`, `sq_perfect_ordered_sum`, `sq_perfect_ordered_sd`, `sq_thermaldisorder`, `sq_thermaldisorder_sum`, `sq_thermaldisorder_sd`, `sq_paracrystalline`, `sq_paracrystalline_sum`, `sq_paracrystalline_sd`, `sq_modifiedcaille`, `sq_modifiedcaille_sum`, `sq_modifiedcaille_sd` |
 | [user plugins](sq_user_plugins.md) | 2 | `sq_RFA1`, `sq_RFA2`, `sq_RFA1_3step`, `sq_RFA2_3step`, `sq_baba_ahmed_1`, `sq_baba_ahmed_2`, `sq_baba_ahmed_syl` |
 | [devel plugins](sq_devel_plugins.md) | 5 | `sq_s_pp_mc_pickering`, `sq_s_pp_pickering`, `sq_p_ra`, `sq_scaling`, `sq_cluster__tetrahedron_`, `sq_cluster__linear_chain_`, `sq_solid_angle_correction`, `sq_flat_panel_correction` |
+:::
 
 :::{toctree}
 :hidden:
@@ -126,6 +136,10 @@ The statistics that the `_v` function of every size distribution returns (quanti
 CDF, mode, mean, variance, median, skewness, kurtosis) are described in
 [Statistics of size distributions (`_v`)](statistics_v.md).
 
+:::{table}
+:class: longtable
+:widths: 18 10 72
+
 | menu group | sheets | functions |
 |---|---|---|
 | [under development](sd_under_development.md) | 11 | `sd_p_guwelop`, `sd_fgld_`, `sd_egu_w_l`, `sd_g_c_e__`, `sd_ll_l_gl__`, `sd_p_w_gl__`, `sd_n_u_gl__`, `sd_u_e_gl__`, `sd_w_l_e_`, `sd_n_l_c_`, `sd_e_l_ll_` |
@@ -136,6 +150,7 @@ CDF, mode, mean, variance, median, skewness, kurtosis) are described in
 | [beta](sd_beta.md) | 4 | `sd_std_beta`, `sd_wgb1`, `sd_wgb2`, `sd_gb` |
 | [fractal sd](sd_fractal_sd.md) | 3 | `sd_fractal_series1`, `sd_fractal_series2`, `sd_fractal_series3` |
 | [by plugins](sd_by_plugins.md) | 3 | `sd_akima8`, `sd_cspline8`, `sd_steffen8` |
+:::
 
 :::{toctree}
 :hidden:
@@ -154,9 +169,14 @@ sd_by_plugins
 
 ## Peaks
 
+:::{table}
+:class: longtable
+:widths: 18 10 72
+
 | menu group | sheets | functions |
 |---|---|---|
 | [by plugins](peak_by_plugins.md) | 39 | `peak_generalized_gaussian1_amplitude`, `peak_generalized_gaussian2_amplitude`, `peak_generalized_maxwell_amplitude`, `peak_gex_amplitude`, `peak_beta_amplitude`, `peak_chi_squared_amplitude`, `peak_erfc_amplitude`, `peak_error_amplitude`, `peak_exponentially_modified_gaussian_amplitude`, `peak_extreme_value_amplitude`, `peak_fatique_life_amplitude`, `peak_f_variance_amplitude`, `peak_gamma_amplitude`, `peak_gaussian_amplitude`, `peak_gaussian_lorentzian_cross_product_amplitude`, `peak_gaussian_lorentzian_sum_amplitude`, `peak_giddings_amplitude`, `peak_inverted_gamma_amplitude`, `peak_kumaraswamy_amplitude`, `peak_laplace_amplitude`, `peak_logistic_amplitude`, `peak_logit_amplitude`, `peak_loglogistic_amplitude`, `peak_lognormal_amplitude`, `peak_lognormal4parameter_amplitude`, `peak_lorentzian_amplitude`, `peak_maxwell_amplitude`, `peak_pearsonIV_amplitude`, `peak_pearsonVII_amplitude`, `peak_pulse_amplitude`, `peak_pulse_with_2nd_width_amplitude`, `peak_pulse_with_power_term_amplitude`, `peak_student_t_amplitude`, `peak_voigt_amplitude`, `peak_weibull_amplitude`, `peak_generalized_gaussian1_area`, `peak_generalized_gaussian2_area`, `peak_generalized_maxwell_area`, `peak_gex_area`, `peak_beta_area`, `peak_chi_squared_area`, `peak_erfc_area`, `peak_error_area`, `peak_exponentially_modified_gaussian_area`, `peak_extreme_value_area`, `peak_fatique_life_area`, `peak_f_variance_area`, `peak_gamma_area`, `peak_gaussian_area`, `peak_gaussian_lorentzian_cross_product_area`, `peak_gaussian_lorentzian_sum_area`, `peak_giddings_area`, `peak_haarhoff_vander_linde_area`, `peak_half_gaussian_modified_gaussian_area`, `peak_inverted_gamma_area`, `peak_kumaraswamy_area`, `peak_laplace_area`, `peak_logistic_area`, `peak_logit_area`, `peak_loglogistic_area`, `peak_lognormal_area`, `peak_lognormal4parameter_area`, `peak_lorentzian_area`, `peak_maxwell_area`, `peak_pearsonIV_area`, `peak_pearsonVII_area`, `peak_powerlognormal_area`, `peak_powernormal_area`, `peak_pulse_area`, `peak_pulse_with_2nd_width_area`, `peak_pulse_with_power_term_area`, `peak_student_t_area`, `peak_voigt_area`, `peak_weibull_area` |
+:::
 
 :::{toctree}
 :hidden:
@@ -167,9 +187,14 @@ peak_by_plugins
 
 ## Peaks
 
+:::{table}
+:class: longtable
+:widths: 18 10 72
+
 | menu group | sheets | functions |
 |---|---|---|
 | [(filed in a group of another menu)](peaks_filed_in_a_group_of_another_menu.md) | 1 | `peaks_ribbon_w_sd` |
+:::
 
 :::{toctree}
 :hidden:

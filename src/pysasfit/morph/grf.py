@@ -30,13 +30,17 @@ from .correlation import spectral_function, wavevector_distribution
 __all__ = ["grid_distances", "field_fft", "field_cosine", "level_cut", "cut_level", "power_spectrum_on_grid"]
 
 
-def _signed_coords(n, a, xp=np):
+def _signed_coords(n, a, xp=None):
+    xp = np if xp is None else xp
     i = xp.arange(n)
     return a * xp.where(i <= n // 2, i, i - n)
 
 
-def grid_distances(n, a, xp=np):
-    """Minimum-image distance of every voxel of a periodic n^3 grid (spacing a) to the origin."""
+def grid_distances(n, a, xp=None):
+    """Minimum-image distance of every voxel of a periodic n^3 grid (spacing a) to the origin.
+
+    ``xp``: array module (numpy, the default, or cupy)."""
+    xp = np if xp is None else xp
     x = _signed_coords(n, a, xp)
     return xp.sqrt(x[:, None, None] ** 2 + x[None, :, None] ** 2 + x[None, None, :] ** 2)
 

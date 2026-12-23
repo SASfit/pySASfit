@@ -95,6 +95,7 @@ y = f.intensity(x, p)  # f(x)
 ## History
 
 - 2026-12-11: implemented (the C function was a stub).
+- 2026-12-23: mean and variance of the port by quadrature over the gamma variable u (y = P(α, u)), to machine precision (the quadrature of Q(y) over y reached ~1e-8).
 
 ## References
 

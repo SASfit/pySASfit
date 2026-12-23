@@ -580,14 +580,15 @@ def _derfc(x):
         y = y * u + a
     for a in _DERFC_C2:
         y = y * u + a
-    y = y * t * np.exp(-x * x)
+    ax = np.minimum(np.abs(x), 40.0)  # e^(-x^2) = 0 in double beyond |x| = 27.3; avoids the overflow of x*x
+    y = y * t * np.exp(-ax * ax)
     return np.where(x < 0, 2 - y, y)
 
 
 def _hvl1(x, A, c, W, D, bg):
     """One value of the C function (all branches)."""
     L = math.log(DBL_MAX) / 1.1
-    z = (x - c) / (math.sqrt(2) * W)
+    z = float((x - c) / (math.sqrt(2) * W))  # Python float: z*z -> inf without a numpy overflow warning (e^-inf = 0)
     k = c * D / (W * W)
     s2 = math.sqrt(2 * math.pi)
     if abs(k) < 1e-8:

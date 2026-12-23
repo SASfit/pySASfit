@@ -278,7 +278,8 @@ def F_frustum(Qh, base, tilt_deg, H):
 def F_superegg(Qh, eps1, h=1.0 / 24.0):
     """4π ∫₀¹ r w j0(Q̂_z w) J0(Q̂∥ r) dr, w = (1 - r^(2/ε))^(ε/2)."""
     r, rc, wt = tanh_sinh_01(h)
-    lr = np.where(r < 0.5, np.log(r), np.log1p(-rc))
+    with np.errstate(divide="ignore"):  # np.where evaluates both branches: log1p(-1) for the nodes with r < 0.5
+        lr = np.where(r < 0.5, np.log(r), np.log1p(-rc))
     w = (-np.expm1(2.0 / eps1 * lr)) ** (eps1 / 2.0)
     qz = Qh[..., 2][..., None]
     qp = np.hypot(Qh[..., 0], Qh[..., 1])[..., None]
@@ -289,12 +290,13 @@ def F_superegg(Qh, eps1, h=1.0 / 24.0):
 def _se_nodes(p, q, h):
     x, xc, wx = tanh_sinh_01(h)
     s, sc, ws = tanh_sinh_01(h)
-    lx = np.where(x < 0.5, np.log(x), np.log1p(-xc))
-    ls = np.where(s < 0.5, np.log(s), np.log1p(-sc))
-    u = -np.expm1(2.0 / p * lx)  # 1 - x^(2/p)
-    v = -np.expm1(2.0 / p * ls)  # 1 - s^(2/p)
-    uv = u[:, None] * v[None, :]
-    w = np.maximum(-np.expm1(p / q * np.log1p(-np.minimum(uv, 1.0))), 0.0) ** (q / 2.0)
+    with np.errstate(divide="ignore"):  # unused np.where branches log1p(-1); uv = 1 gives log1p(-1) = -inf, w = 1
+        lx = np.where(x < 0.5, np.log(x), np.log1p(-xc))
+        ls = np.where(s < 0.5, np.log(s), np.log1p(-sc))
+        u = -np.expm1(2.0 / p * lx)  # 1 - x^(2/p)
+        v = -np.expm1(2.0 / p * ls)  # 1 - s^(2/p)
+        uv = u[:, None] * v[None, :]
+        w = np.maximum(-np.expm1(p / q * np.log1p(-np.minimum(uv, 1.0))), 0.0) ** (q / 2.0)
     ymax = u ** (p / 2.0)
     X = np.broadcast_to(x[:, None], uv.shape).ravel()
     Y = (ymax[:, None] * s[None, :]).ravel()

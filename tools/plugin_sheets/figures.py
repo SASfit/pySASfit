@@ -348,7 +348,10 @@ def draw_extra_plot(fn, spec, p, path, size):
     style()
     fig = plt.figure(figsize=size)
     fn(fig, spec, p)
-    fig.tight_layout()
+    # tight_layout only acts on grid axes; plots placed with fig.add_axes (I(q) above a ratio panel) keep their
+    # positions, so skip it for them (it changed nothing there and only warned)
+    if any(ax.get_subplotspec() is not None for ax in fig.axes):
+        fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
 

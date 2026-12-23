@@ -394,7 +394,10 @@ def paracryst_hex_cyl_perp(q, p):
                     return float(_gauss_pdf(np.array([r]), dR, R)[0]) * (math.pi * r * r * float(_jinc(np.array([qi * r]))[0])) ** nn
 
                 pts = [t for t in (R - 8 * dR, R - 3 * dR, R, R + 3 * dR, R + 8 * dR) if xs < t < xe]
-                vals.append(integrate.quad(f, xs, xe, points=pts or None, epsabs=0.0, epsrel=1e-12, limit=500)[0])
+                # absolute floor 1e-14 of the q = 0 value (π <r²>)^nn: <F> changes sign, where 1e-12 relative to the
+                # cancelling sum is below round-off
+                eps = 1e-14 * (math.pi * (R * R + dR * dR)) ** nn
+                vals.append(integrate.quad(f, xs, xe, points=pts or None, epsabs=eps, epsrel=1e-12, limit=500)[0])
             F, F2 = vals
         S = _hex_sq(qi, A, da, ver)
         out[i] = F2 + F * F * (S - 1.0)
