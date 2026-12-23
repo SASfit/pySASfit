@@ -131,4 +131,4 @@ y = f.intensity(x, p)  # f(x)
 
 ## See also
 
-`sd_lognorm_fp`, `sd_shifted_lognorm`, `sd_bilognorm`, {ref}`ff_sphere`
+{ref}`sd_lognorm_fp`, {ref}`sd_shifted_lognorm`, {ref}`sd_bilognorm`, {ref}`ff_sphere`

@@ -127,4 +127,4 @@ S = f.intensity(q, p)
 
 ## See also
 
-{ref}`sq_one_yukawa`, `sq_paracrystal_1d_random`, {ref}`sq_two_yukawa`
+{ref}`sq_one_yukawa`, {ref}`sq_paracrystal_1d_random`, {ref}`sq_two_yukawa`

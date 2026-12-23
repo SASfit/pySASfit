@@ -78,7 +78,7 @@ Computed with the Python port for the default parameters (black) and other value
 | quantity | value | remark |
 |---|---:|---|
 | mode | 0 | position of the maximum |
-| mean | -5.551e-17 | nan: does not exist |
+| mean | -2.776e-17 | nan: does not exist |
 | variance | 0.1481 | nan / inf: does not exist |
 | median | -2.220e-16 |  |
 | Bowley skewness | 3.938e-16 | (Q₃ + Q₁ − 2 Q₂)/(Q₃ − Q₁) |

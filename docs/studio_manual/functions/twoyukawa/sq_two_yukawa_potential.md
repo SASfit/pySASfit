@@ -47,7 +47,7 @@ coefficient $B_2 = -2\pi\int_0^\infty f(r)\,r^2\,dr$ (below; the hard core contr
 
 | p[i] | name | meaning | unit | default | domain |
 |---:|---|---|---|---:|---|
-| 0 | `R` | radius of the hard core; contact distance σ = 2R | nm | 50 | [0, ∞) |
+| 0 | `R` | radius of the hard core; contact distance σ = 2R | nm | 50 | (0, ∞) |
 | 1 | `K1` | strength K₁ in k_BT of the first Yukawa term (K > 0 attraction, K < 0 repulsion) | k_BT | 6 | (-∞, ∞) |
 | 2 | `lambda1` | range λ₁ of the first term in units of σ = 2R; Z₁ = 1/λ₁ | σ | 0.1 | (0, ∞) |
 | 3 | `K2` | strength K₂ in k_BT of the second Yukawa term | k_BT | -1 | (-∞, ∞) |

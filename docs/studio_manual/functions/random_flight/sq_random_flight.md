@@ -99,4 +99,4 @@ S = f.intensity(q, p)
 
 ## See also
 
-{ref}`sq_pc_random_flight`, `sq_cluster__linear_chain_`
+{ref}`sq_pc_random_flight`, {ref}`sq_cluster__linear_chain_`

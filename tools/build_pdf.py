@@ -21,7 +21,9 @@ Further preamble lines (:data:`PREAMBLE_EXTRA`, inserted the same way) remove mo
 number column of the table of contents (four-digit pages), ``\\emergencystretch`` for paragraphs, no reports of
 underfull boxes and of overfull boxes below 1 pt, Unicode ε in formulas as ``\\varepsilon``, the characters ⟨ ⟩ ⟂
 from the math font (missing in some versions of FreeSans / FreeSerif Italic), and small caps in italics replaced
-by upright small caps (FreeSerif has no italic small caps).
+by upright small caps (FreeSerif has no italic small caps). Overfull lines: table columns are not squeezed below
+5em (Sphinx squeezes long-text tables down to the width of three digits, so names, units and headers ran over),
+and long names may break after an underscore, in text and in inline literals (``ff_deformed_ring_polymer__bz_``).
 """
 
 from __future__ import annotations
@@ -56,6 +58,13 @@ PREAMBLE_EXTRA = r"""% --- added by tools/build_pdf.py: fewer LaTeX warnings ---
 \newunicodechar{⟂}{\texorpdfstring{\ensuremath{\perp}}{_|_}}
 \DeclareFontShape{TU}{FreeSerif(0)}{m}{scit}{<->ssub * FreeSerif(0)/m/sc}{}
 \DeclareFontShape{TU}{FreeSerif(0)}{b}{scit}{<->ssub * FreeSerif(0)/b/sc}{}
+\setlength{\tymin}{5em}% tables: no column squeezed below 5em (Sphinx: three digits), so names and units fit
+\makeatletter
+\DeclareRobustCommand{\_}{\ifmmode\nfss@text{\textunderscore}\else\discretionary{\textunderscore}{}{\textunderscore}\fi}%
+\let\pysasfit@upquote\sphinxupquote
+\protected\def\pysasfitbreakunderscore{\def\_{\discretionary{\char"5F}{}{\char"5F}}}% (no @: the argument is rescanned)
+\protected\def\sphinxupquote#1{\pysasfit@upquote{\pysasfitbreakunderscore#1}}% long names break after _ (also in code)
+\makeatother
 % --- end of tools/build_pdf.py additions ---
 """
 

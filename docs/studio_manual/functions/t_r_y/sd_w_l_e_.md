@@ -72,7 +72,7 @@ Computed with the Python port for the default parameters (black) and other value
 | quantity | value | remark |
 |---|---:|---|
 | ∫ f(x) dx | 1 | numerically (includes the clipping and extra weights) |
-| mode | 1.878e-13 | position of the maximum (unclipped shape) |
+| mode | 1.874e-13 | position of the maximum (unclipped shape) |
 | mean | 1.5 | nan: does not exist |
 | variance | 1.75 | nan / inf: does not exist |
 | median | 1.146 |  |
