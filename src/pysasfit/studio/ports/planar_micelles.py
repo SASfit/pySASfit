@@ -8,7 +8,8 @@ spherical block copolymer micelle with an r^-alpha corona of libsasfit (Copolyme
       I = P'(q) [Nagg² rs² Fs² + Nagg (Nagg-1) rc² Scc + 2 Nagg² rs rc Ssc] + Nagg rc² Fc,
 
   with the planar terms of DISC+Chains(RW) (sasfit_planar_gauss_chains) and the form factor P' (P'(0) = 1) of the
-  infinitely thin mid surface (disc, sphere, spheroid R, R, eps R, closed cylinder R, L). Nagg = 2 S nagg (S: area of
+  infinitely thin mid surface (disc, sphere, spheroid R, R, eps R, closed cylinder R, L; the spheroid with the thin-shell
+  amplitude of ff_ellipsoidal_shell_0 since 2026-12-23, C and port). Nagg = 2 S nagg (S: area of
   the mid surface, nagg: chains per area and face) and L_core (1 - xsolv_core) = 2 nagg V_core in all three
   parametrisations (L_core, nagg), (L_core, V_core) and (nagg, V_core);
 * CopolymerMicelleR^-a (``ff_CoPolymerMicelleSphericalProfile``): spherical core of radius Rc with
@@ -28,6 +29,7 @@ from scipy import special
 
 from .common import make_spec, phi_sphere
 from .quadrature import gauss_legendre
+from .thin_objects import thin_ellipsoidal_shell_amp
 
 __all__ = ["SPECS"]
 
@@ -120,10 +122,13 @@ def pprime(q, shape, a, b=0.0):
         u = q * a
         return np.where(u == 0, 1.0, (np.sin(u) / np.where(u == 0, 1.0, u)) ** 2)
     if shape == "ell":
+        # amplitude of the thin shell (R, R, εR) → (R+t, R+t, εR+t) of ff_ellipsoidal_shell_0, normalised to 1 at q = 0
+        # (2026-12-23, C and port; was the homothetic sin(u)/u)
+        v1 = 4.0 * math.pi / 3.0 * (1.0 + 2.0 * b)
 
         def f(qi, al):
             u = qi * a * np.sqrt(np.sin(al) ** 2 + (b * np.cos(al)) ** 2)
-            return np.where(u == 0, 1.0, (np.sin(u) / np.where(u == 0, 1.0, u)) ** 2)
+            return (thin_ellipsoidal_shell_amp(u, b, al) / v1) ** 2
 
         return np.where(q == 0, 1.0, _angle_average(q, f, a * max(1.0, b)))
     if shape == "cyl":
@@ -390,7 +395,9 @@ def _make(shape, variant):
     return make_spec(name, intensity, first + _COMMON + _SHAPE_PARS[shape],
                      {**_S_COMMON, **_S_FIRST[variant], **_S_SHAPE[shape]}, volume=volume,
                      source=_LP + name[3:] + ".c", rtol=1e-9, group="ff_local_planar_micelles",
-                     label=f"{_LABELS[shape]}+Chain(RW){sfx}")  # fmt: skip
+                     label=f"{_LABELS[shape]}+Chain(RW){sfx}",
+                     notes=("C and port changed 2026-12-23: P' with the thin-shell amplitude of ff_ellipsoidal_shell_0 "
+                            "(was [sin u/u]^2)") if shape == "ell" else "")  # fmt: skip
 
 
 SPECS = [_make(s, v) for s in ("disc", "sph", "ell", "cyl") for v in ("nagg", "lc", "plain")] + [

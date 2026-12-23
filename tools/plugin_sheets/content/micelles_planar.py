@@ -58,12 +58,21 @@ $$
 prolate), averaged over the orientation $\alpha$ of its axis:
 
 $$
-P'(q) = \int_0^{\pi/2}\Big[\frac{\sin u}{u}\Big]^2\sin\alpha\,\mathrm d\alpha,\qquad
-u = qR\sqrt{\sin^2\alpha+\varepsilon^2\cos^2\alpha}
+P'(q) = \int_0^{\pi/2}A^2(q,\alpha)\sin\alpha\,\mathrm d\alpha,\qquad
+A = \Phi(u) + \frac{3\varepsilon(\varepsilon\cos^2\alpha+\sin^2\alpha)}{(1+2\varepsilon)(\sin^2\alpha+\varepsilon^2
+\cos^2\alpha)}\Big[\frac{\sin u}{u}-\Phi(u)\Big],
 $$
 
-(Gauss–Legendre on panels in α). As for ell+chains(RW) this is the equivalent-sphere approximation of the amplitude
-of a spheroidal surface.
+$$
+\Phi(u) = \frac{3(\sin u-u\cos u)}{u^3},\qquad u = qR\sqrt{\sin^2\alpha+\varepsilon^2\cos^2\alpha}
+$$
+
+(series for $u < 0.1$, Gauss–Legendre on panels in α). $A$ is the amplitude of the thin shell between the spheroids
+$(R, R, \varepsilon R)$ and $(R+t, R+t, \varepsilon R+t)$ in the limit $t \to 0$, normalised to $A(0) = 1$: the thin
+limit of the ellipsoidal shell `ff_ellipsoidal_shell_0`, as for the thin spheroidal shells of the thin_objects plugin
+and of libsasfit. It stays within 3 % of the $P'$ of a layer of uniform thickness on the spheroid for
+$0.5 \le \varepsilon \le 1.25$, and within about 10 % ($\varepsilon = 0.3$, 2) to 16 % ($\varepsilon = 3$) near the first
+minimum.
 """,
     "cyl": r"""
 **Closed cylindrical vesicle** of mid radius $R$ and length $L$ (mantle and caps, $S = 2\pi R^2 + 2\pi RL$), with the
@@ -231,7 +240,10 @@ def _sheet(shape, variant):
               + ([("The libsasfit functions DISC+Chains(RW), _Lc and _nagg give the same intensity (_Lc and _nagg "
                    "since 2026-12-23: they lacked the factor 2 of the material balance).")] if shape == "disc" else []),
         history=["2026-12-10: implemented as plugin (planar terms of DISC+Chains(RW) of libsasfit, P' of the mid "
-                 "surface)."],
+                 "surface)."]
+                + ([("2026-12-23: P' with the thin-shell amplitude of ff_ellipsoidal_shell_0 (was [sin u/u]², the thin "
+                     "limit of a homothetic shell, up to a factor 2 off near the first minimum).")]
+                   if shape == "ell" else []),
         see_also=others + ["ff_sphere_chains_rw_", "ff_cyl_chains_rw_"],
         keywords=["micelle", "vesicle", "bilayer", "block copolymer", "polymersome", "local planar", "Pedersen"],
     )

@@ -156,9 +156,13 @@ def test_spheroid_surface(eps):
 def test_pprime_quadrature(q):
     R, eps, H = 80.0, 0.6, 150.0
 
-    def ell(al):
-        u = q * R * math.sqrt(math.sin(al) ** 2 + (eps * math.cos(al)) ** 2)
-        return (math.sin(u) / u) ** 2 * math.sin(al)
+    def ell(al):  # thin shell of ff_ellipsoidal_shell_0, normalised (2026-12-23)
+        s2 = math.sin(al) ** 2
+        g2 = s2 + (eps * math.cos(al)) ** 2
+        x = q * R * math.sqrt(g2)
+        phi = 3 * (math.sin(x) - x * math.cos(x)) / x**3
+        a = phi + 3 * eps * (eps * (1 - s2) + s2) / (g2 * (1 + 2 * eps)) * (math.sin(x) / x - phi)
+        return a * a * math.sin(al)
 
     def cyl(al):
         x, y = q * R * math.sin(al), q * H * math.cos(al) / 2
@@ -182,6 +186,31 @@ def test_pprime_limits():
     disc = np.mean(M.pprime(q, "disc", 4 * R) * q * q)  # disc face pi D²/4 = 4 pi R²
     assert sph == pytest.approx(1 / (2 * R * R), rel=1e-2)
     assert disc == pytest.approx(1 / (2 * R * R), rel=1e-2)
+
+
+def test_ell_ulv_pprime_is_the_thin_ellipsoidal_shell():
+    """EllULV uses the P' of the thin spheroidal shell of ff_ellipsoidal_shell_0 (as ThinEllShell), normalised."""
+    from pysasfit.studio.ports import thin_objects as T
+
+    q = np.geomspace(1e-4, 1.0, 40)
+    for eps in (0.4, 2.0):
+        ref = T.thin_ellipsoidal_shell_pprime(q, 50.0, eps, 0.0) / (4 * math.pi / 3 * (1 + 2 * eps) * 50.0**2) ** 2
+        np.testing.assert_allclose(M.pprime(q, "ell", 50.0, eps), ref, rtol=1e-13)
+
+
+@pytest.mark.parametrize("eps,tol", [(0.5, 0.04), (0.8, 0.015), (1.25, 0.03), (2.0, 0.12)])
+def test_ell_ulv_pprime_close_to_uniform_layer(eps, tol):
+    """P' of a thin layer of uniform thickness on the spheroid (surface integral) vs the thin-shell P' used by EllULV."""
+    R = 50.0
+    xm, wm = np.polynomial.legendre.leggauss(160)
+    mu, wm = 0.5 * (xm + 1), 0.5 * wm
+    xt, wt = np.polynomial.legendre.leggauss(320)
+    th, wt = 0.5 * math.pi * (xt + 1), 0.5 * math.pi * wt
+    ds = 2 * math.pi * R * np.sin(th) * np.hypot(eps * R * np.sin(th), R * np.cos(th)) * wt
+    q = np.linspace(0.004, 0.4, 60)
+    uni = np.array([np.sum(wm * ((special.j0(qi * R * np.outer(np.sqrt(1 - mu * mu), np.sin(th)))
+                                  * np.cos(qi * eps * R * np.outer(mu, np.cos(th)))) @ ds / ds.sum()) ** 2) for qi in q])
+    np.testing.assert_allclose(M.pprime(q, "ell", R, eps), uni, rtol=tol)
 
 
 def test_ell_ulv_reduces_to_sph_ulv():

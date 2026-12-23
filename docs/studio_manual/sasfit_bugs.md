@@ -36,7 +36,7 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 | 15z8 – 15z10 | 2026-12-18 | branched polymers, confined chains, Hammouda branched, deformed polymers, networks, reptating chain |
 | 15z11 | 2026-12-19 | shear flow (shearflow, shearflow_polymers_lin), randomly oriented stretched gGc |
 | 15z12 | 2026-12-19 | shearflow_lin_g2 normalised; R_g convention of the ring shear-flow functions in the headers |
-| (edited in place, no patch) | 2026-12-23 | two Yukawa root search; fixes of the Python ports carried over to C (generalized distributions `_ampl_`, guwelop, vesicle_peg_laplace, Frielinghaus th36 in double precision incl. `libsasfit`; precision items in {doc}`sasfit_numerics`); `libsasfit` DISC+Chains(RW)_Lc/_nagg factor 2; thin spheroidal shells (`libsasfit` and thin_objects) as the thin limit of `ff_ellipsoidal_shell_0` |
+| (edited in place, no patch) | 2026-12-23 | two Yukawa root search; fixes of the Python ports carried over to C (generalized distributions `_ampl_`, guwelop, vesicle_peg_laplace, Frielinghaus th36 in double precision incl. `libsasfit`; precision items in {doc}`sasfit_numerics`); `libsasfit` DISC+Chains(RW)_Lc/_nagg factor 2; thin spheroidal shells (`libsasfit`, thin_objects, EllULV of local_planar_micelles) as the thin limit of `ff_ellipsoidal_shell_0` |
 
 ## Errors that affect many functions
 
@@ -136,7 +136,11 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
   - For a sphere the result is unchanged.
   - The `libsasfit` (S) variant returned 0 for σ_S = 0, because it read R from an unset parameter slot.
   - C and port agree to 10⁻¹⁵ for σ = 0. The thin limit agrees with `ff_ellipsoidal_shell_0` to O(t/R).
-  - The cheaper choice was taken: averaging `ff_ellipsoidal_shell_0` over a homothetic shell would be 50–360× slower.
+  - The cheaper choice was taken: the exact amplitude of a thin layer of uniform thickness (a surface integral for
+    each orientation) would be 50–360× slower. The new amplitude is within 3 % of it for 0.5 ≤ ε ≤ 1.25 and within
+    about 10 % (ε = 0.3, 2) to 16 % (ε = 3) near the first minimum; the old one was up to a factor 2 off.
+  - The P′ of the three EllULV+Chain(RW) functions of local_planar_micelles uses the same amplitude, normalised to 1 at
+    q = 0 (was [sin u/u]², the homothetic form).
 - **libsasfit DISC+Chains(RW)_Lc and _nagg (fixed 2026-12-23):** all three DISC functions put the chains on both
   faces, N = 2·S·n_agg (n_agg per face), so the core of thickness L_core holds 2·n_agg core blocks per face area:
   L_core(1 − x) = 2·n_agg·V_core, as in the plain variant and the local_planar_micelles plugin. _Lc and _nagg used
