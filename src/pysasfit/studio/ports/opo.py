@@ -304,9 +304,40 @@ def _se_nodes(p, q, h):
     return X, Y, w.ravel(), W
 
 
+def _compiled():
+    """The Numba kernels (:mod:`._ports_numba`) or None (Numba missing or PYSASFIT_NO_NUMBA=1)."""
+    from . import _ports_numba as _pn
+
+    return _pn if _pn.AVAILABLE else None
+
+
+def _on_gpu(name, Qh, n_nodes, *args):
+    """The node sum ``_ports_gpu.<name>(Qh, *args)`` on the GPU, or None when it runs on the CPU: setting
+    ``numerics.gpu.backend`` ("auto": from AUTO_MIN_WORK node terms on), no usable GPU, or a GPU failure (then the
+    CPU for the rest of the session, with a warning)."""
+    try:
+        from . import _ports_gpu as _pg
+
+        if not _pg.use(Qh.size // 3 * n_nodes):
+            return None
+    except Exception:  # noqa: BLE001 -- no GPU support here
+        return None
+    try:
+        return getattr(_pg, name)(Qh, *args).reshape(Qh.shape[:-1])
+    except Exception as exc:  # noqa: BLE001 -- e.g. out of GPU memory: the CPU takes over
+        _pg.disable(f"{type(exc).__name__}: {exc}")
+        return None
+
+
 def F_superellipsoid(Qh, p, q, h=1.0 / 24.0, chunk=200000):
     """∫∫ 2 cos(Q̂x x + Q̂y y) w sinc(Q̂z w) dx dy over (x^(2/p) + y^(2/p)) <= 1, w = (1-(..)^(p/q))^(q/2)."""
     X, Y, w, W = _se_nodes(float(p), float(q), float(h))
+    g = _on_gpu("superellipsoid_amp", Qh, X.size, tanh_sinh_01(h)[0], Y, w, W)
+    if g is not None:  # GPU (2026-12-23)
+        return g
+    pn = _compiled()
+    if pn is not None:  # compiled node sum, parallel over Q (2026-12-23)
+        return pn.superellipsoid_amp(Qh, tanh_sinh_01(h)[0], Y, w, W).reshape(Qh.shape[:-1])
     Qf = Qh.reshape(-1, 3)
     out = np.empty(len(Qf))
     step = max(1, chunk // len(X))
@@ -458,6 +489,13 @@ def F_supershape(Qh, p, rational=False, h=1.0 / 6.0, chunk=400000):
                            smooth=sm2)
     r1 = rf(th, s["a1"], s["m1"], s["n11"], s["n21"], s["n31"], s["A1"], s["B1"])
     r2 = rf(ph, s["a2"], s["m2"], s["n12"], s["n22"], s["n32"], s["A2"], s["B2"])
+    sep = (r1 * np.cos(th), r1 * np.sin(th), r1**2 * wth, r2 * np.cos(ph), r2 * np.sin(ph), np.cos(ph) * r2**3 * wph)
+    g = _on_gpu("supershape_amp", Qh, th.size * ph.size, *sep)
+    if g is not None:  # GPU (2026-12-23)
+        return g
+    pn = _compiled()
+    if pn is not None:  # compiled node sum, separable in θ and φ, parallel over Q (2026-12-23)
+        return pn.supershape_amp(Qh, *sep).reshape(Qh.shape[:-1])
     X = (r1 * np.cos(th))[:, None] * (r2 * np.cos(ph))[None, :]
     Y = (r1 * np.sin(th))[:, None] * (r2 * np.cos(ph))[None, :]
     Z = np.broadcast_to((r2 * np.sin(ph))[None, :], X.shape)
@@ -488,6 +526,16 @@ def F_supertoroid_helix(Qh, p, h=1.0 / 6.0, chunk=400000):
     sp2 = 2 * np.pi / abs(s["m2"]) if s["m2"] else np.pi / 2
     ps, wps = _mixed_nodes(-np.pi, np.pi, s["a2"], s["m2"] if s["m2"] else 4.0, _refine(Qh, r1max * r2max, sp2), h,
                            smooth=_smooth(s["n22"], s["n32"]))
+    r1 = ri(th, s["a1"], s["m1"], s["n11"], s["n21"], s["n31"], s["A1"], s["B1"])
+    r2 = ri(ps, s["a2"], s["m2"], s["n12"], s["n22"], s["n32"], s["A2"], s["B2"])
+    PH = ps[None, :] + s["g"] * th[:, None]
+    sep = (np.cos(th), np.sin(th), r1, th, r1**2 * wth, r2, r2**2 * wps, np.cos(PH), np.sin(PH), s["R"], s["P"])
+    g = _on_gpu("supertoroid_helix_amp", Qh, th.size * ps.size, *sep)
+    if g is not None:  # GPU (2026-12-23)
+        return g
+    pn = _compiled()
+    if pn is not None:  # compiled node sum, e^{iA} once per θ row, parallel over Q (2026-12-23)
+        return pn.supertoroid_helix_amp(Qh, *sep).reshape(Qh.shape[:-1])
     TH, PS = np.meshgrid(th, ps, indexing="ij")
     W = (wth[:, None] * wps[None, :]).ravel()
     TH, PS = TH.ravel(), PS.ravel()

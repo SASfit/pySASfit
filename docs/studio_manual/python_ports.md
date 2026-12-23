@@ -380,6 +380,38 @@ The compiled kernels (`ports/_ports_numba.py`) use the same nodes and weights as
 rounding, tested); without Numba the NumPy code runs. Evaluating the nodes of the size integral in threads gives
 no gain (the Python ports hold the interpreter lock), so the size integral stays serial.
 
+### Oriented primitive objects (2026-12-23)
+
+The superellipsoid / superquadric, supershape, rational supershape and super-toroid helix spend their time in one
+operation: a sum over 10⁴–10⁶ quadrature nodes for every vector Q, for the detector maps and, several thousand Q
+per q point, for the orientation averages of the `*_opo_random` functions. Their function sheets took 15 min to
+4 h. The sums now run as compiled kernels:
+
+| amplitude (per Q vector, 2 CPU cores) | NumPy | Numba | how |
+|---|---|---|---|
+| superellipsoid, superquadric | 0.53 ms | 0.13 ms | cos(Q_x x) once per node row, sinc skipped for Q_z = 0 |
+| supershape, rational supershape | 3–27 ms | 0.8–5 ms | the nodes separate in θ and φ: Q·x = a_θ c_φ + Q_z s_φ |
+| super-toroid helix | 18–650 ms | 3–51 ms | e^{iA} once per θ row, J₁ and J₂ from one sin/cos pair |
+
+All kernels run in parallel over Q (all cores) and build no (Q × nodes) temporary arrays. Function sheets of
+these five models on 2 cores: 77–171 s each (before, on the NumPy code: 940 s to 3.9 h).
+
+**GPU** (`ports/_ports_gpu.py`): the same sums as CuPy kernels, one GPU block per Q vector, its threads take
+every 128th node and add their partial sums in shared memory (a fixed tree, so the result does not depend on
+timing). Double precision; the kernels are compiled on first use and compared with NumPy (self-test). Used
+according to the setting *Shared numerics → Calculation on the GPU* (`numerics.gpu.backend`, default: the GPU
+from 64³ node terms on, when one is usable). CuPy runs on NVIDIA (CUDA) and on AMD GPUs (ROCm, Linux); the
+kernel text uses only what NVRTC and hipRTC both accept. Double precision is fast on data-centre GPUs (A100, H100,
+MI series), 1/32 to 1/64 of single precision on consumer cards (GeForce, Radeon). Large sums are split into
+launches below the Windows display-driver watchdog. A GPU failure (e.g. out of memory) switches these kernels to
+the CPU for the rest of the session, with a warning. `python -m pysasfit.core.gpu` reports whether the kernels
+compiled and passed the self-test.
+
+Without a GPU the tests (`tests/studio/test_opo_accel.py`) compile the kernel text as C and compare it with
+NumPy (to 1e-13), and check the dispatch, the CPU fallback and the launch splitting; with a usable GPU they also
+compare the GPU with NumPy for the seven test cases. Order of preference: GPU (setting), Numba, NumPy; all agree
+to rounding (≤ 2·10⁻¹⁵ of the largest amplitude).
+
 ## Writing a port
 
 A port module defines functions `f(q, p, psi=None)` and a list `SPECS` of dictionaries with the fields of

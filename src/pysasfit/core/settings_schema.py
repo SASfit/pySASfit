@@ -561,9 +561,10 @@ register(T, TT, "Global optimisers for fits: NLopt and bumps", [
     S("numerics.bumps.burn", 100, "bumps DREAM: burn-in steps", "", kind="int", lo=0, hi=10_000_000),
     S("numerics.bumps.samples", 10000, "bumps: samples", "", kind="int", lo=10, hi=100_000_000),
 ])
-register(T, TT, "Calculation on the GPU (pyDENSSmulti, SASmorph)", [
+register(T, TT, "Calculation on the GPU (pyDENSSmulti, SASmorph, oriented primitive objects)", [
     S("numerics.gpu.backend", "auto", "large array calculations on",
-      "GPU: needs CuPy (conda install -c conda-forge cupy) and an NVIDIA GPU; it is checked once with a self-test. "
+      "GPU: needs CuPy (conda install -c conda-forge cupy) and an NVIDIA (CUDA) or AMD (ROCm) GPU; it is checked "
+      "once with a self-test. "
       "pyCADsas has its own setting. 'python -m pysasfit.core.gpu' says whether the GPU is usable.",
       kind="choice", choices=[("auto", "GPU if usable, for large grids"), ("cpu", "CPU (numpy / numba, all cores)"),
                               ("cupy", "GPU (CuPy) whenever usable")]),

@@ -477,11 +477,17 @@ HELP = {
     "numerics.gpu.backend":
         "Where the large grid calculations of pyDENSSmulti (the iteration: FFTs, shell averages, the per-voxel "
         "least squares, shrink-wrap) and of SASmorph (Gaussian random fields, voxel intensities and correlation "
-        "functions) run. 'GPU if usable' (the default): on the GPU for grids from 64^3 voxels on, when CuPy finds "
-        "an NVIDIA GPU and passes a self-test (FFT, Gaussian filter, labelling against numpy/scipy); otherwise and "
-        "for small grids on the CPU. 'GPU (CuPy) whenever usable' also for small grids. Double precision "
-        "everywhere; results agree with the CPU to rounding. The environment variable PYSASFIT_NO_GPU=1 switches "
-        "the GPU off. pyCADsas has its own setting (pyCADsas, Calculation).",
+        "functions) run, and the node sums of the slow oriented primitive objects of pySASstudio (superellipsoid, "
+        "superquadric, supershape, rational supershape, super-toroid helix: their 2D patterns and the orientation "
+        "averages of the *_opo_random functions). 'GPU if usable' (the default): on the GPU from 64^3 grid "
+        "points or node terms on, when CuPy finds a GPU (NVIDIA with CUDA, AMD with ROCm on Linux) and passes a "
+        "self-test (FFT, Gaussian filter, labelling against numpy/scipy; the OPO kernels are also compiled and "
+        "compared with numpy); otherwise and for small calculations on the CPU (numba on all cores, else numpy). "
+        "'GPU (CuPy) whenever usable' also for small ones. Double precision everywhere (fast on data-centre GPUs, "
+        "1/32 to 1/64 of single precision on consumer cards); results agree with the CPU to rounding. A GPU "
+        "failure (e.g. out of memory) in the OPO kernels switches them to the CPU for the session, with a warning. "
+        "The environment variable PYSASFIT_NO_GPU=1 switches the GPU off. pyCADsas has its own setting "
+        "(pyCADsas, Calculation).",
     "numerics.deflation.p":
         "Deflation (Farrell, Birkisson & Funke 2015): after an unphysical root r is found, the solver's "
         "step is multiplied by η = Π(1/‖x − r‖^p + α), which repels it from r. p sets how sharply.",

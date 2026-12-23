@@ -77,12 +77,16 @@ Both are optional; without them every tool computes the same results with NumPy/
 
 * **Numba** (`pip install numba`, conda-forge `numba`, MSYS2 `mingw-w64-ucrt-x86_64-python-numba`): compiled
   kernels on all CPU cores in pySCAtter (boxes, superball, super-ellipsoid tables, Schulz kernel), the
-  pySASstudio ports (sheared objects, superhelices, carved triaxial shell, spheroid with two size distributions),
+  pySASstudio ports (sheared objects, superhelices, carved triaxial shell, spheroid with two size distributions,
+  superellipsoid / supershape / super-toroid helix of the oriented primitive objects),
   pyDENSSmulti (per-voxel least squares), pySASfitInversion (EM / MaxEnt loops), pyCADsas and the batched OZ
   solves. `PYSASFIT_NO_NUMBA=1` switches it off (for comparisons).
-* **CuPy** (`pixi run -e gpu ...`, or `conda install -c conda-forge cupy`; needs an NVIDIA GPU and its driver):
-  pyCADsas (own setting *pyCADsas → Calculation*), and the grid calculations of pyDENSSmulti and SASmorph
-  (setting *Shared numerics → Calculation on the GPU*, by default on the GPU from 64³ voxels when one is usable).
+* **CuPy** (`pixi run -e gpu ...`, or `conda install -c conda-forge cupy`; needs an NVIDIA GPU and its driver;
+  AMD GPUs on Linux with the ROCm build of CuPy): pyCADsas (own setting *pyCADsas → Calculation*), the grid
+  calculations of pyDENSSmulti and SASmorph and the node sums of the slow oriented primitive objects in
+  pySASstudio (setting *Shared numerics → Calculation on the GPU*, by default on the GPU from 64³ grid points or
+  node terms when one is usable). Everything runs in double precision: fast on data-centre GPUs (A100, H100,
+  MI series), 1/32 to 1/64 of single precision on consumer cards. Apple GPUs (Metal) have no double precision.
   `python -m pysasfit.core.gpu` says whether the GPU can be used. DENSS (pyDENsity) brings its own GPU option;
   pyDENsity offers it when CuPy works in the Python that runs DENSS. `PYSASFIT_NO_GPU=1` keeps everything on
   the CPU.

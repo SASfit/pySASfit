@@ -1,4 +1,4 @@
-"""Shared optional GPU backend (CuPy) for the array-based tools (pyDENSSmulti, SASmorph, ...).
+"""Shared optional GPU backend (CuPy) for the array-based tools (pyDENSSmulti, SASmorph, the OPO ports, ...).
 
 The tools write their numerics once against an array module ``xp`` (NumPy on the CPU, CuPy on an NVIDIA GPU) and
 ask this module which one to use::
@@ -194,3 +194,11 @@ def ops(gpu=False):
 if __name__ == "__main__":  # pragma: no cover
     ok, info = available()
     print(("GPU usable: " if ok else "GPU not usable: ") + info)
+    if ok:
+        try:
+            from pysasfit.studio.ports import _ports_gpu
+
+            ok2, info2 = _ports_gpu.available()
+            print("OPO port kernels (pySASstudio): " + ("compiled, self-test passed" if ok2 else info2))
+        except Exception as exc:  # noqa: BLE001
+            print(f"OPO port kernels (pySASstudio): {type(exc).__name__}: {exc}")
