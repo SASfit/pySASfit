@@ -2,6 +2,9 @@
 
 Functions of the menu group **multi-lamellar** that have a sheet so far (12).
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `sq_perfect_ordered` | [Perfect finite stack](multi_lamellar/sq_perfect_ordered.md) | `multi_lamellar` |
@@ -16,6 +19,7 @@ Functions of the menu group **multi-lamellar** that have a sheet so far (12).
 | `sq_modifiedcaille` | [Finite stack with bending fluctuations (modified Caillé theory)](multi_lamellar/sq_modifiedcaille.md) | `multi_lamellar` |
 | `sq_modifiedcaille_sum` | [Finite stack with bending fluctuations (modified Caillé theory) — Gaussian distribution of N (sum)](multi_lamellar/sq_modifiedcaille_sum.md) | `multi_lamellar` |
 | `sq_modifiedcaille_sd` | [Finite stack with bending fluctuations (modified Caillé theory) — Gaussian distribution of N (integral)](multi_lamellar/sq_modifiedcaille_sd.md) | `multi_lamellar` |
+:::
 
 :::{toctree}
 :hidden:

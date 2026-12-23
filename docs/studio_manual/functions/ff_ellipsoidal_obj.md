@@ -4,6 +4,9 @@ Functions of the menu group **ellipsoidal obj.** that have a sheet so far (22).
 
 ## ellipsoid of revolution
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `ff_ellipsoidal_shell_0` | [Core-shell spheroid with solvent in core and shell](ellipsoidal_shell/ff_ellipsoidal_shell_0.md) | `ellipsoidal_shell` |
@@ -19,8 +22,12 @@ Functions of the menu group **ellipsoidal obj.** that have a sheet so far (22).
 | `ff_spheroid_nu` | [Homogeneous spheroid (by radii, volume or axis ratio)](ellipsoidal_shell/ff_spheroid_R.md) | `ellipsoidal_shell` |
 | `ff_spheroid_w__sz_distr` | [Spheroid with Schulz–Zimm size distribution](spheroid_sz/ff_spheroid_w__sz_distr.md) | `spheroid_sz` |
 | `ff_spheroid_w_dbl_sz_distr` | [Spheroid with Schulz–Zimm size distribution](spheroid_sz/ff_spheroid_w__sz_distr.md) | `spheroid_sz` |
+:::
 
 ## triaxial elliptical shell
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -33,6 +40,7 @@ Functions of the menu group **ellipsoidal obj.** that have a sheet so far (22).
 | `ff_triax_ellip_shell_2t` | [Core-shell triaxial ellipsoid](triax_ellip_shell/ff_triax_ellip_shell.md) | `triax_ellip_shell` |
 | `ff_triax_ellip_shell_3` | [Core-shell triaxial ellipsoid](triax_ellip_shell/ff_triax_ellip_shell.md) | `triax_ellip_shell` |
 | `ff_triax_ellip_shell_3t` | [Core-shell triaxial ellipsoid](triax_ellip_shell/ff_triax_ellip_shell.md) | `triax_ellip_shell` |
+:::
 
 :::{toctree}
 :hidden:

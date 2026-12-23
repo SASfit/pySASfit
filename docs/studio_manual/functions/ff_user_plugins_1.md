@@ -2,6 +2,9 @@
 
 Functions of the menu group **user plugins 1** that have a sheet so far (10).
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `ff_RobertusSHS_CoreShell` | [Polydisperse sticky hard spheres (Robertus)](robertus_shs/ff_RobertusSHS_CoreShell.md) | `robertus_shs` |
@@ -14,6 +17,7 @@ Functions of the menu group **user plugins 1** that have a sheet so far (10).
 | `ff_triax_ellip_shell_sq_baba_ahmed_1` | [Swollen triaxial core-shell ellipsoid (macroscopic cross section)](triax_ellip_shell/ff_triax_ellip_shell_syl.md) | `triax_ellip_shell` |
 | `ff_triax_ellip_shell_sq_baba_ahmed_2` | [Swollen triaxial core-shell ellipsoid (macroscopic cross section)](triax_ellip_shell/ff_triax_ellip_shell_syl.md) | `triax_ellip_shell` |
 | `ff_akaganeite_ellsh` | [Akaganeite core-shell spheroid in H₂O/D₂O](vifor/ff_akaganeite_ellsh.md) | `vifor` |
+:::
 
 :::{toctree}
 :hidden:

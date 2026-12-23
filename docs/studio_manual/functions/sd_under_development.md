@@ -4,6 +4,9 @@ Functions of the menu group **under development** that have a sheet so far (11).
 
 ## T-R{Y} family
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `sd_p_guwelop` | [GUWELOP size distribution](guwelop/sd_p_guwelop.md) | `guwelop` |
@@ -17,6 +20,7 @@ Functions of the menu group **under development** that have a sheet so far (11).
 | `sd_w_l_e_` | [W-L{E}: Weibull–Lindley{exponential} distribution](t_r_y/sd_w_l_e_.md) | `t_r_y` |
 | `sd_n_l_c_` | [N-L{C}: normal–Lindley{Cauchy} distribution](t_r_y/sd_n_l_c_.md) | `t_r_y` |
 | `sd_e_l_ll_` | [E-L{LL}: exponential–Lindley{log-logistic} distribution](t_r_y/sd_e_l_ll_.md) | `t_r_y` |
+:::
 
 :::{toctree}
 :hidden:

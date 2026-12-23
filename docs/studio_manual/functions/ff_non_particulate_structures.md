@@ -4,6 +4,9 @@ Functions of the menu group **non-particulate structures** that have a sheet so 
 
 ## stochastic models
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `ff_clipped_random_waves_1` | [Clipped Gaussian random fields (clipped random waves)](stochastic_models/ff_clipped_random_waves_1.md) | `stochastic_models` |
@@ -24,6 +27,10 @@ Functions of the menu group **non-particulate structures** that have a sheet so 
 | `ff_boolean_intersection_model` | [Boolean model of overlapping spheres; dead-leaves model](stochastic_models/ff_boolean_union_model.md) | `stochastic_models` |
 | `ff_boolean_union_model` | [Boolean model of overlapping spheres; dead-leaves model](stochastic_models/ff_boolean_union_model.md) | `stochastic_models` |
 | `ff_dead_leaves_model` | [Boolean model of overlapping spheres; dead-leaves model](stochastic_models/ff_boolean_union_model.md) | `stochastic_models` |
+:::
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -43,6 +50,7 @@ Functions of the menu group **non-particulate structures** that have a sheet so 
 | `ff_ornstein_zernike` | [Ornstein–Zernike (Lorentzian)](non_particulate/ff_ornstein_zernike.md) | `non_particulate` |
 | `ff_broad_peak` | [Broad peak](non_particulate/ff_broad_peak.md) | `non_particulate` |
 | `ff_teubner_strey` | [Teubner–Strey model](non_particulate/ff_teubner_strey.md) | `non_particulate` |
+:::
 
 :::{toctree}
 :hidden:

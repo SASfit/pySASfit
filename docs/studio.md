@@ -220,6 +220,9 @@ distribution and a structure factor takes some 10 ms to 1 s, so the number of ev
 takes. The numbers below come from a small test (4 parameters, 60 points, 1e-5 integration noise,
 `tests/studio/test_fitting.py`) and show the order of magnitude only; they are not a benchmark of real SASfit models.
 
+:::{table}
+:widths: 24 13 14 12 15 22
+
 | optimiser                                    | evaluations (4 parameters) | start              | bounds           | errors                   | use it for                                                 |
 | -------------------------------------------- | -------------------------- | ------------------ | ---------------- | ------------------------ | ---------------------------------------------------------- |
 | scipy `trf`                                  | 30 to 100                  | must be reasonable | yes              | covariance               | the default: fast local fit with good errors               |
@@ -242,6 +245,7 @@ takes. The numbers below come from a small test (4 parameters, 60 points, 1e-5 i
 | bumps `de`                                   | 5 000 to 20 000            | any                | finite, required | covariance               | global search; slower than scipy's                         |
 | bumps `dream`                                | 4 000 and more             | any                | finite, required | **posterior**            | full uncertainty, correlations, several minima             |
 | CMA-ES                                       | 1 000 to 5 000             | any                | optional         | after refine             | noisy or multimodal model, up to some dozens of parameters |
+:::
 
 "After refine" means: the optimiser returns a point only; with the "refine" box ticked (`polish=True`) a
 least-squares fit starts at that point and supplies the errors.

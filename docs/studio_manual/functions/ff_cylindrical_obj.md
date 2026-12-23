@@ -4,6 +4,9 @@ Functions of the menu group **cylindrical obj.** that have a sheet so far (22).
 
 ## helical obj.
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `ff_fan_helix` | [Helices: two round strands, beads, fan blades](helix/ff_round_helix.md) | `helix` |
@@ -11,6 +14,10 @@ Functions of the menu group **cylindrical obj.** that have a sheet so far (22).
 | `ff_beads_helix` | [Helices: two round strands, beads, fan blades](helix/ff_round_helix.md) | `helix` |
 | `ff_superhelices_straight` | [Thin helical line and coiled superhelix](helix/ff_superhelices_straight.md) | `helix` |
 | `ff_superhelices_coiled` | [Thin helical line and coiled superhelix](helix/ff_superhelices_straight.md) | `helix` |
+:::
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -31,6 +38,7 @@ Functions of the menu group **cylindrical obj.** that have a sheet so far (22).
 | `ff_torus` | [Torus with shell](cylinders/ff_torus.md) | `cylinders` |
 | `ff_paracryst_hex_cyl_rnd` | [2D hexagonal paracrystal of cylinders](paracryst_hex_cyl/ff_paracryst_hex_cyl_perp.md) | `paracryst_hex_cyl` |
 | `ff_paracryst_hex_cyl_perp` | [2D hexagonal paracrystal of cylinders](paracryst_hex_cyl/ff_paracryst_hex_cyl_perp.md) | `paracryst_hex_cyl` |
+:::
 
 :::{toctree}
 :hidden:

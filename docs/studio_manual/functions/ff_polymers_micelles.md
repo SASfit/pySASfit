@@ -4,6 +4,9 @@ Functions of the menu group **polymers & micelles** that have a sheet so far (78
 
 ## polymer chains
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `ff_gauss` | [Gaussian coil (Debye function)](polymer_chains/ff_gauss.md) | `polymer_chains` |
@@ -15,8 +18,12 @@ Functions of the menu group **polymers & micelles** that have a sheet so far (78
 | `ff_generalized_gaussian_coil_3` | [Generalized Gaussian coil, I(0) from molar mass and density](polymer_chains/ff_generalized_gaussian_coil_3.md) | `polymer_chains` |
 | `ff_polymer_confined` | [Gaussian chain under strong confinement (channel, film)](polymer_confined/ff_polymer_confined.md) | `polymer_confined` |
 | `ff_dolgushev_krutyeva_polymer` | [Rouse chain in a harmonic radial potential (Dolgushev–Krutyeva)](polymer_confined/ff_dolgushev_krutyeva_polymer.md) | `polymer_confined` |
+:::
 
 ## polymer stars
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -27,8 +34,12 @@ Functions of the menu group **polymers & micelles** that have a sheet so far (78
 | `ff_dozierstar2` | [Star polymer after Dozier, blob term scaled by the arm number](polymer_stars/ff_dozierstar2.md) | `polymer_stars` |
 | `ff_broken_rods_star` | [Star of rigid rods](polymer_stars/ff_broken_rods_star.md) | `polymer_stars` |
 | `ff_broken_worms_star` | [Star of worm-like arms (Koyama statistics)](polymer_stars/ff_broken_worms_star.md) | `polymer_stars` |
+:::
 
 ## polymer rings
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -37,8 +48,12 @@ Functions of the menu group **polymers & micelles** that have a sheet so far (78
 | `ff_ringpolymerBMB` | [Ring polymer with excluded volume (Bensafi–Maschke–Benmouna)](polymer_rings/ff_ringpolymerBMB.md) | `polymer_rings` |
 | `ff_mmemberedtwistedring` | [Multiply twisted ring (chain of m loops)](polymer_rings/ff_mmemberedtwistedring.md) | `polymer_rings` |
 | `ff_daisylikering` | [Daisy-like ring (m loops joined at one point)](polymer_rings/ff_daisylikering.md) | `polymer_rings` |
+:::
 
 ## wormlike polymers
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -48,8 +63,12 @@ Functions of the menu group **polymers & micelles** that have a sheet so far (78
 | `ff_kholodenko_worm` | [Worm-like chain (Kholodenko)](polymer_semi_flexible/ff_kholodenko_worm.md) | `polymer_semi_flexible` |
 | `ff_freely_joined_chain_of_rods` | [Freely jointed chain of rods](polymer_semi_flexible/ff_freely_joined_chain_of_rods.md) | `polymer_semi_flexible` |
 | `ff_koyama_worm` | [Worm-like chain (Koyama)](polymer_semi_flexible/ff_koyama_worm.md) | `polymer_semi_flexible` |
+:::
 
 ## branched polymers
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -60,8 +79,12 @@ Functions of the menu group **polymers & micelles** that have a sheet so far (78
 | `ff_comb_random` | [Comb with randomly grafted side chains (Casassa–Berry)](hyperbranched_polymer/ff_comb_random.md) | `hyperbranched_polymer` |
 | `ff_comb_hetero` | [Heterogeneous comb (random grafting, binomial number of side chains)](hyperbranched_polymer/ff_comb_hetero.md) | `hyperbranched_polymer` |
 | `ff_ideal_dendrimer` | [Ideal tri-functional dendrimer](hyperbranched_polymer/ff_ideal_dendrimer.md) | `hyperbranched_polymer` |
+:::
 
 ## spherical&ellipsoidal micelles
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -79,8 +102,12 @@ Functions of the menu group **polymers & micelles** that have a sheet so far (78
 | `ff_ell_chains_rw__nagg` | [Ellipsoidal micelle with Gaussian chains (N_agg, V_core)](spherical_ellipsoidal_micelles/ff_ell_chains_rw__nagg.md) | `spherical_ellipsoidal_micelles` |
 | `ff_ell_chains_rw_` | [Ellipsoidal micelle with Gaussian chains (R_core, n_agg)](spherical_ellipsoidal_micelles/ff_ell_chains_rw_.md) | `spherical_ellipsoidal_micelles` |
 | `ff_ell_chains_rw__rc` | [Ellipsoidal micelle with Gaussian chains (R_core, V_core)](spherical_ellipsoidal_micelles/ff_ell_chains_rw__rc.md) | `spherical_ellipsoidal_micelles` |
+:::
 
 ## cylindrical&rod-like micelles
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -102,8 +129,12 @@ Functions of the menu group **polymers & micelles** that have a sheet so far (78
 | `ff_rod_exp_nagg` | [Rod-like micelle with exponential corona (n_agg, V_core)](local_cyl_micelle/ff_rod_exp_nagg.md) | `local_cyl_micelle` |
 | `ff_rod_exp_rc` | [Rod-like micelle with exponential corona (R_core, V_core)](local_cyl_micelle/ff_rod_exp_rc.md) | `local_cyl_micelle` |
 | `ff_rod_exp` | [Rod-like micelle with exponential corona (R_core, n_agg)](local_cyl_micelle/ff_rod_exp.md) | `local_cyl_micelle` |
+:::
 
 ## local planar micelles
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -119,6 +150,7 @@ Functions of the menu group **polymers & micelles** that have a sheet so far (78
 | `ff_cylulv_chain_rw__nagg` | [Closed cylindrical vesicle of a copolymer bilayer (n_agg, V_core)](local_planar_micelles/ff_cylulv_chain_rw__nagg.md) | `local_planar_micelles` |
 | `ff_cylulv_chain_rw__tc` | [Closed cylindrical vesicle of a copolymer bilayer (t_core, V_core)](local_planar_micelles/ff_cylulv_chain_rw__tc.md) | `local_planar_micelles` |
 | `ff_cylulv_chain_rw_` | [Closed cylindrical vesicle of a copolymer bilayer (t_core, n_agg)](local_planar_micelles/ff_cylulv_chain_rw_.md) | `local_planar_micelles` |
+:::
 
 :::{toctree}
 :hidden:

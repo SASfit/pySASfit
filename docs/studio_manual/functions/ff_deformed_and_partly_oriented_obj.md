@@ -4,6 +4,9 @@ Functions of the menu group **deformed and partly oriented obj.** that have a sh
 
 ## partly aligned cylinders
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `ff_sheared_cylinders__maier_saupe_` | [Sheared core-shell cylinders](sheared_objects/ff_sheared_cylinders__maier_saupe_.md) | `sheared_objects` |
@@ -20,8 +23,12 @@ Functions of the menu group **deformed and partly oriented obj.** that have a sh
 | `ff_sheared_cylinders__legendre__schulz_` | [Sheared core-shell cylinders](sheared_objects/ff_sheared_cylinders__maier_saupe_.md) | `sheared_objects` |
 | `ff_sheared_cylinders__maier_saupe__schulz_` | [Sheared core-shell cylinders](sheared_objects/ff_sheared_cylinders__maier_saupe_.md) | `sheared_objects` |
 | `ff_sheared_cylinders__onsager__schulz_` | [Sheared core-shell cylinders](sheared_objects/ff_sheared_cylinders__maier_saupe_.md) | `sheared_objects` |
+:::
 
 ## partly aligned spheroids
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -37,6 +44,10 @@ Functions of the menu group **deformed and partly oriented obj.** that have a sh
 | `ff_sheared_spheroids__heavyside__schulz_` | [Sheared core-shell spheroids](sheared_objects/ff_sheared_spheroids__maier_saupe_.md) | `sheared_objects` |
 | `ff_sheared_spheroids__maier_saupe__schulz_` | [Sheared core-shell spheroids](sheared_objects/ff_sheared_spheroids__maier_saupe_.md) | `sheared_objects` |
 | `ff_sheared_spheroids__onsager__schulz_` | [Sheared core-shell spheroids](sheared_objects/ff_sheared_spheroids__maier_saupe_.md) | `sheared_objects` |
+:::
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -48,6 +59,7 @@ Functions of the menu group **deformed and partly oriented obj.** that have a sh
 | `ff_deformed_generalized_gaussian_chain` | [Affinely deformed generalized Gaussian chain](deformed_polymers/ff_deformed_generalized_gaussian_chain.md) | `deformed_polymers` |
 | `ff_deformed_ring_polymer__bz_` | [Affinely deformed ring polymer (Bloomfield–Zimm distances)](deformed_polymers/ff_deformed_ring_polymer__bz_.md) | `deformed_polymers` |
 | `ff_reptating_chain` | [Reptating chain after a stretching step (Hong–Noolandi)](reptating_chain/ff_reptating_chain.md) | `reptating_chain` |
+:::
 
 :::{toctree}
 :hidden:

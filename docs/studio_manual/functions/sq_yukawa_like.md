@@ -2,6 +2,9 @@
 
 Functions of the menu group **Yukawa like** that have a sheet so far (6).
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `sq_RMSA` | [Charged spheres, rescaled MSA (Hayter–Penfold / Hansen–Hayter)](RMSA/sq_RMSA.md) | `RMSA` |
@@ -10,6 +13,7 @@ Functions of the menu group **Yukawa like** that have a sheet so far (6).
 | `sq_two_yukawa_potential` | [Two-Yukawa pair potential](twoyukawa/sq_two_yukawa_potential.md) | `twoyukawa` |
 | `sq_two_yukawa_gr` | [Two-Yukawa pair correlation function g(r)](twoyukawa/sq_two_yukawa_gr.md) | `twoyukawa` |
 | `sq_one_yukawa` | [One-Yukawa fluid (MSA)](twoyukawa/sq_one_yukawa.md) | `twoyukawa` |
+:::
 
 :::{toctree}
 :hidden:

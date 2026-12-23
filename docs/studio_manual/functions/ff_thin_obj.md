@@ -4,6 +4,9 @@ Functions of the menu group **thin obj.** that have a sheet so far (35).
 
 ## local planar obj.
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `ff_disc_sd_homoxs` | [Thin disc with homogeneous or Gaussian-bilayer cross section](thin_objects/ff_disc_sd_homoxs.md) | `thin_objects` |
@@ -12,8 +15,12 @@ Functions of the menu group **thin obj.** that have a sheet so far (35).
 | `ff_disc_sd_bilayergauss` | [Thin disc with homogeneous or Gaussian-bilayer cross section](thin_objects/ff_disc_sd_homoxs.md) | `thin_objects` |
 | `ff_ellsh_sd_bilayergauss` | [Thin spheroidal shell (vesicle) with homogeneous or Gaussian-bilayer cross section](thin_objects/ff_ellsh_sd_homoxs.md) | `thin_objects` |
 | `ff_cylsh_sd_bilayergauss` | [Thin closed cylindrical shell with homogeneous or Gaussian-bilayer cross section](thin_objects/ff_cylsh_sd_homoxs.md) | `thin_objects` |
+:::
 
 ## local cylindrical obj.
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -22,8 +29,12 @@ Functions of the menu group **thin obj.** that have a sheet so far (35).
 | `ff_worm_ps2_sd_ellcylsh` | [Elliptical core-shell cross section; thin rods and worms with this cross section](thin_objects/ff_pcs_ellcylsh.md) | `thin_objects` |
 | `ff_worm_ps3_sd_ellcylsh` | [Elliptical core-shell cross section; thin rods and worms with this cross section](thin_objects/ff_pcs_ellcylsh.md) | `thin_objects` |
 | `ff_worm_kholodenko_sd_ellcylsh` | [Elliptical core-shell cross section; thin rods and worms with this cross section](thin_objects/ff_pcs_ellcylsh.md) | `thin_objects` |
+:::
 
 ## Pcs(Q) for planar obj.
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -35,8 +46,12 @@ Functions of the menu group **thin obj.** that have a sheet so far (35).
 | `ff_pcs_layeredcentrosymmetricxs` | [Planar cross sections: plate, layered, Gaussian bilayer, two thin layers](thin_objects/ff_pcs_homogeneousplate.md) | `thin_objects` |
 | `ff_pcs_bilayergauss` | [Planar cross sections: plate, layered, Gaussian bilayer, two thin layers](thin_objects/ff_pcs_homogeneousplate.md) | `thin_objects` |
 | `ff_pcs_twoinfinitelythinlayers` | [Planar cross sections: plate, layered, Gaussian bilayer, two thin layers](thin_objects/ff_pcs_homogeneousplate.md) | `thin_objects` |
+:::
 
 ## Pcs(Q) for cylindrical obj.
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -51,8 +66,12 @@ Functions of the menu group **thin obj.** that have a sheet so far (35).
 | `ff_profile_linsh_cyl` | [Cylinder cross section with a linear shell profile](pcs_fuzzy_cyl/ff_linsh_cyl.md) | `pcs_fuzzy_cyl` |
 | `ff_pcs_homogeneouscyl` | [Cross section of a homogeneous cylinder](thin_objects/ff_pcs_homogeneouscyl.md) | `thin_objects` |
 | `ff_pcs_ellcylsh` | [Elliptical core-shell cross section; thin rods and worms with this cross section](thin_objects/ff_pcs_ellcylsh.md) | `thin_objects` |
+:::
 
 ## polyhedra
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -61,6 +80,7 @@ Functions of the menu group **thin obj.** that have a sheet so far (35).
 | `ff_parallelepiped_abc2` | [Parallelepiped (rectangular box)](parallel_epiped/ff_parallelepiped_abc.md) | `parallel_epiped` |
 | `ff_parallelepiped_abc3` | [Parallelepiped (rectangular box)](parallel_epiped/ff_parallelepiped_abc.md) | `parallel_epiped` |
 | `ff_ribbon_mono` | [Ribbon (thin rectangular strip)](ribbon/ff_ribbon_mono.md) | `ribbon` |
+:::
 
 :::{toctree}
 :hidden:

@@ -4,6 +4,9 @@ Functions of the menu group **magnetic objects** that have a sheet so far (51).
 
 ## stroboscopically measured superparamagnets
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `ff_langevin` | [Stroboscopic SANSPOL of a ferrofluid in an oscillating field](langevin_polaris/ff_langevin.md) | `langevin_polaris` |
@@ -24,15 +27,23 @@ Functions of the menu group **magnetic objects** that have a sheet so far (51).
 | `ff_langevin_static_down_down` | [Stroboscopic SANSPOL of a ferrofluid in an oscillating field](langevin_polaris/ff_langevin.md) | `langevin_polaris` |
 | `ff_langevin_static_up` | [Stroboscopic SANSPOL of a ferrofluid in an oscillating field](langevin_polaris/ff_langevin.md) | `langevin_polaris` |
 | `ff_langevin_static_down` | [Stroboscopic SANSPOL of a ferrofluid in an oscillating field](langevin_polaris/ff_langevin.md) | `langevin_polaris` |
+:::
 
 ## magn. spin misalignment
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
 | `ff_c_r__for_spin_misalignment` | [Spin-misalignment scattering of a bulk ferromagnet](magnetic_correlation/ff_i_q__for_spin_misalignment.md) | `magnetic_correlation` |
 | `ff_i_q__for_spin_misalignment` | [Spin-misalignment scattering of a bulk ferromagnet](magnetic_correlation/ff_i_q__for_spin_misalignment.md) | `magnetic_correlation` |
+:::
 
 ## ferrofluid form factors
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -67,6 +78,7 @@ Functions of the menu group **magnetic objects** that have a sheet so far (51).
 | `ff_ff_chain_parabolic_cross_term` | [Ferrofluid: magnetic core-shell particle with a strongly stretched brush](ferrofluid/ff_ff_chain_parabolic_psi.md) | `ferrofluid` |
 | `ff_ff_chain_parabolic_cross_term_radial` | [Ferrofluid: magnetic core-shell particle with a strongly stretched brush](ferrofluid/ff_ff_chain_parabolic_psi.md) | `ferrofluid` |
 | `ff_chain_parabolic_profile` | [Ferrofluid: magnetic core-shell particle with a strongly stretched brush](ferrofluid/ff_ff_chain_parabolic_psi.md) | `ferrofluid` |
+:::
 
 :::{toctree}
 :hidden:

@@ -2,6 +2,9 @@
 
 Functions of the menu group **Hard Sphere 1D/2D/3D** that have a sheet so far (17).
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `sq_hard_sphere__lhr_` | [Hard spheres, rational-function approximation (López de Haro–Robles)](hard_spheres/sq_hard_sphere__lhr_.md) | `hard_spheres` |
@@ -21,6 +24,7 @@ Functions of the menu group **Hard Sphere 1D/2D/3D** that have a sheet so far (1
 | `sq__d_hard_disks__guo_aligned` | [2D hard disks (Guo)](two_dim_fluid/sq__d_hard_disks__guo_random.md) | `two_dim_fluid` |
 | `sq__d_hard_disks__rosenfeld_random` | [2D hard disks (Rosenfeld)](two_dim_fluid/sq__d_hard_disks__rosenfeld_random.md) | `two_dim_fluid` |
 | `sq__d_hard_disks__guo_random` | [2D hard disks (Guo)](two_dim_fluid/sq__d_hard_disks__guo_random.md) | `two_dim_fluid` |
+:::
 
 :::{toctree}
 :hidden:

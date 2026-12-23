@@ -2,6 +2,9 @@
 
 Functions of the menu group **azimuthal** that have a sheet so far (28).
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `ff_a_bsin2_csin4__deg_` | [Azimuthal profiles: Maier–Saupe, A + B sin² + C sin⁴, affine, elliptical](azimuthal/ff_maiersaupe__deg_.md) | `azimuthal` |
@@ -32,6 +35,7 @@ Functions of the menu group **azimuthal** that have a sheet so far (28).
 | `ff_azimuthal_sheared_spheroid_gauss` | [Azimuthal intensity I(ψ) of sheared cylinders and spheroids](azimuthal/ff_azimuthal_sheared_cylinders_maier_saupe.md) | `azimuthal` |
 | `ff_azimuthal_sheared_spheroid_hayterpenfold` | [Azimuthal intensity I(ψ) of sheared cylinders and spheroids](azimuthal/ff_azimuthal_sheared_cylinders_maier_saupe.md) | `azimuthal` |
 | `ff_azimuthal_sheared_spheroid_onsager` | [Azimuthal intensity I(ψ) of sheared cylinders and spheroids](azimuthal/ff_azimuthal_sheared_cylinders_maier_saupe.md) | `azimuthal` |
+:::
 
 :::{toctree}
 :hidden:

@@ -2,6 +2,9 @@
 
 Functions of the menu group **fractal obj.** that have a sheet so far (12).
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `sq_extended_cluster_sq` | [Hard spheres plus clusters (extended cluster structure factor)](extended_cluster_structure_factor/sq_extended_cluster_sq.md) | `extended_cluster_structure_factor` |
@@ -16,6 +19,7 @@ Functions of the menu group **fractal obj.** that have a sheet so far (12).
 | `sq_simple_sq_power_law` | [Power-law structure factor](powerlawsq/sq_simple_sq_power_law.md) | `powerlawsq` |
 | `sq_random_flight` | [Random flight of n points](random_flight/sq_random_flight.md) | `random_flight` |
 | `sq_pc_random_flight` | [Random flight with fluctuating step length](random_flight/sq_pc_random_flight.md) | `random_flight` |
+:::
 
 :::{toctree}
 :hidden:

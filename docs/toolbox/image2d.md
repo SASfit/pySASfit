@@ -6,6 +6,9 @@ The tab **2D data** of pyTOOLbox shows reduced 2D scattering images next to the 
 
 ## Sources
 
+:::{table}
+:widths: 24 40 36
+
 | source | how | geometry (q, ψ) |
 |---|---|---|
 | pySASred in memory | *From pySASred*; in *Merge geometries* select curves and press *Show 2D*; pySASred *Reduction → Send results to pyTOOLbox merge* also hands over the images | complete |
@@ -13,6 +16,7 @@ The tab **2D data** of pyTOOLbox shows reduced 2D scattering images next to the 
 | other NXcanSAS 2D with Qx, Qy | *Add files…* | the q of the file |
 | HDF5 viewer | *→ 2D data* in the viewer hands the 2D data set shown over (SANS-I raw files with their geometry, otherwise pixels with the pixel size entered there; beam centre from the centre of gravity) | as the source |
 | BerSANS 2D (`Type=SANSDAni`, e.g. `D0007613.008`) | *Add files…* | distance and wavelength from the file; **the beam centre is not in the file**: enter it under *Geometry of the image shown* and press *Apply geometry* (pixel 7.5 mm of SANS-I preset). Until then pixels only |
+:::
 
 *Show 2D* in *Merge geometries* finds the image of a curve in memory (pySASred) or as `<name>_2d.h5` next
 to its file.

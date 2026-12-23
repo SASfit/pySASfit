@@ -4,14 +4,21 @@ Functions of the menu group **by plugins** that have a sheet so far (74).
 
 ## Peaks / Amplitude Functions / generalized
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `peak_generalized_gaussian1_amplitude` | [Generalized Gaussian 1 (exponential power) peak](peak/peak_generalized_gaussian1_area.md) | `peak` |
 | `peak_generalized_gaussian2_amplitude` | [Generalized Gaussian 2 (skewed) peak](peak/peak_generalized_gaussian2_area.md) | `peak` |
 | `peak_generalized_maxwell_amplitude` | [Generalized Maxwell peak](peak/peak_generalized_maxwell_area.md) | `peak` |
 | `peak_gex_amplitude` | [GEX (generalized exponential) peak](peak/peak_gex_area.md) | `peak` |
+:::
 
 ## Peaks / Amplitude Functions / A-M
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -38,8 +45,12 @@ Functions of the menu group **by plugins** that have a sheet so far (74).
 | `peak_lognormal4parameter_amplitude` | [Log-normal 4-parameter peak](peak/peak_lognormal4parameter_area.md) | `peak` |
 | `peak_lorentzian_amplitude` | [Lorentzian (Cauchy) peak](peak/peak_lorentzian_area.md) | `peak` |
 | `peak_maxwell_amplitude` | [Maxwell peak](peak/peak_maxwell_area.md) | `peak` |
+:::
 
 ## Peaks / Amplitude Functions / N-Z
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -51,8 +62,12 @@ Functions of the menu group **by plugins** that have a sheet so far (74).
 | `peak_student_t_amplitude` | [Student t peak](peak/peak_student_t_area.md) | `peak` |
 | `peak_voigt_amplitude` | [Voigt peak](peak/peak_voigt_area.md) | `peak` |
 | `peak_weibull_amplitude` | [Weibull peak](peak/peak_weibull_area.md) | `peak` |
+:::
 
 ## Peaks / Area Functions / generalized
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -60,8 +75,12 @@ Functions of the menu group **by plugins** that have a sheet so far (74).
 | `peak_generalized_gaussian2_area` | [Generalized Gaussian 2 (skewed) peak](peak/peak_generalized_gaussian2_area.md) | `peak` |
 | `peak_generalized_maxwell_area` | [Generalized Maxwell peak](peak/peak_generalized_maxwell_area.md) | `peak` |
 | `peak_gex_area` | [GEX (generalized exponential) peak](peak/peak_gex_area.md) | `peak` |
+:::
 
 ## Peaks / Area Functions / A-M
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -90,8 +109,12 @@ Functions of the menu group **by plugins** that have a sheet so far (74).
 | `peak_lognormal4parameter_area` | [Log-normal 4-parameter peak](peak/peak_lognormal4parameter_area.md) | `peak` |
 | `peak_lorentzian_area` | [Lorentzian (Cauchy) peak](peak/peak_lorentzian_area.md) | `peak` |
 | `peak_maxwell_area` | [Maxwell peak](peak/peak_maxwell_area.md) | `peak` |
+:::
 
 ## Peaks / Area Functions / N-Z
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -105,6 +128,7 @@ Functions of the menu group **by plugins** that have a sheet so far (74).
 | `peak_student_t_area` | [Student t peak](peak/peak_student_t_area.md) | `peak` |
 | `peak_voigt_area` | [Voigt peak](peak/peak_voigt_area.md) | `peak` |
 | `peak_weibull_area` | [Weibull peak](peak/peak_weibull_area.md) | `peak` |
+:::
 
 :::{toctree}
 :hidden:

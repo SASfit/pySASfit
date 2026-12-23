@@ -2,6 +2,9 @@
 
 Functions of the menu group **devel plugins** that have a sheet so far (21).
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `ff_def_rnd_oriented_gGc` | [Randomly oriented stretched generalized Gaussian coil](def_rnd_oriented_gGc/ff_def_rnd_oriented_gGc.md) | `def_rnd_oriented_gGc` |
@@ -25,6 +28,7 @@ Functions of the menu group **devel plugins** that have a sheet so far (21).
 | `ff_vesicle_peg_piecew_const_thin_approx` | [PEGylated vesicle](vesicle_peg/ff_vesicle_peg_piecew_const.md) | `vesicle_peg` |
 | `ff_vesicle_peg_laplace` | [PEGylated vesicle](vesicle_peg/ff_vesicle_peg_piecew_const.md) | `vesicle_peg` |
 | `ff_vesicle_peg_gaussian_thin_approx` | [PEGylated vesicle](vesicle_peg/ff_vesicle_peg_piecew_const.md) | `vesicle_peg` |
+:::
 
 :::{toctree}
 :hidden:

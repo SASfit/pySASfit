@@ -2,6 +2,9 @@
 
 Functions of the menu group **oriented primitive objects** that have a sheet so far (35).
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `ff_cylinder_opo` | [Cylinder (oriented primitive object)](oriented_primitive_objects/ff_cylinder_opo.md) | `oriented_primitive_objects` |
@@ -39,6 +42,7 @@ Functions of the menu group **oriented primitive objects** that have a sheet so 
 | `ff_pyramid4_opo_random` | [Square pyramid / frustum (oriented primitive object)](oriented_primitive_objects/ff_pyramid4_opo.md) | `oriented_primitive_objects` |
 | `ff_cone6_opo` | [Hexagonal pyramid / frustum (oriented primitive object)](oriented_primitive_objects/ff_cone6_opo.md) | `oriented_primitive_objects` |
 | `ff_cone6_opo_random` | [Hexagonal pyramid / frustum (oriented primitive object)](oriented_primitive_objects/ff_cone6_opo.md) | `oriented_primitive_objects` |
+:::
 
 :::{toctree}
 :hidden:

@@ -4,11 +4,18 @@ Functions of the menu group **clusters** that have a sheet so far (16).
 
 ## fractals
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `ff_fractal_series1` | [Polydisperse Lorentzian (fractal series) form factor](fractal_series/ff_fractal_series1.md) | `fractal_series` |
 | `ff_fractal_series2` | [Polydisperse Lorentzian (fractal series) form factor](fractal_series/ff_fractal_series1.md) | `fractal_series` |
 | `ff_fractal_series3` | [Polydisperse Lorentzian (fractal series) form factor](fractal_series/ff_fractal_series1.md) | `fractal_series` |
+:::
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -25,6 +32,7 @@ Functions of the menu group **clusters** that have a sheet so far (16).
 | `ff_two_attached_spheres_w_distr` | [Two attached spheres](fractal_obj/ff_two_attached_spheres.md) | `fractal_obj` |
 | `ff_doubleshellchain` | [Linear chain or tetrahedral cluster of double-shell spheres](fractal_obj/ff_doubleshellchain.md) | `fractal_obj` |
 | `ff_tetrahedrondoubleshell` | [Linear chain or tetrahedral cluster of double-shell spheres](fractal_obj/ff_doubleshellchain.md) | `fractal_obj` |
+:::
 
 :::{toctree}
 :hidden:

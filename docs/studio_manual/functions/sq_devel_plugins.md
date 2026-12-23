@@ -2,6 +2,9 @@
 
 Functions of the menu group **devel plugins** that have a sheet so far (8).
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `sq_s_pp_mc_pickering` | [Structure factor of particles on a droplet (Pickering emulsion)](pickering/sq_s_pp_pickering.md) | `pickering` |
@@ -12,6 +15,7 @@ Functions of the menu group **devel plugins** that have a sheet so far (8).
 | `sq_cluster__linear_chain_` | [Cluster structure factors (linear chain, tetrahedron)](simple_clusters/sq_cluster__linear_chain_.md) | `simple_clusters` |
 | `sq_solid_angle_correction` | [Solid angle and transmission correction](solid_angle/sq_solid_angle_correction.md) | `solid_angle` |
 | `sq_flat_panel_correction` | [Solid angle and transmission correction](solid_angle/sq_solid_angle_correction.md) | `solid_angle` |
+:::
 
 :::{toctree}
 :hidden:

@@ -4,6 +4,9 @@ Functions of the menu group **fuzzy obj.** that have a sheet so far (66).
 
 ## Fuzzy Spheres
 
+:::{table}
+:widths: 33 38 29
+
 | function | sheet | plugin |
 |---|---|---|
 | `ff_boucher_sphere` | [Boucher sphere](boucherprofile/ff_boucher_sphere.md) | `boucherprofile` |
@@ -25,8 +28,12 @@ Functions of the menu group **fuzzy obj.** that have a sheet so far (66).
 | `ff_egu_w_l_profile_sphere` | [Radial T-R{Y} profiles: sphere, cylinder and planar cross sections](t_r_y/ff_fgld_profile_sphere.md) | `t_r_y` |
 | `ff_w_l_e_profile_sphere` | [Radial T-R{Y} profiles: sphere, cylinder and planar cross sections](t_r_y/ff_fgld_profile_sphere.md) | `t_r_y` |
 | `ff_n_l_c_profile_sphere` | [Radial T-R{Y} profiles: sphere, cylinder and planar cross sections](t_r_y/ff_fgld_profile_sphere.md) | `t_r_y` |
+:::
 
 ## Fuzzy Cylinders
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -41,8 +48,12 @@ Functions of the menu group **fuzzy obj.** that have a sheet so far (66).
 | `ff_egu_w_l_profile_PcsCyl` | [Radial T-R{Y} profiles: sphere, cylinder and planar cross sections](t_r_y/ff_fgld_profile_sphere.md) | `t_r_y` |
 | `ff_w_l_e_profile_PcsCyl` | [Radial T-R{Y} profiles: sphere, cylinder and planar cross sections](t_r_y/ff_fgld_profile_sphere.md) | `t_r_y` |
 | `ff_n_l_c_profile_PcsCyl` | [Radial T-R{Y} profiles: sphere, cylinder and planar cross sections](t_r_y/ff_fgld_profile_sphere.md) | `t_r_y` |
+:::
 
 ## Fuzzy XS of Planar Obj.
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -54,8 +65,12 @@ Functions of the menu group **fuzzy obj.** that have a sheet so far (66).
 | `ff_egu_w_l_profile_PcsPlanar` | [Radial T-R{Y} profiles: sphere, cylinder and planar cross sections](t_r_y/ff_fgld_profile_sphere.md) | `t_r_y` |
 | `ff_w_l_e_profile_PcsPlanar` | [Radial T-R{Y} profiles: sphere, cylinder and planar cross sections](t_r_y/ff_fgld_profile_sphere.md) | `t_r_y` |
 | `ff_n_l_c_profile_PcsPlanar` | [Radial T-R{Y} profiles: sphere, cylinder and planar cross sections](t_r_y/ff_fgld_profile_sphere.md) | `t_r_y` |
+:::
 
 ## Fuzzy SLD cross-section profiles
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -80,8 +95,12 @@ Functions of the menu group **fuzzy obj.** that have a sheet so far (66).
 | `ff_egu_w_l_profile` | [Radial T-R{Y} profiles: sphere, cylinder and planar cross sections](t_r_y/ff_fgld_profile_sphere.md) | `t_r_y` |
 | `ff_w_l_e_profile` | [Radial T-R{Y} profiles: sphere, cylinder and planar cross sections](t_r_y/ff_fgld_profile_sphere.md) | `t_r_y` |
 | `ff_n_l_c_profile` | [Radial T-R{Y} profiles: sphere, cylinder and planar cross sections](t_r_y/ff_fgld_profile_sphere.md) | `t_r_y` |
+:::
 
 ## homog. sph. with SD
+
+:::{table}
+:widths: 33 38 29
 
 | function | sheet | plugin |
 |---|---|---|
@@ -92,6 +111,7 @@ Functions of the menu group **fuzzy obj.** that have a sheet so far (66).
 | `ff_egu_w_l_sphere` | [Spheres with T-R{Y}-distributed radii](t_r_y/ff_fgld_sphere.md) | `t_r_y` |
 | `ff_w_l_e_sphere` | [Spheres with T-R{Y}-distributed radii](t_r_y/ff_fgld_sphere.md) | `t_r_y` |
 | `ff_n_l_c_sphere` | [Spheres with T-R{Y}-distributed radii](t_r_y/ff_fgld_sphere.md) | `t_r_y` |
+:::
 
 :::{toctree}
 :hidden:

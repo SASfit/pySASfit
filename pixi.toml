@@ -186,3 +186,7 @@ features = ["cpu", "gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph",
 [environments.docs]
 features = ["cpu", "gui", "oz", "scatter", "sasred", "toolbox", "morph", "sld", "export", "docs"]
 solve-group = "main"
+
+#   pixi run -e gpu-dev test  # the test suite with CuPy (GPU tests included)
+[environments.gpu-dev]
+features = ["gui", "oz", "scatter", "fast", "sasred", "toolbox", "morph", "sld", "fit", "export", "cad", "pyvista", "sasview", "gpu", "dev"]

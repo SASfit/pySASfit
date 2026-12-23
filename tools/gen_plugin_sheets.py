@@ -157,9 +157,11 @@ def _slug(text):
 
 
 def _table(rows):
-    lines = ["| function | sheet | plugin |", "|---|---|---|"]
+    # fixed column widths instead of tabulary: inline literals are not hyphenated in the PDF, and the longest names
+    # that cannot break (layeredcentrosymmetricxs, oneyukawafractalwith_) must fit their columns
+    lines = [":::{table}", ":widths: 33 38 29", "", "| function | sheet | plugin |", "|---|---|---|"]
     lines += [f"| `{n}` | [{title}]({coll}/{pg}.md) | `{coll}` |" for coll, n, title, pg in rows]
-    return lines
+    return [*lines, ":::"]
 
 
 def write_index(out, sheets, ports):
