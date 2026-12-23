@@ -23,6 +23,15 @@
 
 Regular octahedron of edge length a (stretched by μ, ν along e_b, e_c), fixed orientation. The companion function `ff_octahedra__opo_random_` averages over all orientations.
 
+## Sketch
+
+:::{figure} fig/sasfit_oriented_primitive_opbjects_octahedron.png
+:alt: Octahedron
+:width: 300px
+
+Octahedron. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

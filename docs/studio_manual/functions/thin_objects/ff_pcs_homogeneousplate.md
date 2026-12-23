@@ -25,6 +25,22 @@
 
 Cross-section factors P_cs(q) of planar layers (per unit area): homogeneous plate, a centrosymmetric core-shell layer, a bilayer of Gaussian head and tail profiles, and two infinitely thin layers; for vesicles, discs and lamellae in the decoupling approximation.
 
+## Sketch
+
+:::{figure} fig/sasfit_anisotropic_Pcs_homogeneousXS_txt.png
+:alt: Homogeneous layer of thickness t
+:width: 380px
+
+Homogeneous layer of thickness t. (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_anisotropic_planar2thin_txt.png
+:alt: Two infinitely thin layers at the distance t
+:width: 380px
+
+Two infinitely thin layers at the distance t. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Homogeneous plate:** $P_{cs} = (\eta_L - \eta_{\rm solv})^2\big\langle t^2j_0(qt/2)^2\big\rangle_t$

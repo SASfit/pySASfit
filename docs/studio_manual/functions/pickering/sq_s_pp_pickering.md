@@ -23,6 +23,13 @@
 
 Particle–particle structure factor of n particles (radius R_p) adsorbed at the surface of a droplet of radius R_o: random positions on the sphere (analytic) or a Monte-Carlo configuration with or without overlap.
 
+## Sketch
+
+:::{image} fig/sq_s_pp_pickering_sketch.svg
+:alt: sketch of Structure factor of particles on a droplet (Pickering emulsion)
+:width: 360px
+:::
+
 ## Mathematics
 
 For independent positions on the sphere of radius $R = R_o + \delta R_p$:

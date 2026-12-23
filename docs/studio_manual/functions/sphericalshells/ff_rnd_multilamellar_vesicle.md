@@ -23,6 +23,15 @@
 
 Multilamellar vesicle whose shell centres are displaced by a random walk (non-concentric onion), averaged exactly over the displacements, with distributions of the core radius and the solvent layer thickness.
 
+## Sketch
+
+:::{figure} fig/sasfit_spheres_random_multilamellar_vesicle.png
+:alt: Multilamellar vesicle with randomly displaced shells
+:width: 360px
+
+Multilamellar vesicle with randomly displaced shells. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 With the amplitudes $F_i$ of the N concentric shells (as {ref}`ff_multilamellar_vesicle`), random displacements of

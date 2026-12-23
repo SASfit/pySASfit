@@ -22,6 +22,15 @@
 
 Hammouda's Guinier–Porod model with two Guinier regimes of different dimensionality (e.g. a rod at intermediate and a sphere-like object at small q) and a Porod law, with continuous value and slope at the transitions.
 
+## Sketch
+
+:::{figure} fig/sasfit_manual_generalizedGuinier.png
+:alt: Guinier laws of a compact object, a rod (R = √2 R_c) and a sheet (t = √12 R_t)
+:width: 520px
+
+Guinier laws of a compact object, a rod (R = √2 R_c) and a sheet (t = √12 R_t). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

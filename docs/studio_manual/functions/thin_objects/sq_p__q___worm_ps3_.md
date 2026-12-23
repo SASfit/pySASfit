@@ -27,6 +27,13 @@
 
 L² S(q) of a semiflexible (worm-like) chain, for the decoupling P'(q) P_cs(q) of worm-like micelles; method 3 of Pedersen and Schurtenberger, with variants for methods 1 and 2 and the Kholodenko, Koyama and freely-jointed-rod chain models.
 
+## Sketch
+
+:::{image} fig/sq_p__q___worm_ps3__sketch.svg
+:alt: sketch of P'(q) of a worm-like chain (L² S(q))
+:width: 360px
+:::
+
 ## Mathematics
 
 $$

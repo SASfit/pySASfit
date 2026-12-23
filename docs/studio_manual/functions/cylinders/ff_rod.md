@@ -22,6 +22,15 @@
 
 Form factor of a randomly oriented, infinitely thin rod of length L (the cross section enters only through the scattering length per length η).
 
+## Sketch
+
+:::{figure} fig/sasfit_manual_thin_rod.png
+:alt: Rod of length L; ff_rod is the limit R → 0
+:width: 300px
+
+Rod of length L; ff_rod is the limit R → 0. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

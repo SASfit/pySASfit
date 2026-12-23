@@ -28,6 +28,13 @@
 
 Form factors of mass-fractal aggregates with fractal dimension D and radius of gyration R_g, for several cut-off functions of the pair correlation (exponential, Gaussian, overlapping spheres, exp(−x^α)) and the Fisher–Burford, DLCA and RLCA approximants; the power law q^(−D) is reached for q R_g ≫ 1.
 
+## Sketch
+
+:::{image} fig/ff_massfractexp_sketch.svg
+:alt: sketch of Mass-fractal aggregates with a cut-off function
+:width: 360px
+:::
+
 ## Mathematics
 
 All functions have $I(0) = I_0$ and the Guinier radius $R_g$.

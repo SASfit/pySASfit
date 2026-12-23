@@ -24,6 +24,15 @@
 
 TISANE (time-involved small-angle neutron experiment) version of ff_langevin: the time-of-flight term is absent (the chopper-detector timing compensates it) and the intensity is averaged over a trapezoidal time window instead of a wavelength distribution.
 
+## Sketch
+
+:::{figure} fig/sasfit_ferrofluid_ferrfluidparticle.png
+:alt: Ferrofluid particle
+:width: 320px
+
+Ferrofluid particle: magnetic core (radius R_core) and shell (t_shell) with grafted chains; arrows: magnetic moments. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 The cross sections are those of {ref}`ff_langevin` with $\lambda = 0$ in the field phase,

@@ -22,6 +22,13 @@
 
 Polarised SANS of a core-shell sphere with a magnetic core whose moment follows the Langevin statistics in the field (superparamagnetic particles).
 
+## Sketch
+
+:::{image} fig/ff_superparamagnetic_ff_psi_sketch.svg
+:alt: sketch of Superparamagnetic core-shell sphere
+:width: 360px
+:::
+
 ## Mathematics
 
 With the core-shell amplitudes $K_N$ (nuclear) and $K_M$ (magnetic),

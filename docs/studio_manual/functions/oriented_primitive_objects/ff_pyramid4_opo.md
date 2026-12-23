@@ -23,6 +23,15 @@
 
 Square pyramid / frustum with the square [-1,1]^2 as base (scaled by a and b = μa), height H/R·νa, side faces inclined by the tilt angle; fixed orientation. The companion function `ff_pyramid4_opo_random` averages over all orientations.
 
+## Sketch
+
+:::{figure} fig/sasfit_oriented_primitive_opbjects_pyramid4.png
+:alt: Square frustum
+:width: 520px
+
+Square frustum: height H, base 2R, tilt α. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

@@ -23,6 +23,22 @@
 
 Superquadric (Barr): an ellipsoid with adjustable squareness of the cross-section (p) and of the profile (q), fixed orientation. The companion function `ff_superquadrics_opo_random` averages over all orientations.
 
+## Sketch
+
+:::{figure} fig/sasfit_supershapes_superquadric111_01_01.png
+:alt: Superquadric with small exponents (cube-like)
+:width: 240px
+
+Superquadric with small exponents (cube-like). (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_supershapes_superquadric321_1_4.png
+:alt: Superquadric with a 
+:width: 300px
+
+Superquadric with a : b : c = 3 : 2 : 1 and a large second exponent. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

@@ -23,6 +23,15 @@
 
 Cube of edge length a (cuboid with edges a, μa, νa), fixed orientation. The companion function `ff_hexahedra__opo_random_` averages over all orientations.
 
+## Sketch
+
+:::{figure} fig/sasfit_manual_PAREPIP.png
+:alt: Parallelepiped (cube for μ = ν = 1) with its edges along e_a, e_b, e_c
+:width: 340px
+
+Parallelepiped (cube for μ = ν = 1) with its edges along e_a, e_b, e_c. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

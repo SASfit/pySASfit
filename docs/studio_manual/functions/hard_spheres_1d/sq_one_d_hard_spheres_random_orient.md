@@ -23,6 +23,13 @@
 
 Exact structure factor of a one-dimensional fluid of hard rods (hard spheres on a line, Percus), averaged over the orientation of the line; the aligned version keeps the line fixed.
 
+## Sketch
+
+:::{image} fig/sq_one_d_hard_spheres_random_orient_sketch.svg
+:alt: sketch of 1D hard spheres (hard rods)
+:width: 360px
+:::
+
 ## Mathematics
 
 For hard rods of length $D = 2R$ at line density $n = \eta/D$ the direct correlation function is known exactly

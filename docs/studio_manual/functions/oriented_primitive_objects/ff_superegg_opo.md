@@ -23,6 +23,22 @@
 
 Superegg: a superellipse rotated about its axis (between cylinder and sphere/ellipsoid), fixed orientation. The companion function `ff_superegg_opo_random` averages over all orientations.
 
+## Sketch
+
+:::{figure} fig/sasfit_supershapes_SuperEgg1.png
+:alt: Superegg, ε = 1 (ellipsoid)
+:width: 240px
+
+Superegg, ε = 1 (ellipsoid). (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_supershapes_SuperEggPietHein.png
+:alt: Piet Hein's superegg
+:width: 240px
+
+Piet Hein's superegg. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

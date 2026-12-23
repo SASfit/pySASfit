@@ -22,6 +22,15 @@
 
 Guinier approximation for objects of dimensionality a: compact particles (a = 0), the cross section of rods (a = 1) or the thickness of lamellae (a = 2).
 
+## Sketch
+
+:::{figure} fig/sasfit_manual_generalizedGuinier.png
+:alt: Guinier laws of a compact object, a rod (R = √2 R_c) and a sheet (t = √12 R_t)
+:width: 520px
+
+Guinier laws of a compact object, a rod (R = √2 R_c) and a sheet (t = √12 R_t). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

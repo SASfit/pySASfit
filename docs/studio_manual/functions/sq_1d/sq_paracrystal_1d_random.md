@@ -25,6 +25,13 @@
 
 Structure factor of a finite one-dimensional stack of N particles with Gaussian distributed nearest-neighbour distances (paracrystal of the first kind), averaged over the stack orientation; the aligned version keeps the stack direction fixed.
 
+## Sketch
+
+:::{image} fig/sq_paracrystal_1d_random_sketch.svg
+:alt: sketch of 1D paracrystal
+:width: 360px
+:::
+
 ## Mathematics
 
 For $N$ particles on a line whose neighbour distances are independent Gaussians (mean $D$, width $\sigma$), the

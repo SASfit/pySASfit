@@ -23,6 +23,15 @@
 
 Clusters of n equal double-shell spheres (core plus two shells, the outer one possibly solvated): a linear chain (doubleshellchain) or up to five spheres in two face-sharing tetrahedra (tetrahedrondoubleshell).
 
+## Sketch
+
+:::{figure} fig/sasfit_cluster_l_doubleshell.png
+:alt: Two double-shell spheres (core R_c, shells ΔR₁, ΔR₂) with the gap L; the chain or tetrahedral cluster consists of n of them
+:width: 440px
+
+Two double-shell spheres (core R_c, shells ΔR₁, ΔR₂) with the gap L; the chain or tetrahedral cluster consists of n of them. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 With the double-shell amplitude A(q) and the centre distance $R_{12} = 2(R_c + \Delta R_1 + \Delta R_2) + L$:

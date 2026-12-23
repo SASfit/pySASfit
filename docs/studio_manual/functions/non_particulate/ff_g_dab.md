@@ -26,6 +26,13 @@
 
 Scattering of a random two-phase medium whose correlation function is a Matérn function, e^{−r/ξ} for H = 1/2 (DAB, sharp interfaces, Porod q⁻⁴), with the Hurst exponent H controlling the high-q slope q^{−(3+2H)}.
 
+## Sketch
+
+:::{image} fig/ff_g_dab_sketch.svg
+:alt: sketch of Generalised Debye–Anderson–Brumberger model
+:width: 360px
+:::
+
 ## Mathematics
 
 $$

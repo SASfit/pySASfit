@@ -23,6 +23,13 @@
 
 Structure factor of a two-dimensional fluid of hard disks from Rosenfeld's fundamental-measure theory, for disks in a plane of random orientation (e.g. particles adsorbed at interfaces); the aligned version fixes the plane.
 
+## Sketch
+
+:::{image} fig/sq__d_hard_disks__rosenfeld_random_sketch.svg
+:alt: sketch of 2D hard disks (Rosenfeld)
+:width: 360px
+:::
+
 ## Mathematics
 
 $$

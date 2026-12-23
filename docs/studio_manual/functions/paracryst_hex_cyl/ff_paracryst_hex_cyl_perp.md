@@ -23,6 +23,15 @@
 
 Scattering of a bundle of parallel cylinders on a distorted 2D hexagonal lattice (paracrystal), with q perpendicular to the axes; the _rnd version approximates random orientation with the thin-rod factor.
 
+## Sketch
+
+:::{figure} fig/sasfit_cylindrical_obj_HEXcyl.png
+:alt: Cylinders (here core-shell) packed in a hexagonal lattice; the function gives the scattering for q perpendicular to the axes
+:width: 320px
+
+Cylinders (here core-shell) packed in a hexagonal lattice; the function gives the scattering for q perpendicular to the axes. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

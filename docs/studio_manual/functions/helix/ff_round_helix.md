@@ -24,6 +24,22 @@
 
 Randomly oriented helical particles (Pringle & Schmidt): two helical strands with circular cross sections (round_helix), beads on a helix (beads_helix) and two wound blades (fan_helix); e.g. helical polymers, fibres and protein assemblies.
 
+## Sketch
+
+:::{figure} fig/sasfit_cylindrical_obj_roundhelices1.png
+:alt: Cross section
+:width: 300px
+
+Cross section: two round strands (radii R₁, R₂, contrasts η₁, η₂) at the distances δ₁, δ₂ from the helix axis, at the angle α. (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_cylindrical_obj_round_helices3D.png
+:alt: Double helix of pitch P and height H
+:width: 240px
+
+Double helix of pitch P and height H. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Round helix:**

@@ -22,6 +22,15 @@
 
 Core-shell rod with elliptical core (rod-like micelle) multiplied by the PRISM structure factor of rods, for semidilute solutions of cylindrical micelles; several choices of the excluded-volume parameter.
 
+## Sketch
+
+:::{figure} fig/sasfit_cylindrical_obj_ellCylShell_shape.png
+:alt: Cross section
+:width: 360px
+
+Cross section: elliptical core with semi-axes R and εR (contrast η_c), shell of thickness t (η_sh). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

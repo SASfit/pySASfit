@@ -22,6 +22,15 @@
 
 Form factor factor P'(q) of an infinitely thin rod of length L (log-normal distribution of L), for the decoupling P'(q) P_cs(q) of long cylinders.
 
+## Sketch
+
+:::{figure} fig/sasfit_anisotropic_ThinRod.png
+:alt: Thin rod
+:width: 380px
+
+Thin rod. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

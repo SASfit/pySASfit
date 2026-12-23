@@ -22,6 +22,13 @@
 
 Scattering of bicontinuous microemulsions and other disordered structures with a characteristic repeat distance d and correlation length ξ: a broad peak followed by q⁻⁴.
 
+## Sketch
+
+:::{image} fig/ff_teubner_strey_sketch.svg
+:alt: sketch of Teubner–Strey model
+:width: 360px
+:::
+
 ## Mathematics
 
 $$

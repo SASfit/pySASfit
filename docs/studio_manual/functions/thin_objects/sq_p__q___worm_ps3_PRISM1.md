@@ -25,6 +25,13 @@
 
 L² S(q) of worm-like chains (Pedersen–Schurtenberger method 3) with intermolecular interactions in the RPA or PRISM form, optionally averaged over an exponential length distribution.
 
+## Sketch
+
+:::{image} fig/sq_p__q___worm_ps3_PRISM1_sketch.svg
+:alt: sketch of Worm-like chains with PRISM / RPA interactions
+:width: 360px
+:::
+
 ## Mathematics
 
 $$

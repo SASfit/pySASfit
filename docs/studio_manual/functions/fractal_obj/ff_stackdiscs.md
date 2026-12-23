@@ -22,6 +22,13 @@
 
 Randomly oriented stack of n coated discs (core thickness t, layers h on both faces, radius R) with mean spacing D and Gaussian stacking disorder σ; e.g. clay tactoids or stacked bilayer discs.
 
+## Sketch
+
+:::{image} fig/ff_stackdiscs_sketch.svg
+:alt: sketch of Stack of discs
+:width: 360px
+:::
+
 ## Mathematics
 
 For the angle θ between q and the stack axis ($c = \cos\theta$):

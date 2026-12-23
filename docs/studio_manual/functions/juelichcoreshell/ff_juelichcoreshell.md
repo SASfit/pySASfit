@@ -22,6 +22,13 @@
 
 Block-copolymer micelle model of the Jülich group: compact core, an inner shell and a star-like or parabolic corona with smooth interfaces, parametrised by molecular weights, mass densities and scattering lengths; result in absolute units (cm⁻¹).
 
+## Sketch
+
+:::{image} fig/ff_juelichcoreshell_sketch.svg
+:alt: sketch of Jülich core-shell micelle
+:width: 360px
+:::
+
 ## Mathematics
 
 The core volume follows from $N_{\rm agg}M_{\rm core}/(\rho_{\rm core}N_A)$ (with solvent fraction $f_{\rm core}$),

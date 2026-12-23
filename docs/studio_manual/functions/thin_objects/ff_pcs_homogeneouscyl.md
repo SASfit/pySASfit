@@ -22,6 +22,15 @@
 
 Cross-section factor P_cs(q) of a long homogeneous cylinder with a log-normal radius, for the decoupling approximation of rods and worms.
 
+## Sketch
+
+:::{figure} fig/sasfit_anisotropic_SketchdiffXSWorm.png
+:alt: Locally cylindrical objects
+:width: 420px
+
+Locally cylindrical objects: the cross-section factor P_cs(q) combined with the form factor of a rod or a worm-like chain (here with an elliptical core-shell cross section). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

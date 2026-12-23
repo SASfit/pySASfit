@@ -29,6 +29,15 @@
 
 Randomly oriented core-shell spheroid (polar radius R_p, equatorial radius R_e, shell thickness t) whose core and shell may contain solvent, with optional log-normal distributions of the radii and/or the shell.
 
+## Sketch
+
+:::{figure} fig/sasfit_Ellipsoid_ellipsoidalShell.png
+:alt: Core-shell spheroid in section
+:width: 360px
+
+Core-shell spheroid in section: core semi-axes R_p (polar) and R_e (equatorial), shell thickness t; rotation about the polar axis. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 With $\eta' = \eta(1-x) + \eta_{\rm solv}x$, $A = R_p$, $B = R_e$:

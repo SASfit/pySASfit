@@ -25,10 +25,22 @@ Cross-section term of a homogeneous cylinder whose surface is smeared by a Gauss
 
 ## Sketch
 
-:::{image} fig/ff_fuzzy_cyl_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_fuzzy_cyl_sketch.svg
 :alt: sketch of Fuzzy cylinder (cross section)
-:width: 360px
+:width: 100%
 :::
+::::
+::::{grid-item}
+:::{image} fig/ff_fuzzy_cyl_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
 
 ## Mathematics
 

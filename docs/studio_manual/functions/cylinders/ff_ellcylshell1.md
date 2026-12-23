@@ -25,6 +25,22 @@
 
 Randomly oriented cylinder with an elliptical core (semi-axes R, εR) and a shell of thickness t on the mantle only (ellcylshell1) or also on both end caps (ellcylshell2); cylshell1/2 are the circular versions (ε = 1).
 
+## Sketch
+
+:::{figure} fig/sasfit_cylindrical_obj_ellCylShell_shape.png
+:alt: Cross section
+:width: 360px
+
+Cross section: elliptical core with semi-axes R and εR (contrast η_c), shell of thickness t (η_sh). (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_cylindrical_obj_CylShell.png
+:alt: Left
+:width: 380px
+
+Left: shell on the mantle only (cylshell1, ellcylshell1); right: shell also on the end caps (cylshell2, ellcylshell2). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 With $\kappa = 0$ (type 1, mantle only) or $\kappa = 1$ (type 2, caps too), $\Lambda(u) = 2J_1(u)/u$ and

@@ -22,6 +22,15 @@
 
 Shell of a triaxial ellipsoid between the relative radii r₀ and 1, cut to a belt around the equator (|latitude| ≤ α), randomly oriented; for band- or ring-like particles.
 
+## Sketch
+
+:::{figure} fig/sasfit_Ellipsoid_carved_triaxial_ellipsoid_1.png
+:alt: Carved core-shell triaxial ellipsoids (two examples)
+:width: 420px
+
+Carved core-shell triaxial ellipsoids (two examples). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 In the unit-sphere frame of the ellipsoid ($x/a, y/b, z/c$) the object is $r_0 \le r \le 1$,

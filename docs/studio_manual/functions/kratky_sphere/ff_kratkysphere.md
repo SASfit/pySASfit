@@ -22,6 +22,13 @@
 
 Sphere form factor, optionally multiplied by the fractal structure factor of Teixeira, and averaged over the perpendicular q component of a Kratky slit camera (slit smearing).
 
+## Sketch
+
+:::{image} fig/ff_kratkysphere_sketch.svg
+:alt: sketch of Slit-smeared sphere with fractal aggregation
+:width: 360px
+:::
+
 ## Mathematics
 
 $$

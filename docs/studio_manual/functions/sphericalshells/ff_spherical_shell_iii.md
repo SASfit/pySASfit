@@ -24,6 +24,15 @@
 
 Variants of the concentric core-shell sphere: shell III (core radius R, shell thickness ΔR, two contrasts), shell II (relative core radius ν and contrast ratio μ) and the hollow sphere (empty core).
 
+## Sketch
+
+:::{figure} fig/sasfit_manual_shell1_3.png
+:alt: Spherical shells i, ii and iii
+:width: 520px
+
+Spherical shells i, ii and iii. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 With $F(R, \eta) = \eta\frac{4\pi}{3}R^3\Phi(qR)$:

@@ -22,6 +22,13 @@
 
 Debye–Anderson–Brumberger correlation function exp(−r/ξ) of a two-phase medium deformed into spheroidal symmetry (axis ratio ε), averaged over random orientations; closed form.
 
+## Sketch
+
+:::{image} fig/ff_dab_epsilon_sketch.svg
+:alt: sketch of DAB model of a spheroidally deformed structure
+:width: 360px
+:::
+
 ## Mathematics
 
 With $u^2 = 1 + q^2\xi^2$ and the prefactor $\big(\eta\,\varepsilon\,(2\xi)^3\pi\big)^2$ the orientation average of

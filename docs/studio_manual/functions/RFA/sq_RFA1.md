@@ -25,6 +25,13 @@
 
 Structure factor of hard spheres with a square well or shoulder (one step, or three steps) in the rational-function approximation of Santos, Yuste and López de Haro; RFA1 fixes the step amplitudes by the contact values, RFA2 solves for all coefficients.
 
+## Sketch
+
+:::{image} fig/sq_RFA1_sketch.svg
+:alt: sketch of Rational-function approximation for square-well/shoulder fluids
+:width: 360px
+:::
+
 ## Mathematics
 
 In the RFA the Laplace transform of $rg(r)$ is a rational function of s times exponentials,

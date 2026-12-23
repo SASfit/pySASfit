@@ -23,6 +23,15 @@
 
 Rhombic dodecahedron (a cube with a square pyramid on every face), fixed orientation. The companion function `ff_rhombic_dodecahedra__opo_random_` averages over all orientations.
 
+## Sketch
+
+:::{figure} fig/sasfit_oriented_primitive_opbjects_Rhombic_dodecahedron_4color.png
+:alt: Rhombic dodecahedron
+:width: 260px
+
+Rhombic dodecahedron. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

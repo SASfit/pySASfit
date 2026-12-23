@@ -23,6 +23,22 @@
 
 3D supershape built from two Gielis superformulas (longitude and latitude), fixed orientation. The companion function `ff_supershape_opo_random` averages over all orientations.
 
+## Sketch
+
+:::{figure} fig/sasfit_supershapes_SuperShape3D3_0_1_6_6_1_1__4_0_2_2_2_1_1.png
+:alt: Supershape, m₁ = 3
+:width: 300px
+
+Supershape, m₁ = 3. (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_supershapes_SuperShape3D7p3_0_5_5_5_5_1__4_0_5_5_5_6_2.png
+:alt: Supershape, m₁ = 7
+:width: 300px
+
+Supershape, m₁ = 7.3. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

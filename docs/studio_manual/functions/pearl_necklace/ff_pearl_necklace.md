@@ -24,6 +24,13 @@
 
 Chain of N_p spheres (radius R) connected by N_p − 1 thin rods (length l) with free joints (Schweins & Huber), e.g. polyelectrolytes in poor solvent; the _ext version has g freely jointed rods between neighbouring pearls, the _mod version a real-valued N_p.
 
+## Sketch
+
+:::{image} fig/ff_pearl_necklace_sketch.svg
+:alt: sketch of Pearl necklace
+:width: 360px
+:::
+
 ## Mathematics
 
 With $A = l + 2R$, the sphere amplitude $\Phi(qR)$, the rod factors

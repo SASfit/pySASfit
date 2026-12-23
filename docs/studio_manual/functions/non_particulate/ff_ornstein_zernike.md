@@ -22,6 +22,13 @@
 
 Lorentzian scattering of concentration fluctuations with correlation length ξ: semidilute polymer solutions, gels and fluids near a critical point.
 
+## Sketch
+
+:::{image} fig/ff_ornstein_zernike_sketch.svg
+:alt: sketch of Ornstein–Zernike (Lorentzian)
+:width: 360px
+:::
+
 ## Mathematics
 
 $$

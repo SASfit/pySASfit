@@ -22,6 +22,13 @@
 
 N spheres on a straight line with constant edge separation (rigid pearl chain).
 
+## Sketch
+
+:::{image} fig/ff_linear_pearls_sketch.svg
+:alt: sketch of Linear pearls
+:width: 360px
+:::
+
 ## Mathematics
 
 With $d = {\rm edge\_sep} + 2R$:

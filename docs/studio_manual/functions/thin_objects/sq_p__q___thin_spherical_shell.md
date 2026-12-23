@@ -22,6 +22,15 @@
 
 Form factor factor P'(q) of an infinitely thin spherical shell (vesicle) of radius R with log-normal R.
 
+## Sketch
+
+:::{figure} fig/sasfit_anisotropic_Sphere_thin.png
+:alt: Thin spherical shell (cut open)
+:width: 300px
+
+Thin spherical shell (cut open). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

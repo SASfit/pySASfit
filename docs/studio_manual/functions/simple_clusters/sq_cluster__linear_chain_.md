@@ -23,6 +23,13 @@
 
 Structure factor of a small rigid cluster of n identical particles: equidistant linear chain, or tetrahedral arrangement (up to 5 particles), averaged over orientation.
 
+## Sketch
+
+:::{image} fig/sq_cluster__linear_chain__sketch.svg
+:alt: sketch of Cluster structure factors (linear chain, tetrahedron)
+:width: 360px
+:::
+
 ## Mathematics
 
 For $n$ particles at the distances $r_{ij}$ the orientation-averaged (Debye) structure factor is

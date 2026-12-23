@@ -27,9 +27,28 @@ Homogeneous core with a shell whose solvent fraction changes linearly from x_in 
 
 ## Sketch
 
-:::{image} fig/ff_linshell_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_linshell_sketch.svg
 :alt: sketch of Core with a linear shell profile
-:width: 360px
+:width: 100%
+:::
+::::
+::::{grid-item}
+:::{image} fig/ff_linshell_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
+
+:::{figure} fig/sasfit_spheres_linshell.png
+:alt: Core with a shell in which the scattering length density changes linearly, and the profile
+:width: 340px
+
+Core with a shell in which the scattering length density changes linearly, and the profile. (Figure from the SASfit manual.)
 :::
 
 ## Mathematics

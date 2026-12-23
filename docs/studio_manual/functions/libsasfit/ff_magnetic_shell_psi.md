@@ -22,6 +22,13 @@
 
 Polarised SANS of a core-shell sphere with nuclear and magnetic contrasts of core, shell and matrix, magnetised to saturation along the field.
 
+## Sketch
+
+:::{image} fig/ff_magnetic_shell_psi_sketch.svg
+:alt: sketch of Magnetic core-shell sphere (saturated)
+:width: 360px
+:::
+
 ## Mathematics
 
 With the core-shell amplitudes $K_N$ (nuclear) and $K_M$ (magnetic),

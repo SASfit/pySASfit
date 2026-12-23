@@ -22,6 +22,13 @@
 
 Normalised form factor P(q) of the generalized Gaussian coil (Flory exponent ν) with P(0) = 1, for the structure-factor slot.
 
+## Sketch
+
+:::{image} fig/sq_gGC_sketch.svg
+:alt: sketch of Generalized Gaussian coil (as structure factor)
+:width: 360px
+:::
+
 ## Mathematics
 
 $$

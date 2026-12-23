@@ -24,6 +24,22 @@
 
 Triaxial core-shell ellipsoid whose shell is a swollen polymer layer of known polymer volume, returned as a macroscopic cross section for a given volume fraction; the _sq_baba_ahmed versions multiply it with the charged-sphere structure factor of Baba-Ahmed.
 
+## Sketch
+
+:::{figure} fig/sasfit_Ellipsoid_A4ellipd.png
+:alt: Triaxial ellipsoid with semi-axes a, b, c
+:width: 320px
+
+Triaxial ellipsoid with semi-axes a, b, c. (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_Ellipsoid_triaxEll.png
+:alt: Core-shell triaxial ellipsoid
+:width: 360px
+
+Core-shell triaxial ellipsoid: core (red) and shell (blue). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 With $b = a + \Delta b$, $c = b + \Delta c$, the shell holds the polymer volume $vV_c$, so its solvent fraction is

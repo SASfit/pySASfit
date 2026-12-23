@@ -31,6 +31,15 @@
 
 The ferrofluid particle of ff_ff_chain_rw_psi with a brush of excluded-volume chains: a layer of constant density followed by a Gaussian decay, and the chain form factor of self-avoiding chains with the RPA correction for chain-chain interactions (Pedersen 2000).
 
+## Sketch
+
+:::{figure} fig/sasfit_ferrofluid_ferrfluidparticle.png
+:alt: Ferrofluid particle
+:width: 320px
+
+Ferrofluid particle: magnetic core (radius R_core) and shell (t_shell) with grafted chains; arrows: magnetic moments. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Particle.** A magnetic core of radius $R_c$ is covered by a solid shell up to $R_s = R_c + t_{\rm shell}$, at which

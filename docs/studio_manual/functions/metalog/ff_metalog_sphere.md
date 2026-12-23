@@ -24,6 +24,13 @@
 
 Polydisperse spheres whose radius follows Keelin's metalog distribution (unbounded, log or logit form), defined by its quantile function, with an additional weight R^(−α).
 
+## Sketch
+
+:::{image} fig/ff_metalog_sphere_sketch.svg
+:alt: sketch of Spheres with metalog-distributed radii
+:width: 360px
+:::
+
 ## Mathematics
 
 **Metalog quantile.** With $L = \ln\frac{y}{1-y}$ and $c = y - \frac12$,

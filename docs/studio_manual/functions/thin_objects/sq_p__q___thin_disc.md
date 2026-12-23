@@ -22,6 +22,15 @@
 
 Form factor factor P'(q) of an infinitely thin disc of radius R (log-normal R), for the decoupling with the cross-section of a plate.
 
+## Sketch
+
+:::{figure} fig/sasfit_anisotropic_ThinDisc.png
+:alt: Thin disc
+:width: 380px
+
+Thin disc. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

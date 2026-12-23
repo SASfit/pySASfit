@@ -25,6 +25,13 @@
 
 Polydisperse spheres whose radius follows one of the T-R{Y} type distributions of SASfit (FGLD, EGu-W{L}, W-L{E}, N-L{C}), clipped to [b_l, b_u].
 
+## Sketch
+
+:::{image} fig/ff_fgld_sphere_sketch.svg
+:alt: sketch of Spheres with T-R{Y}-distributed radii
+:width: 360px
+:::
+
 ## Mathematics
 
 | distribution | parameters p[4..8] | see |

@@ -25,10 +25,22 @@ Cross-section term of a cylinder with a homogeneous core and an exponentially va
 
 ## Sketch
 
-:::{image} fig/ff_rc_exp_sh_cyl_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_rc_exp_sh_cyl_sketch.svg
 :alt: sketch of Cylinder cross section with an exponential shell
-:width: 360px
+:width: 100%
 :::
+::::
+::::{grid-item}
+:::{image} fig/ff_rc_exp_sh_cyl_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
 
 ## Mathematics
 

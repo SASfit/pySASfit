@@ -22,6 +22,15 @@
 
 Multilamellar vesicle made of n concentric shells of thickness t_sh separated by solvent layers t_sol around a solvent core; a fractional n mixes n and n + 1 shells.
 
+## Sketch
+
+:::{figure} fig/sasfit_spheres_multilamellar_vesicle.png
+:alt: Multilamellar vesicle
+:width: 360px
+
+Multilamellar vesicle: core radius R_c, n shells of thickness t_sh separated by solvent layers t_sol. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 The shell $j = 0, \dots, n-1$ spans $R_c + j(t_{sh} + t_{sol}) \le r \le R_c + j(t_{sh}+t_{sol}) + t_{sh}$;

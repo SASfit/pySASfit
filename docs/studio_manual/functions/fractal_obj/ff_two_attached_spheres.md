@@ -24,6 +24,13 @@
 
 Two touching spheres of radii R₁ and R₂ and different contrasts (e.g. Janus or dumbbell particles, heterodimers), randomly oriented; the _w_distr version has log-normal distributions of both radii.
 
+## Sketch
+
+:::{image} fig/ff_two_attached_spheres_sketch.svg
+:alt: sketch of Two attached spheres
+:width: 360px
+:::
+
 ## Mathematics
 
 With $f_i = (\eta_i - \eta_0)\frac{4\pi}{3}R_i^3\Phi(qR_i)$:

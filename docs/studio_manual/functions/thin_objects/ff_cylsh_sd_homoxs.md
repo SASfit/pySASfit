@@ -23,6 +23,22 @@
 
 Form factor of a thin closed cylindrical shell (radius R, height H, both log-normal) as P_cs · P': tubular vesicles or capsules with a membrane of homogeneous or Gaussian-bilayer profile.
 
+## Sketch
+
+:::{figure} fig/sasfit_anisotropic_localplanar.png
+:alt: Locally planar objects
+:width: 420px
+
+Locally planar objects: disc and closed cylindrical shell. (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_anisotropic_ThinHollowCylinder.png
+:alt: Thin closed cylindrical shell of radius R and height H
+:width: 300px
+
+Thin closed cylindrical shell of radius R and height H. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

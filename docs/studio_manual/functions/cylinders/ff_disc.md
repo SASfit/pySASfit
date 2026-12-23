@@ -22,6 +22,15 @@
 
 Form factor of a randomly oriented, infinitely thin disc of radius R (the thickness enters only through the contrast per area η): the limit of a flat cylinder for q t ≪ 1.
 
+## Sketch
+
+:::{figure} fig/sasfit_manual_thin_disc.png
+:alt: Disc of radius R; ff_disc is the limit of zero thickness t (the thickness enters only through the contrast per area η)
+:width: 300px
+
+Disc of radius R; ff_disc is the limit of zero thickness t (the thickness enters only through the contrast per area η). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

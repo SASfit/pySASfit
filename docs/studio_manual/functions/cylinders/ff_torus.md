@@ -22,6 +22,22 @@
 
 Randomly oriented ring torus (major radius R, tube radius a) with a shell Δa around the tube and a height scale factor ν (elliptical tube cross section).
 
+## Sketch
+
+:::{figure} fig/sasfit_manual_torus.png
+:alt: Torus
+:width: 300px
+
+Torus. (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_manual_torus_sh_xsect.png
+:alt: Cross section
+:width: 380px
+
+Cross section: core with semi-axes a and νa, shell Δa, distance R of the tube centre from the axis. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 For a tube radius $a$ the amplitude at the angle θ between q and the torus axis is

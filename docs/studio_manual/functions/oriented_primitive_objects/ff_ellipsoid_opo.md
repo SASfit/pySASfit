@@ -23,6 +23,15 @@
 
 Triaxial ellipsoid with semi-axes a, b = μa, c = νa and a fixed orientation in the lab frame. The companion function `ff_ellipsoid_opo_random` averages over all orientations.
 
+## Sketch
+
+:::{figure} fig/sasfit_manual_ELLIPSE.png
+:alt: Ellipsoid with the semi-axes a, b, c along the unit vectors e_a, e_b, e_c
+:width: 340px
+
+Ellipsoid with the semi-axes a, b, c along the unit vectors e_a, e_b, e_c. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

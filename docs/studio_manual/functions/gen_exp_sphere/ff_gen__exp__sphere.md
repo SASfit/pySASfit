@@ -27,10 +27,22 @@ Diffuse spherical particles with the radial profiles r^α e^{−√β r/R_g} (ge
 
 ## Sketch
 
-:::{image} fig/ff_gen__exp__sphere_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_gen__exp__sphere_sketch.svg
 :alt: sketch of Generalised exponential and Gaussian spheres
-:width: 360px
+:width: 100%
 :::
+::::
+::::{grid-item}
+:::{image} fig/ff_gen__exp__sphere_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
 
 ## Mathematics
 

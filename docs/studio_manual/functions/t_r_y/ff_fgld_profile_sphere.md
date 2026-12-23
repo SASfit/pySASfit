@@ -39,10 +39,22 @@ Scattering of radial density profiles N (1 − F(x)) with F one of the T-R{Y} ty
 
 ## Sketch
 
-:::{image} fig/ff_fgld_profile_sphere_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_fgld_profile_sphere_sketch.svg
 :alt: sketch of Radial T-R{Y} profiles: sphere, cylinder and planar cross sections
-:width: 360px
+:width: 100%
 :::
+::::
+::::{grid-item}
+:::{image} fig/ff_fgld_profile_sphere_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
 
 ## Mathematics
 

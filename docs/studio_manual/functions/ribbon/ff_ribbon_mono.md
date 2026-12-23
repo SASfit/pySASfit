@@ -23,6 +23,22 @@
 
 Long ribbon of thickness A, width B and length C (A ≪ B ≪ C) in the decoupling approximation; the peaks_ribbon_w_sd version averages over Schulz distributions of A and B.
 
+## Sketch
+
+:::{figure} fig/sasfit_anisotropic_ribbon.png
+:alt: Ribbon with C ≫ B ≫ A
+:width: 440px
+
+Ribbon with C ≫ B ≫ A. (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_anisotropic_ribbonXS.png
+:alt: Cross sections of thickness A and width B
+:width: 440px
+
+Cross sections of thickness A and width B: rounded edges (left) and rectangular (right). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

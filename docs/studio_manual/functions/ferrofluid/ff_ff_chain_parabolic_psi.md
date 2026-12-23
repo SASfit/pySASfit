@@ -39,6 +39,13 @@ The ferrofluid particle of ff_ff_chain_rw_psi with the chain density of a strong
 :width: 360px
 :::
 
+:::{figure} fig/sasfit_ferrofluid_ferrfluidparticle.png
+:alt: Ferrofluid particle
+:width: 320px
+
+Ferrofluid particle: magnetic core (radius R_core) and shell (t_shell) with grafted chains; arrows: magnetic moments. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Particle.** A magnetic core of radius $R_c$ is covered by a solid shell up to $R_s = R_c + t_{\rm shell}$, at which

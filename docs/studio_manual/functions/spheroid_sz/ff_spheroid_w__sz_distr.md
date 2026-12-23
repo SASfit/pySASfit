@@ -23,6 +23,22 @@
 
 Randomly oriented homogeneous spheroids with a Schulz–Zimm (gamma) distribution of the equatorial radius at fixed axis ratio ν, averaged analytically; the dbl version has independent gamma distributions of both axes.
 
+## Sketch
+
+:::{figure} fig/sasfit_Ellipsoid_OblateSpheroid.png
+:alt: Oblate spheroid (polar radius smaller than the equatorial one)
+:width: 260px
+
+Oblate spheroid (polar radius smaller than the equatorial one). (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_Ellipsoid_ProlateSpheroid.png
+:alt: Prolate spheroid (polar radius larger than the equatorial one)
+:width: 200px
+
+Prolate spheroid (polar radius larger than the equatorial one). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 With $R \sim \Gamma(k, \theta)$, $\theta = R_e/(k-1)$ (mode $R_e$) and $T(y) = \sqrt{1 + (\nu^2-1)y^2}$:

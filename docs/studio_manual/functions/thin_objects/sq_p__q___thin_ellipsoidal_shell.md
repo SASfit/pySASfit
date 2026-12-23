@@ -22,6 +22,15 @@
 
 Form factor factor P'(q) of an infinitely thin spheroidal shell (semi-axes R, R, εR) with log-normal R.
 
+## Sketch
+
+:::{figure} fig/sasfit_anisotropic_Ellipsoid_hollow.png
+:alt: Thin spheroidal shell (cut open)
+:width: 380px
+
+Thin spheroidal shell (cut open). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

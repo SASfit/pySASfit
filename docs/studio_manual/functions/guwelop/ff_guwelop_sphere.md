@@ -27,10 +27,22 @@ Scattering of a radial density profile η(x) = η (1 − F(x)) given by the comp
 
 ## Sketch
 
-:::{image} fig/ff_guwelop_sphere_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_guwelop_sphere_sketch.svg
 :alt: sketch of GUWELOP radial profile: sphere, cylinder and planar cross sections
-:width: 360px
+:width: 100%
 :::
+::::
+::::{grid-item}
+:::{image} fig/ff_guwelop_sphere_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
 
 ## Mathematics
 

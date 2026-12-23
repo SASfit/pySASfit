@@ -29,6 +29,22 @@
 
 Randomly oriented triaxial ellipsoid (core semi-axes a, b, c) with a shell of constant thickness t, optionally with a log-normal distribution of a scale factor applied to the shell and/or some of the axes.
 
+## Sketch
+
+:::{figure} fig/sasfit_Ellipsoid_A4ellipd.png
+:alt: Triaxial ellipsoid with semi-axes a, b, c
+:width: 320px
+
+Triaxial ellipsoid with semi-axes a, b, c. (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_Ellipsoid_triaxEll.png
+:alt: Core-shell triaxial ellipsoid
+:width: 360px
+
+Core-shell triaxial ellipsoid: core (red) and shell (blue). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

@@ -23,6 +23,15 @@
 
 Form factor of an infinitely thin helical line (straight helix of radius R₁, pitch P and height H), and of a thin helix wound around a larger helix (coiled superhelix), from the Debye integral over the contour.
 
+## Sketch
+
+:::{figure} fig/sasfit_cylindrical_obj_straightSuperhelix.png
+:alt: Thin helical line of radius R₁ and pitch P = 2πa
+:width: 300px
+
+Thin helical line of radius R₁ and pitch P = 2πa. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Straight** (`ff_superhelices_straight`): with the contour length L and the distance Ψ(w) of two points a contour

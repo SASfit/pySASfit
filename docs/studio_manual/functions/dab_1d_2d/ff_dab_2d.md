@@ -22,6 +22,13 @@
 
 Cross-section term of a random two-phase structure in the cross section of a long object, with a generalized Debye–Anderson–Brumberger (Matérn) correlation function.
 
+## Sketch
+
+:::{image} fig/ff_dab_2d_sketch.svg
+:alt: sketch of Generalized DAB cross section (2D)
+:width: 360px
+:::
+
 ## Mathematics
 
 **Generalized DAB correlation in two dimensions.** For a random two-phase structure in the cross section with the

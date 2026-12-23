@@ -25,6 +25,13 @@
 
 Spin-echo SANS measures the projected correlation function G(z). These functions return G(z) − G(0) as a function of the spin-echo length z for spheres (ff_gz_sphere), the Debye–Anderson–Brumberger model (ff_gz_dab), its generalisation with a Hurst exponent (ff_gz_generalized_dab) and the generalised Gaussian coil (ff_gz_ggc).
 
+## Sketch
+
+:::{image} fig/ff_gz_sphere_sketch.svg
+:alt: sketch of SESANS projected correlation functions G(z) − G(0)
+:width: 360px
+:::
+
 ## Mathematics
 
 The SESANS signal of a dilute sample is $P(z)/P(0) = \exp\{\Sigma_t t\,[G(z)/G(0) - 1]\}$, with the projection

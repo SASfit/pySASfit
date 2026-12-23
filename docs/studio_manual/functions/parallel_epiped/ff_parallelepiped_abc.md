@@ -25,6 +25,15 @@
 
 Randomly oriented rectangular parallelepiped with edges A, B, C; the variants abc1, abc2, abc3 add a log-normal distribution of the scale of one, two or all three edges.
 
+## Sketch
+
+:::{figure} fig/sasfit_anisotropic_rectangularparallelepiped.png
+:alt: Rectangular parallelepiped with the edges A, B and C
+:width: 340px
+
+Rectangular parallelepiped with the edges A, B and C. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

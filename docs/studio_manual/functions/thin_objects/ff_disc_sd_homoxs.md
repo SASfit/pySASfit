@@ -23,6 +23,15 @@
 
 Form factor of a thin disc (radius R with log-normal distribution) as P_cs · P'_disc: with a homogeneous plate cross section, or with the Gaussian bilayer cross section (ff_disc_sd_bilayergauss); bicelles, clay platelets, lipid discs.
 
+## Sketch
+
+:::{figure} fig/sasfit_anisotropic_localplanar.png
+:alt: Locally planar objects
+:width: 420px
+
+Locally planar objects: disc and closed cylindrical shell. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

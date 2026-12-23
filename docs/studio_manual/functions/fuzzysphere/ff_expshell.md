@@ -25,10 +25,22 @@ Homogeneous core with a shell whose solvent fraction changes exponentially betwe
 
 ## Sketch
 
-:::{image} fig/ff_expshell_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_expshell_sketch.svg
 :alt: sketch of Core with an exponential shell profile
-:width: 360px
+:width: 100%
 :::
+::::
+::::{grid-item}
+:::{image} fig/ff_expshell_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
 
 ## Mathematics
 

@@ -25,6 +25,22 @@
 
 Porod's closed-form approximations of the randomly oriented cylinder for long (L ≫ R) and flat (L ≪ R) cylinders, and ff_porodcylinder which switches between them by the aspect ratio.
 
+## Sketch
+
+:::{figure} fig/sasfit_cylindrical_obj_long_cylinder.png
+:alt: Long cylinder (L ≫ R)
+:width: 300px
+
+Long cylinder (L ≫ R). (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_cylindrical_obj_flat_cylinder.png
+:alt: Flat cylinder (L ≪ R)
+:width: 300px
+
+Flat cylinder (L ≪ R). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 With $V = \pi R^2L$:

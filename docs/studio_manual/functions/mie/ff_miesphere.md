@@ -23,6 +23,13 @@
 
 Exact light-scattering intensity of a homogeneous sphere of any size and refractive index (Mie theory), as a function of q; for static light scattering when the Rayleigh–Gans–Debye approximation (the ordinary sphere form factor) fails. ff_mieshell is the coated sphere.
 
+## Sketch
+
+:::{image} fig/ff_miesphere_sketch.svg
+:alt: sketch of Mie scattering of a sphere
+:width: 360px
+:::
+
 ## Mathematics
 
 With the size parameter $x = 2\pi R/\lambda$ and the relative index $m$, the amplitude functions are the series of

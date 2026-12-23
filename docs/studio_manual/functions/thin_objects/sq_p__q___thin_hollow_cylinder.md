@@ -22,6 +22,15 @@
 
 Form factor factor P'(q) of an infinitely thin closed cylindrical shell (mantle plus two end discs), log-normal radius and height.
 
+## Sketch
+
+:::{figure} fig/sasfit_anisotropic_ThinHollowCylinder.png
+:alt: Thin closed cylindrical shell of radius R and height H
+:width: 300px
+
+Thin closed cylindrical shell of radius R and height H. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

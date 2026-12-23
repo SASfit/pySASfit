@@ -33,6 +33,22 @@
 
 Core-shell spheroids partly aligned by shear or a field: the form factor averaged over an orientation distribution of the symmetry axes and over a size distribution, as a 2D detector pattern.
 
+## Sketch
+
+:::{figure} fig/sasfit_manual_shear_cuette_SANS_geometry.png
+:alt: Couette shear cell
+:width: 420px
+
+Couette shear cell: flow direction x (ψ = 0), shear gradient y along the beam, cylinder axis at the angles θ, φ. (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_manual_sheared_cylinders_n_phi0.png
+:alt: Rods aligned in the flow of a Couette cell and the anisotropic pattern on the detector
+:width: 560px
+
+Rods aligned in the flow of a Couette cell and the anisotropic pattern on the detector. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

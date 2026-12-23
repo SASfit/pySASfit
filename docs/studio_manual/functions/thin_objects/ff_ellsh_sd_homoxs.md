@@ -23,6 +23,15 @@
 
 Form factor of a thin closed spheroidal shell (semi-axes R, R, εR; log-normal R) as P_cs · P': unilamellar vesicles of spherical (ε = 1) or spheroidal shape, with a homogeneous or Gaussian-bilayer membrane profile.
 
+## Sketch
+
+:::{figure} fig/sasfit_anisotropic_Ellipsoid_hollow.png
+:alt: Thin spheroidal shell (cut open)
+:width: 380px
+
+Thin spheroidal shell (cut open). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

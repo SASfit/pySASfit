@@ -25,9 +25,28 @@ Cross-section term of a cylinder with a homogeneous core and a shell whose scatt
 
 ## Sketch
 
-:::{image} fig/ff_linsh_cyl_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_linsh_cyl_sketch.svg
 :alt: sketch of Cylinder cross section with a linear shell profile
-:width: 360px
+:width: 100%
+:::
+::::
+::::{grid-item}
+:::{image} fig/ff_linsh_cyl_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
+
+:::{figure} fig/sasfit_anisotropic_LinShellCylSketchProfile.png
+:alt: Cross section with a linear shell profile
+:width: 340px
+
+Cross section with a linear shell profile. (Figure from the SASfit manual.)
 :::
 
 ## Mathematics

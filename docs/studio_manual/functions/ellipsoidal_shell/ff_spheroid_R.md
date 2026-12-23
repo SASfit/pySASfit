@@ -24,6 +24,22 @@
 
 Randomly oriented homogeneous spheroid given by its two radii (spheroid_R), by its volume and equatorial radius (spheroid_V) or by the axis ratio ν = R_p/R_e and the equatorial radius (spheroid_nu).
 
+## Sketch
+
+:::{figure} fig/sasfit_Ellipsoid_OblateSpheroid.png
+:alt: Oblate spheroid (polar radius smaller than the equatorial one)
+:width: 260px
+
+Oblate spheroid (polar radius smaller than the equatorial one). (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_Ellipsoid_ProlateSpheroid.png
+:alt: Prolate spheroid (polar radius larger than the equatorial one)
+:width: 200px
+
+Prolate spheroid (polar radius larger than the equatorial one). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

@@ -23,6 +23,15 @@
 
 Rectangular box with half edges a, b = μa, c = νa (edges 2a, 2b, 2c), or a general parallelepiped for non-orthogonal axis vectors, with a fixed orientation. The companion function `ff_parallelepiped_opo_random` averages over all orientations.
 
+## Sketch
+
+:::{figure} fig/sasfit_manual_PAREPIP.png
+:alt: Parallelepiped with the half edges a, b, c along e_a, e_b, e_c
+:width: 340px
+
+Parallelepiped with the half edges a, b, c along e_a, e_b, e_c. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

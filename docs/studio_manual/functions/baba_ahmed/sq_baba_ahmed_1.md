@@ -24,6 +24,13 @@
 
 Structure factor of charged colloidal spheres: Percus–Yevick hard spheres plus a screened Coulomb (Yukawa) tail of the direct correlation function, in the mean-spherical spirit of Hayter–Penfold but in a simple closed form. Version 1 takes the surface potential and the Debye length, version 2 the particle charge and the salt.
 
+## Sketch
+
+:::{image} fig/sq_baba_ahmed_1_sketch.svg
+:alt: sketch of Baba-Ahmed structure factor of charged spheres
+:width: 360px
+:::
+
 ## Mathematics
 
 $$

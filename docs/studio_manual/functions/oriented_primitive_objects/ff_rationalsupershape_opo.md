@@ -23,6 +23,15 @@
 
 3D supershape with the rational form of the superformula (no powers), fixed orientation. The companion function `ff_rationalsupershape_opo_random` averages over all orientations.
 
+## Sketch
+
+:::{figure} fig/sasfit_supershapes_SuperShape3D3_0_1_6_6_1_1__4_0_2_2_2_1_1.png
+:alt: A supershape (power form) for comparison
+:width: 300px
+
+A supershape (power form) for comparison. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

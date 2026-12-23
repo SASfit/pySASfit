@@ -22,6 +22,15 @@
 
 Frielinghaus' model of multilamellar vesicles: n bilayers with Gaussian-smeared head and tail profiles, shells of variable spacing and polydisperse radius, in absolute units for a fixed volume fraction scale.
 
+## Sketch
+
+:::{figure} fig/sasfit_spheres_multilamellar_vesicle.png
+:alt: Multilamellar vesicle
+:width: 360px
+
+Multilamellar vesicle: core radius R_c, n shells of thickness t_sh separated by solvent layers t_sol. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 The bilayer profile is built from Gaussian layers (widths σ₁, σ₂); the n shells with spacing $r_0 = R/N$ interfere

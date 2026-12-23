@@ -22,6 +22,13 @@
 
 Cross-section term of a planar object with a random structure along its normal, generalized Debye–Anderson–Brumberger correlation in one dimension.
 
+## Sketch
+
+:::{image} fig/ff_dab_1d_sketch.svg
+:alt: sketch of Generalized DAB cross section (1D)
+:width: 360px
+:::
+
 ## Mathematics
 
 **Generalized DAB correlation in one dimension.** As above along the normal of a planar object:

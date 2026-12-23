@@ -36,6 +36,13 @@
 
 Two-phase random media obtained by level-cutting a Gaussian random field (Berk, Teubner): bicontinuous structures such as microemulsions, porous glasses and spinodal morphologies. Five field correlation functions, one or two cuts, and the intersection of two two-cut fields.
 
+## Sketch
+
+:::{image} fig/ff_clipped_random_waves_1_sketch.svg
+:alt: sketch of Clipped Gaussian random fields (clipped random waves)
+:width: 360px
+:::
+
 ## Mathematics
 
 $$

@@ -23,6 +23,13 @@
 
 Structure factor of a two-dimensional hard-disk fluid from the analytical direct correlation function of Guo and Riebel, for a plane of random orientation; the aligned version fixes the plane.
 
+## Sketch
+
+:::{image} fig/sq__d_hard_disks__guo_random_sketch.svg
+:alt: sketch of 2D hard disks (Guo)
+:width: 360px
+:::
+
 ## Mathematics
 
 With $\sigma = 2R$, $\rho = \eta/(\pi R^2)$ and the direct correlation function ($r$ in units of $\sigma$, $r < 1$)

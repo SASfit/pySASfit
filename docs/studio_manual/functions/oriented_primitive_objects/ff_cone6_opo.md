@@ -23,6 +23,15 @@
 
 Hexagonal pyramid / frustum with the regular hexagon with apothem 1 as base (scaled by a and b = μa), height H/R·νa, side faces inclined by the tilt angle; fixed orientation. The companion function `ff_cone6_opo_random` averages over all orientations.
 
+## Sketch
+
+:::{figure} fig/sasfit_oriented_primitive_opbjects_cone6.png
+:alt: Hexagonal frustum
+:width: 520px
+
+Hexagonal frustum: height H, base 2R, tilt α. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

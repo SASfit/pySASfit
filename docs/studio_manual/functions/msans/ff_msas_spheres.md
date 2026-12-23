@@ -25,6 +25,13 @@
 
 Small-angle scattering including multiple scattering, for samples with a large scattering probability (e.g. large particles in very small-angle or USANS experiments): the measured distribution is the Hankel transform of the exponentiated projected correlation function. Models: monodisperse spheres (ff_msas_spheres), log-normally distributed spheres, the generalised DAB model and the generalised Gaussian coil.
 
+## Sketch
+
+:::{image} fig/ff_msas_spheres_sketch.svg
+:alt: sketch of Multiple small-angle scattering (MSANS)
+:width: 360px
+:::
+
 ## Mathematics
 
 With the normalised projected correlation function $g(z) = [G(z) - G(0)]/G(0)$ of the SESANS functions

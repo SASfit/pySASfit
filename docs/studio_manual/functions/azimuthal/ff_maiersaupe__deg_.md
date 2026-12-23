@@ -29,6 +29,15 @@
 
 Empirical and simple model functions for azimuthal intensity profiles I(ψ) of oriented samples: a Maier–Saupe peak, a polynomial in sin²(ψ − Δ), the affine-shrinkage profile and the elliptically averaged power law.
 
+## Sketch
+
+:::{figure} fig/sasfit_cylindrical_obj_partly_aligned_cylinders.png
+:alt: Orientation of the cylinder axis n (polar angle θ, azimuth φ) and of q on the detector (ψ)
+:width: 440px
+
+Orientation of the cylinder axis n (polar angle θ, azimuth φ) and of q on the detector (ψ). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Maier–Saupe** (`ff_maiersaupe__deg_`, `_rad_`):

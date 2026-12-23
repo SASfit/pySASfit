@@ -22,6 +22,13 @@
 
 Structure factor of randomly branched clusters (polycondensates) of f-functional units with bond length b and a weight-average of n_w units, e.g. polyelectrolyte complexes.
 
+## Sketch
+
+:::{image} fig/sq_p_ra_sketch.svg
+:alt: sketch of P-RA: randomly branched polycondensate
+:width: 360px
+:::
+
 ## Mathematics
 
 With $x = 1 - \dfrac{\sin qb}{qb}$,

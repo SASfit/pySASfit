@@ -23,6 +23,15 @@
 
 Cone / truncated cone with the unit circle as base (scaled by a and b = μa), height H/R·νa, side faces inclined by the tilt angle; fixed orientation. The companion function `ff_cone_opo_random` averages over all orientations.
 
+## Sketch
+
+:::{figure} fig/sasfit_oriented_primitive_opbjects_cone.png
+:alt: Truncated cone
+:width: 520px
+
+Truncated cone: height H, base radius R, tilt angle α of the mantle. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

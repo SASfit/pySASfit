@@ -36,6 +36,15 @@
 
 Time-resolved polarised SANS of superparamagnetic particles in an oscillating magnetic field: the intensity at time t within the field period, from the Langevin statistics of the moments, a field-induced structure factor, the time of flight to the detector, the wavelength spread and the polarisation analysis.
 
+## Sketch
+
+:::{figure} fig/sasfit_ferrofluid_ferrfluidparticle.png
+:alt: Ferrofluid particle
+:width: 320px
+
+Ferrofluid particle: magnetic core (radius R_core) and shell (t_shell) with grafted chains; arrows: magnetic moments. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Field and magnetisation.** The detector records the intensity at time $t$ within the period of an oscillating

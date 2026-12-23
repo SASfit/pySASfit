@@ -22,6 +22,15 @@
 
 Cross-section factor of a planar core layer with Gaussian chains grafted on both sides (planar block copolymer micelle / brush, Pedersen's model), per unit area.
 
+## Sketch
+
+:::{figure} fig/sasfit_anisotropic_Plate_Chains_RW.png
+:alt: Layer with Gaussian chains grafted to both faces
+:width: 420px
+
+Layer with Gaussian chains grafted to both faces. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 With $\beta_s = V_c(\eta_c - \eta_{\rm solv})$, $V_c = L_c(1-x_{\rm solv})/n_{\rm agg}$ (core volume per chain),

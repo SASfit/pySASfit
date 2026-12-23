@@ -23,6 +23,13 @@
 
 Regular icosahedron of edge length a, fixed orientation. The companion function `ff_icosahedra__opo_random_` averages over all orientations.
 
+## Sketch
+
+:::{image} fig/ff_icosahedra__opo__sketch.svg
+:alt: sketch of Icosahedron (oriented primitive object)
+:width: 360px
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

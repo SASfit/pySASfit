@@ -27,6 +27,22 @@
 
 Cross-section factor P_cs(q) of a long cylinder with an elliptical core-shell cross section, and the complete form factors of a thin rod and of worm-like chains (Pedersen–Schurtenberger, Kholodenko) with this cross section.
 
+## Sketch
+
+:::{figure} fig/sasfit_cylindrical_obj_ellCylShell_shape.png
+:alt: Cross section
+:width: 360px
+
+Cross section: elliptical core with semi-axes R and εR (contrast η_c), shell of thickness t (η_sh). (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_anisotropic_SketchdiffXSWorm.png
+:alt: Locally cylindrical objects
+:width: 420px
+
+Locally cylindrical objects: the cross-section factor P_cs(q) combined with the form factor of a rod or a worm-like chain (here with an elliptical core-shell cross section). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

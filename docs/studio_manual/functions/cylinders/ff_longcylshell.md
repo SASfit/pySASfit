@@ -22,6 +22,15 @@
 
 Long core-shell cylinder as the product of the circular core-shell cross-section factor and the form factor of a thin rod of length L.
 
+## Sketch
+
+:::{figure} fig/sasfit_cylindrical_obj_cylshell2D.png
+:alt: Core-shell cylinder in section
+:width: 420px
+
+Core-shell cylinder in section: core radius R, shell thickness t, length L; left the shell on the mantle only, right also on the end caps. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

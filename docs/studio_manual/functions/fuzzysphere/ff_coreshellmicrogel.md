@@ -25,10 +25,22 @@ Core-shell microgel with parabolic (smooth) transitions at the core surface, the
 
 ## Sketch
 
-:::{image} fig/ff_coreshellmicrogel_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_coreshellmicrogel_sketch.svg
 :alt: sketch of Core-shell microgel
-:width: 360px
+:width: 100%
 :::
+::::
+::::{grid-item}
+:::{image} fig/ff_coreshellmicrogel_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
 
 ## Mathematics
 

@@ -25,6 +25,22 @@
 
 Unilamellar lipid vesicle (inner heads, tails, outer heads) with PEG chains (Gaussian coils) grafted on both leaflets, log-normal radius and thickness; piecewise-constant SLD profile, or exponentially smeared interfaces in the Laplace version.
 
+## Sketch
+
+:::{figure} fig/sasfit_vesicles_vesiclePEGpiecewconst.png
+:alt: PEGylated vesicle
+:width: 360px
+
+PEGylated vesicle: bilayer (heads, tails) with grafted PEG chains and the piecewise constant profile. (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_vesicles_pegylated_liposome.png
+:alt: PEG chains on the outer leaflet only (I) or on both (II)
+:width: 420px
+
+PEG chains on the outer leaflet only (I) or on both (II). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 The tail layer of thickness T has the volume $V_t$; the number of lipids per leaflet is

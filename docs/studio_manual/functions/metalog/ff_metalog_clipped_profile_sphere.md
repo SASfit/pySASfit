@@ -35,10 +35,22 @@ Scattering of radial density profiles N (1 − F(x)) whose shape is given by a m
 
 ## Sketch
 
-:::{image} fig/ff_metalog_clipped_profile_sphere_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_metalog_clipped_profile_sphere_sketch.svg
 :alt: sketch of Radial metalog profiles: sphere, cylinder and planar cross sections
-:width: 360px
+:width: 100%
 :::
+::::
+::::{grid-item}
+:::{image} fig/ff_metalog_clipped_profile_sphere_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
 
 ## Mathematics
 

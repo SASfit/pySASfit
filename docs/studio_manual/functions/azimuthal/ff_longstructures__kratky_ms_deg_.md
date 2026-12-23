@@ -29,6 +29,15 @@
 
 Azimuthal intensity of the equatorial streak of oriented fibrils or rods: the orientation distribution (Maier–Saupe or Onsager) projected on the detector with the Kratky or the Leadbetter–Norris kernel.
 
+## Sketch
+
+:::{figure} fig/sasfit_cylindrical_obj_partly_aligned_cylinders.png
+:alt: Orientation of the cylinder axis n (polar angle θ, azimuth φ) and of q on the detector (ψ)
+:width: 440px
+
+Orientation of the cylinder axis n (polar angle θ, azimuth φ) and of q on the detector (ψ). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 For long objects the scattering is concentrated in the plane perpendicular to the object axis. The azimuthal

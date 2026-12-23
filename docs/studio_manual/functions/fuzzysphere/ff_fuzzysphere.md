@@ -25,10 +25,22 @@ Sphere with a smeared surface: a homogeneous sphere convolved with a Gaussian of
 
 ## Sketch
 
-:::{image} fig/ff_fuzzysphere_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_fuzzysphere_sketch.svg
 :alt: sketch of Fuzzy sphere
-:width: 360px
+:width: 100%
 :::
+::::
+::::{grid-item}
+:::{image} fig/ff_fuzzysphere_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
 
 ## Mathematics
 

@@ -23,6 +23,15 @@
 
 Scaling function of the structure factor during the late stage of spinodal decomposition (Furukawa); ff_spinodal2 is a variant with a controlled peak width and several γ(φ) relations.
 
+## Sketch
+
+:::{figure} fig/sasfit_manual_spinodal2.png
+:alt: Spinodal decomposition and nucleation of a homogeneous mixture
+:width: 480px
+
+Spinodal decomposition and nucleation of a homogeneous mixture. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 With $x = q/Q_{\max}$:

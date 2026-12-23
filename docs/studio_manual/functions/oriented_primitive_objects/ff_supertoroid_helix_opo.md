@@ -23,6 +23,22 @@
 
 Helical (or closed) toroid whose path and cross-section are Gielis superformulas, fixed orientation. The companion function `ff_supertoroid_helix_opo_random` averages over all orientations.
 
+## Sketch
+
+:::{figure} fig/sasfit_supershapes_twisted_helix_super_shapes_1a.png
+:alt: Twisted supertoroid helix
+:width: 300px
+
+Twisted supertoroid helix. (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_supershapes_toroid_super_shapes_3a.png
+:alt: Supertoroid
+:width: 260px
+
+Supertoroid. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Geometry.** Every object of the plugin is a *unit shape* $\Omega_1$ that is stretched along three axis vectors and

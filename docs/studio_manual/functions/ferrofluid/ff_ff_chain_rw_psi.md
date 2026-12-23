@@ -31,6 +31,15 @@
 
 Sterically stabilised magnetic nanoparticle in a field: magnetic core, solid shell and a brush of grafted Gaussian chains, with the moments distributed by the Langevin statistics. Gives the polarised (SANSPOL), spin-resolved (POLARIS) and unpolarised cross sections as a function of the angle ψ between q and the field.
 
+## Sketch
+
+:::{figure} fig/sasfit_ferrofluid_ferrfluidparticle.png
+:alt: Ferrofluid particle
+:width: 320px
+
+Ferrofluid particle: magnetic core (radius R_core) and shell (t_shell) with grafted chains; arrows: magnetic moments. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 **Particle.** A magnetic core of radius $R_c$ is covered by a solid shell up to $R_s = R_c + t_{\rm shell}$, at which

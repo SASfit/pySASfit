@@ -22,6 +22,13 @@
 
 Concentric sphere with a core and three shells of individual thicknesses and scattering length densities, e.g. a stepwise approximation of a radial profile.
 
+## Sketch
+
+:::{image} fig/ff_sphere_with_3_shells_sketch.svg
+:alt: sketch of Sphere with three shells
+:width: 360px
+:::
+
 ## Mathematics
 
 With $R_0 = R_{\rm core}$, $R_k = R_{k-1} + t_{sh,k}$ and $\eta_0 = \eta_{\rm core}$:
