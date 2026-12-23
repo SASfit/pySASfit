@@ -174,7 +174,8 @@ def write_index(out, sheets, ports):
     for n, pg, title in entries:
         spec = ports.get(pg)
         coll = page.collection_of(spec)
-        path = menu.get(n) or menu.get(pg) or (f"plugin {coll}",)
+        own = tuple(spec.group[len("menu:"):].split("/")) if getattr(spec, "origin", "") and spec.group.startswith("menu:") else ()
+        path = menu.get(n) or menu.get(pg) or own or (f"plugin {coll}",)
         groups[n.split("_", 1)[0]][path[0]].append((path[1:], coll, n, title, pg))
     total = len(ports.names())
     nf = len(entries)

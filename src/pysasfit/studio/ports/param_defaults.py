@@ -1017,7 +1017,7 @@ for _n, _ps in _SPH_HDR.items():
 # param_defaults_<tag>.py with dicts OVERRIDES and RULES (same structure as here); they are merged last
 import importlib as _importlib
 
-BATCH10_MODULES = ('peaks', 'aniso', 'sdists', 'micelles', 'sqliquid', 'sqother', 'lattice', 'opo', 'magnetic', 'profiles', 'leftovers', 'last', 'planar', 'complete')
+BATCH10_MODULES = ('peaks', 'aniso', 'sdists', 'micelles', 'sqliquid', 'sqother', 'lattice', 'opo', 'magnetic', 'profiles', 'leftovers', 'last', 'planar', 'complete', 'jscatter')
 for _m in BATCH10_MODULES:
     _mod = _importlib.import_module(f"{__package__}.param_defaults_{_m}")
     for _n, _ps in getattr(_mod, "OVERRIDES", {}).items():

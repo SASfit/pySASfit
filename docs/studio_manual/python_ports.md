@@ -415,6 +415,43 @@ NumPy (to 1e-13), and check the dispatch, the CPU fallback and the launch splitt
 compare the GPU with NumPy for the seven test cases. Order of preference: GPU (setting), Numba, NumPy; all agree
 to rounding (≤ 2·10⁻¹⁵ of the largest amplitude).
 
+## Models of Jscatter (2026-12-23)
+
+Jscatter (R. Biehl, <https://jscatter.de>) has form factors that neither SASfit nor its ports have. 21 of them are
+implemented in Python from the literature, in `ports/jscatter_polymers.py` and `ports/jscatter_shapes.py`. They are
+*Python-only*: there is no C plugin, `spec.origin == "Jscatter"` and `spec.c_reference` is False. pySASstudio offers
+them as `ff_py_js_<model>` in their own form-factor menu, **Jscatter models**. Every model has a reference sheet
+(`tools/plugin_sheets/content/jscatter_models.py`, pages in `functions/jscatter/`).
+
+| menu | functions |
+|---|---|
+| Polymers | `ff_js_linear_chain_orz`, `ff_js_star_orz`, `ff_js_ring_orz` (Gaussian bead chains with freely-rotating-chain statistics, as in the optimized Rouse–Zimm model), `ff_js_alternating_copolymer`, `ff_js_polymer_cor_length`, `ff_js_weak_polyelectrolyte` |
+| Micelles | `ff_js_core_shell_gaussian_corona`, `ff_js_flowerlike_micelle` |
+| Multi-shell bodies | `ff_js_multishell_sphere`, `_ellipsoid`, `_cylinder` (optional Kaya–Souza caps), `_disc`, `_bicelle` (superellipse rim), `ff_js_multilayer` |
+| Decorated and inhomogeneous | `ff_js_drop_decorated_core_shell`, `ff_js_raft_decorated_core_shell`, `ff_js_inhomogeneous_sphere`, `ff_js_inhomogeneous_cylinder`, `ff_js_ellipsoid_filled_cylinder` |
+| Bead models | `ff_js_ideal_helix`, `ff_js_polygon_beads` |
+
+Jscatter builds the decorated and inhomogeneous particles from grid points or random clouds. The ports instead
+average analytically over independent random positions of the drops, rafts or ellipsoids, so they have no
+Monte-Carlo noise and are fast enough to fit. Lists of shells have a fixed maximum length (6 for the sphere, 4
+otherwise, 3 for the decorated particles), selected by the first parameter.
+
+`tests/studio/test_jscatter_models.py` checks limiting cases, the relations to SASfit functions (e.g.
+`ff_js_core_shell_gaussian_corona` is `ff_sphere_chains_rw_`, and the capped cylinder is `ff_capped_cylinder` for
+every h), and analytic forward scattering and volumes. If Jscatter is installed, it also compares with Jscatter 1.9.
+The comparisons found the following differences in Jscatter; the ports follow the literature:
+
+- `linearChainORZ`, `multiArmStarORZ`, `ringORZ` omit the 1/6 in exp(-q²⟨r²⟩/6): their curves are the ports' at q√6.
+- `multiArmStarORZ` uses positive inter-arm bond correlations, so its two-arm star is not the linear chain.
+- `sphereCoreShellGaussianCorona` uses the chain volume N_agg·V_mon instead of N_mon·V_mon.
+- `multiShellCylinder` with caps and h ≠ 0 uses the cylinder radius instead of the cap radius in the cap integrand.
+- `multiShellBicelle` integrates the rim with 17 fixed Gauss points (0.3–2 % for several rim layers).
+- `multilayer` with thickness fluctuations shifts the central layer off-centre.
+- `dropDecoratedCoreShell` and `raftDecoratedCoreShell` give each hcp grid point the volume of a whole hcp cell,
+  which holds two points, so the decoration excess is doubled.
+- `ellipsoidFilledCylinder` uses J₀ instead of sin(x)/x for the cylinder length factor.
+- `idealHelix` is normalised at the first q of the call; `polygonPoints` repeats the first bead.
+
 ## Writing a port
 
 A port module defines functions `f(q, p, psi=None)` and a list `SPECS` of dictionaries with the fields of

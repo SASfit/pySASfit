@@ -122,6 +122,8 @@ def build(src_root):
 
     table = {}
     for spec in sorted(ports.specs(), key=lambda s: s.name):
+        if getattr(spec, "origin", ""):
+            continue  # models of other packages (Jscatter): no C source, domains in param_defaults_<tag>.py
         rel = spec.source.replace("plugins/", "", 1) if spec.source else ""
         path = os.path.join(src_root, rel)
         macros, checks = (

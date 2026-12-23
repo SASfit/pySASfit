@@ -51,7 +51,7 @@ PORTS_COLLECTION = (
     "py plugin ports"  # collection (and menu tree) of the ff_py_* functions
 )
 _PY = "py_"
-BATCH10_PORT_MODULES = ('peaks', 'aniso', 'sdists', 'micelles_b10', 'sqliquid', 'sqother', 'lattice', 'opo', 'magnetic_b10', 'profiles', 'leftovers', 'last', 'planar_micelles', 'cyl_micelles', 'vesicles')  # batch 10 (2026-11-24): the remaining plugins; planar_micelles: 2026-12-10; cyl_micelles, vesicles: 2026-12-11
+BATCH10_PORT_MODULES = ('peaks', 'aniso', 'sdists', 'micelles_b10', 'sqliquid', 'sqother', 'lattice', 'opo', 'magnetic_b10', 'profiles', 'leftovers', 'last', 'planar_micelles', 'cyl_micelles', 'vesicles', 'jscatter_polymers', 'jscatter_shapes')  # batch 10 (2026-11-24): the remaining plugins; planar_micelles: 2026-12-10; cyl_micelles, vesicles: 2026-12-11; Jscatter models (Python only): 2026-12-23
 
 
 @dataclass
@@ -82,6 +82,7 @@ class PortSpec:
     group: str = ""  # menu group (Doxygen group of the plugin header) for a port without an installed header
     c_valid: object = None  # c_valid(q, p) -> bool mask: where the C function is accurate (comparison only there)
     c_reference: bool = True  # False: the C plugin is known to be wrong, the port is not compared with it
+    origin: str = ""  # package of a Python-only model without SASfit C plugin (e.g. "Jscatter"); "" for SASfit
     terms: object = None  # magnetic ports: terms(q, p, psi=None) -> (NN, NM, MH, MSF, CH), see studio.polarisation
 
     @property
@@ -386,9 +387,8 @@ def _info(spec, name, collection, label_suffix=""):
         parameters=pars,
         hidden=False,  # a port is offered even if the built-in C function of the same name is hidden
         menu_path=(),
-        brief=(f"Python port of {spec.name}. " + (base.brief or "")).strip()
-        if name != spec.name
-        else base.brief,
+        brief=(f"{spec.origin} model (Python implementation, no SASfit C plugin)." if spec.origin else
+               (f"Python port of {spec.name}. " + (base.brief or "")).strip() if name != spec.name else base.brief),
     )
 
 

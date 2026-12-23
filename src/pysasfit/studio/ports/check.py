@@ -278,6 +278,8 @@ def compare_all(which=None, **kw):
 def has_c_function(name):
     """True if the SASfit library has a C plugin function ``name`` (not for Python-only ports)."""
     spec = get(name)
+    if spec.origin:  # model of another package (e.g. Jscatter), Python only
+        return False
     return not (not spec.c_reference and "libformfactor" in (spec.source or ""))
 
 

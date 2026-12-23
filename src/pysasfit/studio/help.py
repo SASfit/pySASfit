@@ -21,6 +21,7 @@ import glob
 import html
 import math
 import os
+import re
 import tempfile
 
 from . import paths
@@ -83,8 +84,11 @@ def sheet_url(name, root=None):
         try:
             from . import ports
 
-            parts = (ports.get(name).source or "").split("/")
+            spec = ports.get(name)
+            parts = (spec.source or "").split("/")
             coll = parts[1] if len(parts) > 2 and parts[0] == "plugins" else None
+            if spec.origin:  # models of other packages: pages in functions/<origin>/
+                coll = re.sub(r"[^a-z0-9]+", "_", spec.origin.lower()).strip("_")
         except Exception:  # noqa: BLE001
             coll = None
         return f"{root}/{FUNCTIONS}/{coll}/{name}.html" if coll else None
@@ -153,7 +157,10 @@ def summary_page(name, info=None, root=None):
     if spec is not None:
         if spec.source:
             facts.append(("C source", f"<code>src/{e(spec.source)}</code>"))
-        facts.append(("Python port", "yes" + ("" if spec.c_reference else " (C plugin known to deviate)")))
+        if spec.origin:
+            facts.append(("Origin", f"model of {e(spec.origin)}, Python only (no SASfit C plugin)"))
+        else:
+            facts.append(("Python port", "yes" + ("" if spec.c_reference else " (C plugin known to deviate)")))
         if spec.psi_index is not None:
             facts.append(("Orientation", f"ψ-dependent, ψ = p[{spec.psi_index}]"))
     link = ""

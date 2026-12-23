@@ -83,6 +83,33 @@ LINKS = [
     ("sq_hard_sphere_hard_shell_py", "sq_hard_sphere__py_", "{a} with ΔR = 0 is {b}."),
 ]
 
+# Jscatter models (Python only, 2026-12-23): checked in tests/studio/test_jscatter_models.py
+LINKS += [
+    ("ff_js_multishell_sphere", "ff_sphere", "{a} with n = 1 is {b}."),
+    ("ff_js_multishell_ellipsoid", "ff_ellipsoidal_shell_0",
+     "{a} with n = 2, tp1 = $R_p$, te1 = $R_e$, tp2 = te2 = t is {b} (agreement $10^{-14}$)."),
+    ("ff_js_multishell_cylinder", "ff_cylinder", "{a} with n = 1 and flat ends is {b}."),
+    ("ff_js_multishell_cylinder", "ff_capped_cylinder",
+     "{a} with n = 1 and caps is {b} with $\\sigma_r = \\sigma_L = 0$, for every h (agreement $10^{-12}$)."),
+    ("ff_js_multishell_cylinder", "ff_cylshell1", "{a} with n = 2 and flat ends is {b} with ε = 1."),
+    ("ff_js_multishell_disc", "ff_cylinder", "{a} with n = 1 is {b} with R = r1 and L = 2 t1."),
+    ("ff_js_core_shell_gaussian_corona", "ff_sphere_chains_rw_",
+     ("{a} with $R_s = R_c$, ν = 1/2 and mode 0 is {b} with $n_{agg} = N_{agg}/(4\\pi R_c^2)$, "
+      "$V_{brush} = N_{mon}V_{mon}$ (agreement $10^{-15}$).")),
+    ("ff_js_flowerlike_micelle", "ff_ringpolymerCasassa",
+     "{a} with ν = 1/2, $\\eta_{sphere} = \\eta_{solv}$ and one loop is {b} with $R_g^2 = N_{mon}a^2/12$."),
+    ("ff_js_polymer_cor_length", "ff_ornstein_zernike", "{a} with m = 2 is {b}."),
+    ("ff_js_linear_chain_orz", "ff_gauss",
+     "{a} with g = 0 tends to {b} with $R_g^2 = Nl^2/6$: below $10^{-5}$ for ql < 0.2 at N = 500."),
+    ("ff_js_ring_orz", "ff_ringpolymerCasassa",
+     "{a} tends to {b} with $R_g^2 = Nl^2/12$: below $10^{-5}$ for ql < 0.2 at N = 500."),
+    ("ff_js_star_orz", "ff_benoitstar",
+     "{a} with g = 0 tends to {b} with $R_g^2 = nl^2(3f-2)/(6f)$: 0.25 % (n = 400) for ql < 0.2."),
+    ("ff_js_star_orz", "ff_js_linear_chain_orz", "{a} with f = 2 is {b} with N = 2n + 1 for every g (agreement $10^{-15}$)."),
+    ("ff_js_ideal_helix", "ff_beads_helix",
+     "A long {a} (L = H, b = $\\eta V_{bead}$) and {b} agree to 1 % below the first layer line, q < 2π/P."),
+]
+
 # --------------------------------------------------------------------------------------------- other packages
 _SAME = "same model"
 SV = "SasView"
@@ -187,6 +214,32 @@ ELSEWHERE = {
                                            "results where that code finds the physical root, the same wrong roots "
                                            "where it does not (in 22 of 124 random sets); scl = 1/Z for R = 0.5"))],
 }
+
+# the Jscatter models: the same model in Jscatter 1.9, with the differences found in the regression tests
+_JSS = "same model"
+ELSEWHERE.update({
+    "ff_js_linear_chain_orz": [(JS, "ff.linearChainORZ", "Jscatter omits the 1/6 in the Gaussian: its I(q) is this one at q√6")],
+    "ff_js_star_orz": [(JS, "ff.multiArmStarORZ", "1/6 omitted (q√6) and positive inter-arm bond correlations: same for g = 0 only")],
+    "ff_js_ring_orz": [(JS, "ff.ringORZ", "1/6 omitted: its I(q) is this one at q√6")],
+    "ff_js_alternating_copolymer": [(JS, "ff.alternatingCoPolymer", _JSS)],
+    "ff_js_polymer_cor_length": [(JS, "ff.polymerCorLength", _JSS)],
+    "ff_js_weak_polyelectrolyte": [(JS, "sf.weakPolyelectrolyte", _JSS)],
+    "ff_js_core_shell_gaussian_corona": [(JS, "ff.sphereCoreShellGaussianCorona", "mode 1; Jscatter's chain volume is N_agg V_mon (typo)")],
+    "ff_js_flowerlike_micelle": [(JS, "ff.flowerlikeMicelle", "mode 1, same for ν = 1/2")],
+    "ff_js_multishell_sphere": [(JS, "ff.multiShellSphere", _JSS)],
+    "ff_js_multishell_ellipsoid": [(JS, "ff.multiShellEllipsoid", _JSS)],
+    "ff_js_multishell_cylinder": [(JS, "ff.multiShellCylinder", "same for flat ends and h = 0; wrong cap radius for h ≠ 0")],
+    "ff_js_multishell_disc": [(JS, "ff.multiShellDisc", _JSS)],
+    "ff_js_multishell_bicelle": [(JS, "ff.multiShellBicelle", "same with dR = 0 up to its 17-point rim quadrature (0.3–2 %)")],
+    "ff_js_multilayer": [(JS, "ff.multilayer", "same for ds = 0; with ds > 0 Jscatter shifts the central layer")],
+    "ff_js_drop_decorated_core_shell": [(JS, "ff.dropDecoratedCoreShell", "grid model with doubled drop excess (hcp cell volume)")],
+    "ff_js_raft_decorated_core_shell": [(JS, "ff.raftDecoratedCoreShell", "grid model with doubled raft excess (hcp cell volume)")],
+    "ff_js_inhomogeneous_sphere": [(JS, "ff.inhomogeneousSphere", "lattice of drops instead of independent positions")],
+    "ff_js_inhomogeneous_cylinder": [(JS, "ff.inhomogeneousCylinder", "averaged grid configurations")],
+    "ff_js_ellipsoid_filled_cylinder": [(JS, "ff.ellipsoidFilledCylinder", "different approximation (single orientation, numerical convolution)")],
+    "ff_js_ideal_helix": [(JS, "ff.idealHelix", "point beads, normalised at the first q")],
+    "ff_js_polygon_beads": [(JS, "ff.polygon", "Jscatter adds the first bead twice")],
+})
 
 
 def _owner(sheets):

@@ -19,6 +19,9 @@ KIND_UNITS = {"length": "nm", "sld": "[η]", "angle": "deg", "count": "–", "fr
 
 
 def collection_of(spec):
+    origin = getattr(spec, "origin", "")
+    if origin:  # models of other packages (Jscatter): their own folder of pages
+        return re.sub(r"[^a-z0-9]+", "_", origin.lower()).strip("_")
     parts = (spec.source or "").split("/")
     return parts[1] if len(parts) > 2 and parts[0] == "plugins" else "libsasfit"
 
@@ -85,6 +88,10 @@ def _rules(spec):
 
 
 def _validation(spec):
+    origin = getattr(spec, "origin", "")
+    if origin:
+        return (f"Python-only model; compared with {origin} and with limiting cases in "
+                f"`tests/studio/test_jscatter_models.py` (deviations from {origin} are explained in the notes).")
     if not spec.c_reference:
         return "The C plugin is known to deviate; the port is not compared with it (see the notes)."
     if spec.c_integrates:
@@ -189,15 +196,29 @@ def write(sheet, spec, out_dir, *, rel_fig="fig"):
     # directly in front of the title they point to
     L = ["```{raw} latex", "\\clearpage", "```", ""]
     L += [f"({v})=" for v in sheet.variants] + [f"({name})=", f"# {sheet.title}", ""]
-    L.append(f"`{name}` · {TYPE_NAMES.get(prefix, prefix)} · plugin `{coll}`")
+    origin = getattr(spec, "origin", "")
+    if origin:
+        L.append(f"`{name}` · {TYPE_NAMES.get(prefix, prefix)} · {origin} model (Python)")
+    else:
+        L.append(f"`{name}` · {TYPE_NAMES.get(prefix, prefix)} · plugin `{coll}`")
     L.append("")
-    exports = [f"`sasfit_{name}`"] + [f"`sasfit_{v}`" for v in sheet.variants]
+    if origin:  # no C function: the names under which pySASstudio offers the model
+        exports = [f"`{name}`", f"`{name.split('_', 1)[0]}_py_{name.split('_', 1)[1]}` (pySASstudio)"]
+    else:
+        exports = [f"`sasfit_{name}`"] + [f"`sasfit_{v}`" for v in sheet.variants]
     if spec.amplitude is not None:
         exports.append("`_f` (amplitude)")
     if spec.volume is not None:
         exports.append("`_v` (volume)" if prefix == "ff" else "`_v` ([statistics](../statistics_v.md))")
-    info = [("Function", ", ".join(exports)), ("Type", TYPE_NAMES.get(prefix, prefix)), ("Plugin", f"`{coll}`")]
-    if hi is not None:
+    info = [("Function", ", ".join(exports)), ("Type", TYPE_NAMES.get(prefix, prefix))]
+    if origin:
+        info.append(("Origin", f"model of {origin}, implemented in Python in pySASfit (no SASfit C plugin)"))
+    else:
+        info.append(("Plugin", f"`{coll}`"))
+    if origin and spec.group.startswith("menu:"):
+        path = " ▸ ".join([*spec.group[len("menu:"):].split("/"), spec.label or sheet.title])
+        info.append(("pySASstudio menu", path))
+    elif hi is not None:
         info.append(("SASfit menu", f"{hi.label} (group `{hi.group}`, header `{hi.collection}.h`)"))
     elif spec.label or spec.group:
         info.append(("SASfit menu", f"{spec.label or sheet.title} (group `{spec.group}`)"))
