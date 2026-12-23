@@ -102,17 +102,17 @@ Gaussian ring) and against the large-q asymptotics.
 | ff_polymer_confined | polymer_confined | ~1e-9 | Zorn (2014) ₂F₂; C fixed 2026-12-12 (GSL ₁F₁ failed for large q R0) |
 | ff_dolgushev_krutyeva_polymer | polymer_confined | ~4e-8 | C fixed 2026-12-12 (cosh coefficient, a) and 2026-12-18 (integration in t = ν − μ, local parameter copy); port panels graded in t and μ |
 | ff_polynom, ff_cv2, ff_cv | polynom, cv | exact | |
-| ff_generalized_form_factor, ff_lesser_generalized_form_factor, _2 | generalized_formfactor | ~1e-12 (sigma_a = 0) | gFF with sigma_a ≠ 0: C fixed 2026-11-18 (was uninitialised); log-normal average by Gauss-Hermite (C: 99.9 % range, ~3e-4) |
+| ff_generalized_form_factor, ff_lesser_generalized_form_factor, _2 | generalized_formfactor | ~1e-12 (sigma_a = 0) | gFF with sigma_a ≠ 0: C fixed 2026-11-18 (was uninitialised); log-normal average by Gauss-Hermite (C the same since 2026-12-23; before the 99.9 % range, ~3e-4) |
 | ff_beaucage_exppowlaw, _2, ff_broad_peak, ff_debye_anderson_brumberger, ff_g_dab, ff_def_g_dab, ff_extended_guinier_law, ff_generalized_guinier_porod_law, ff_ornstein_zernike, ff_spinodal, ff_spinodal2, ff_teubner_strey | non_particulate | ~1e-13 | closed forms; def_g_dab: 96-point Gauss-Legendre over cos θ. C fixed 2026-11-18 (Beaucage laws NaN at q = 0, spinodal2 printed every call, GGP law NaN for Rg2²/(3-s2) <= Rg1²/(3-s1), now a domain error) |
 | ff_linear_pearls | linear_pearls | ~1e-13 | uses sasfit_sphere_fc (core, fixed 2026-11-18: series up to qR = 0.1). Normalisation changed 2026-11-18 (C and Python): I(0) = (Δη N V)², the SASfit convention (was divided by N V, the SASview convention) |
 | ff_pearl_necklace, _ext, _mod | pearl_necklace | ~1e-15 | finite geometric sums (integer Np) or binomial series in 1-γ (_mod, real Np); I(0) = (m β_r + Np β_s)² with m rods (SASfit convention; C and Python were normalised to P(0) = 1 until 2026-11-18). C fixed 2026-11-18 (0/0 at q = 0, cancellation for small q(l+2R), Psi series coefficient 1/240 → 1/280). _ext rewritten 2026-11-18 (C and Python): g freely jointed rods of length l between neighbouring pearls, the end rods radial to their pearls (bonds R+l, l, …, l+R); g = 1 now equals pearl_necklace exactly (the old formula used rods of length l+2R in the rod-rod terms, 35 % off at q(l+2R) ≈ 50); checked against the exact Rg² and a Monte Carlo Debye sum |
 | ff_fisher_burford, ff_massfractexp, ff_massfractgauss, ff_dlcaggregation, ff_rlcaggregation | fractal_obj | ~1e-13 | massfractgauss via Kummer 1F1(D/2; 3/2; -x) (C fixed 2026-11-18: overflow / asymptotic branch off by 4e-4) |
-| ff_aggregate__exp__x_a__cut_off_, ff_aggregate__overlapsph_cut_off_ | fractal_obj | ~1e-12 | oscillatory integrals with Gauss-Jacobi/Legendre panels (graded at 0 for non-integer α), all q; C extrapolates a power law beyond q ξ = 100 / 50 (excluded from the comparison) |
+| ff_aggregate__exp__x_a__cut_off_, ff_aggregate__overlapsph_cut_off_ | fractal_obj | ~1e-12 | oscillatory integrals with Gauss-Jacobi/Legendre panels (graded at 0 for non-integer α), all q; C does the same since 2026-12-23 (extrapolated a power law beyond q ξ = 100 / 50 before) |
 | ff_dumbbellshell, ff_two_attached_spheres, ff_doubleshellchain, ff_tetrahedrondoubleshell, ff_stackdiscs | fractal_obj | ~1e-10 | C fixed 2026-11-18: two_attached_spheres_v used 4/.3; doubleshellchain summed only the last row for non-integer n. tetrahedrondoubleshell: the 5th sphere sits at √(8/3) R12 from the 4th (two face-sharing tetrahedra; C fixed 2026-11-18, the old √(6/3) distances are not realisable in 3D) |
 | ff_two_attached_spheres_w_distr | fractal_obj | ~1e-5 (C cuts the log-normals at 99.9 %) | 2D log-normal average by Gauss-Legendre in ln R1, ln R2; C fixed: _f/_v used the median of R1 for both radii |
 | ff_fractal_series1, 2, 3 | fractal_series | ~1e-15 | ∫ SD(x) x⁶/(1+q²x²)² dx computed directly; C fixed 2026-11-18 (closed forms with a three-term series for q xmax < 0.32: errors up to 7e-3) |
 | ff_power_law, ff_profile__power_law | powerlaw | ~1e-11 (mpmath) | sphere with the profile Δη(1-(r/R)^α): Gauss-Jacobi for ∫ t^(α+2) sinc; C uses sasfit_pfq (not in the reference library) |
-| ff_guwelop_sphere, _cyl_Pcs, _planar_Pcs, _profile | guwelop | ~1e-11 (mpmath) | Fourier integrals of N(1-F_GUWELOP(x)) with panels at quantiles of F; compared with C for q λ < 15 (C loses relative accuracy beyond, up to 1e-4) |
+| ff_guwelop_sphere, _cyl_Pcs, _planar_Pcs, _profile | guwelop | ~1e-11 (mpmath) | Fourier integrals of N(1-F_GUWELOP(x)) with panels at quantiles of F; compared with C for q λ < 15 (beyond, I/I(0) < 1e-13 and rounding dominates); C uses the same panels and N(1 - F) since 2026-12-23 (gave N(1 - N F) from 2026-11-24 on) |
 | ff_ribbon_mono, peaks_ribbon_w_sd | ribbon | ~1e-14 (mpmath), C ~1e-12 | thin rod × ribbon cross section (A << B): F(x) = 1F2(1/2;3/2,2;-x²) = [J1(2x)+2Σ_{k≥1}J_{2k+1}(2x)]/x by Miller recurrence; Schulz average of the width as 2∫₀¹K(w)Re[k(k+1)θ²(1-iqθw)^-(k+2)]dw (≤ (k+2)/4 oscillations for any q). C rewritten 2026-11-18 (was sasfit_pfq plus the asymptotes 2/(qB) for qB/2 > 3, errors up to 2.3 %, and 2B/q); _v of ribbon_mono now returns ABC |
 | ff_fuzzysphere, ff_linshell, ff_linshell2, ff_expshell, ff_coreshellmicrogel (+ radial profiles) | fuzzysphere | ~1e-11 (mpmath) | core φ(qR) stable; linear shells closed form with χ(x) = ∫₀¹t³sinc(xt)dt (series below x = 1), exponential and parabolic zones by Gauss-Legendre (panels ≤ 2 rad, split at the kinks). C fixed 2026-11-23: the closed forms divided by q³…q⁵ (LinShell: 100 % errors at q R = 1e-3, fuzzysphere 1e-5 at q R = 1e-6), LinShell2 macro R1 = RTOT-DR unparenthesised (q*R1 = q*RTOT - DR), LinShell(2)_v returned 0; now same series/quadrature for small q |
 | ff_gen__exp__sphere, ff_gen__gauss__sphere (+ profiles) | gen_exp_sphere | ~1e-14 (mpmath) | generalised exponential / Gaussian profiles r^α e^(-…): (θ/u) sinc form, Kummer 1F1(β/2; 3/2; -x). C fixed 2026-11-23: the gen_gauss fallback (GSL error) read an uninitialised value and kept only the Gaussian term; now the full asymptotic expansion |
@@ -157,7 +157,8 @@ needed.
 
 **Batch 6 (2026-11-24):** all functions with a log-normal size distribution agree with the C code only to
 ~1e-4 (up to 1e-3 at large q): SASfit's find_LogNorm_int_range ends the integral 3.7 σ above the peak of
-x^(2 dim) LN(x) (sasfit_common, not changed), the ports integrate over ±8 σ. Not ported yet in thin_objects:
+x^(2 dim) LN(x) (sasfit_common, not changed), the ports integrate over ±8 σ (generalized_formfactor, capped_cylinder
+and vesicle_peg_laplace use Gauss-Hermite in C as well since 2026-12-23). Not ported yet in thin_objects:
 ff_ellsh_sd_homoxs, ff_ellsh_sd_bilayergauss, ff_cylsh_sd_homoxs, ff_cylsh_sd_bilayergauss (P'(q) of thin
 ellipsoidal shells and closed hollow cylinders) and the P'(q) structure-factor-slot functions (worm_ps3 PRISM/RPA,
 thin spherical shell, gGC). The four shell functions are ported in batch 8.
@@ -180,7 +181,7 @@ metalog (sd_metalog_clipped/_log_clipped/_logit) and t_r_y (sd_fgld_, sd_egu_w_l
 sd_n_u_gl__, sd_u_e_gl__). Every port has a complete `_v` (all selectors 0–10, see below); statistics the C code
 lacks come from closed forms, scipy.stats (genextreme, genhyperbolic, geninvgauss, genpareto, beta/t for the
 q-Gaussian) or quadrature/root finding. All agree with the fixed C code to ≤ 2e-14 (intensity) and ≤ 1e-12 (`_v`).
-The five generalized `_ampl_` functions are stubs in C (Python only). Not ported: sd_e_l_ll_, sd_g_c_e__,
+The five generalized `_ampl_` functions were stubs in C until 2026-12-23 (now implemented as in the ports). Not ported: sd_e_l_ll_, sd_g_c_e__,
 sd_ll_l_gl__, sd_p_w_gl__ (C stubs) and the t_r_y/metalog form-factor wrappers.
 
 **Batch 3 (2026-11-18), not ported yet:** fuzzysphere, stochastic_models, gen_exp_sphere

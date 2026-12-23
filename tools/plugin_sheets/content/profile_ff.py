@@ -288,7 +288,11 @@ cylinder/planar approximation. `ff_guwelop_profile` returns η(x).
               "ff_guwelop_profile": "GUWELOP radial profile"},
     profile=_prof("ff_guwelop_profile", lambda p: 3.0 * p[8]),
     notes=["The Fourier integrals use Gauss–Legendre panels at quantiles of F, graded towards 0, fine enough for the "
-           "kernel oscillations."],
+           "kernel oscillations (C and port)."],
+    history=[("2026-12-23 (C): the four functions computed N (1 − N F) instead of N (1 − F) since 2026-11-24, when "
+              "sasfit_sd_p_guwelop_f began to return N F (wrong for N ≠ 1); fixed. The Fourier integrals now use "
+              "the quantile panels of the port (sasfit_integrate up to the quantile 1 − nriq lost accuracy for "
+              "qλ > 15).")],
     kw=["form factor", "profile", "GUWELOP", "cross section"], see=["sd_p_guwelop", "ff_metalog_clipped_profile_sphere"]))
 
 # ------------------------------------------------------------------------------------------- metalog

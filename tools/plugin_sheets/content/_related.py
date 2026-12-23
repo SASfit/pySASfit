@@ -184,6 +184,8 @@ ELSEWHERE = {
                           (SEB, "SolidCylinder with Gaussian chains on its whole surface", "same for d = 0")],
     "ff_rod_chains_rw_": [(SEB, "SolidCylinder with Gaussian chains on its mantle",
                            "1 % (corona dominated) to a factor 2 in the minima (core dominated), d = 0")],
+    "ff_disc_chain_rw_": [(SEB, "SolidCylinder (disc) with Gaussian chains on both faces",
+                           "local planar approximation: ≤ 1.5 % for q < 0.5 nm⁻¹ (D = 120 nm), d = 0")],
     "ff_sphulv_chain_rw_": [(SEB, "SolidSphericalShell with Gaussian chains on both surfaces",
                              "local planar approximation: 2–6 % between the minima, more in them, d = 0")],
     # shape independent
@@ -211,8 +213,9 @@ ELSEWHERE = {
                                 "original Hayter–Penfold search"))],
     "sq_two_yukawa": [(SV, "two_yukawa", "same with K = −k (K > 0 is repulsive there), within 10⁻⁷"),
                       (JS, "sf.twoYukawa", ("Python version of the NCNR code that 2Y_TwoYukawa.c also comes from: the same "
-                                           "results where that code finds the physical root, the same wrong roots "
-                                           "where it does not (in 22 of 124 random sets); scl = 1/Z for R = 0.5"))],
+                                           "results where that code finds the physical root, and the same wrong roots "
+                                           "where it does not (22 of 124 random sets; SASfit fixed the cause, a wrong "
+                                           "coefficient TY_A22, on 2026-12-23); scl = 1/Z for R = 0.5"))],
 }
 
 # the Jscatter models: the same model in Jscatter 1.9, with the differences found in the regression tests

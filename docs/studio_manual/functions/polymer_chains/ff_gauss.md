@@ -130,13 +130,14 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for Rg = p[0]
 
 ## See also
 
-{ref}`ff_gauss2`, {ref}`ff_gauss3`, {ref}`ff_gauspoly`, {ref}`ff_generalized_gaussian_coil`, {ref}`ff_generalized_gaussian_coil_2`, {ref}`ff_generalized_gaussian_coil_3`, {ref}`ff_kholodenko_worm`, {ref}`ff_benoitstar`
+{ref}`ff_gauss2`, {ref}`ff_gauss3`, {ref}`ff_gauspoly`, {ref}`ff_generalized_gaussian_coil`, {ref}`ff_generalized_gaussian_coil_2`, {ref}`ff_generalized_gaussian_coil_3`, {ref}`ff_kholodenko_worm`, {ref}`ff_benoitstar`, {ref}`ff_js_linear_chain_orz`
 
 Cross-checked relations (regression tests of pySASfit):
 
 - {ref}`ff_gauspoly` with $M_w = M_n$ is {ref}`ff_gauss`.
 - {ref}`ff_generalized_gaussian_coil` with ν = 1/2 is {ref}`ff_gauss`.
 - {ref}`ff_benoitstar` with f = 1 or 2 is {ref}`ff_gauss` with the same $R_g$.
+- {ref}`ff_js_linear_chain_orz` with g = 0 tends to {ref}`ff_gauss` with $R_g^2 = Nl^2/6$: below $10^{-5}$ for ql < 0.2 at N = 500.
 
 The same model in other packages:
 

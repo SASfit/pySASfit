@@ -84,6 +84,11 @@ scalar sq_MassFractExp_mpow_x_a_core(scalar x, sasfit_param * param);
 scalar sasfit_sq_MassFractExp_mpow_x_a(scalar q, sasfit_param * param);
 scalar sq_MassFractOverlapSph_core(scalar x, sasfit_param * param);
 
+// 2026-12-23: panel quadrature of int_0^xmax x^beta f(x) sin(qx)/(qx) dx (sasfit_fractal_utils.c); f(x, c) is smooth
+typedef scalar (*sasfit_fractal_fun)(scalar x, const scalar *c);
+scalar sasfit_fractal_oscillatory(scalar q, sasfit_fractal_fun f, const scalar *c, scalar xmax, scalar beta,
+                                  scalar hmax, int grade);
+
 // add local defines here:
 // #define P0 param->p[0]
 //

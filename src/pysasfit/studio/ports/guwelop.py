@@ -2,8 +2,10 @@
 GUWELOP distribution (generalised Weibull-Lomax-Poisson type), for spherical, cylindrical and planar cross-sections.
 
 F(x) = 1 - expm1(-expm1(-β / expm1((x/λ)^α)^(1/γ)) θ) / expm1(θ); the profile is cut at bu (and at the
-quantile 1 - 1e-14 of F, C: 1 - nriq). The Fourier integrals use Gauss-Legendre panels at quantiles of F, graded
-towards 0, with nodes that resolve the oscillations of the kernel.
+quantile 1 - 1e-14 of F). The Fourier integrals use Gauss-Legendre panels at quantiles of F, graded towards 0, with
+nodes that resolve the oscillations of the kernel. C (2026-12-23) uses the same panels (before: sasfit_integrate up
+to the quantile 1 - nriq) and again the profile N (1 - F): from 2026-11-24 on, sasfit_sd_p_guwelop_f returned N F,
+and the C form factors and the profile computed N (1 - N F), wrong for N != 1.
 """
 
 from __future__ import annotations
@@ -165,19 +167,22 @@ def _red(q, p):
 
 
 def _valid(q, p):
-    """C comparison: q λ < 15 (beyond, I/I(0) < ~1e-13 and the adaptive C integral loses relative accuracy;
-    checked against mpmath: the port stays at ~1e-11 there, C at 1e-8 ... 1e-4)."""
+    """C comparison: q λ < 15 (beyond, I/I(0) < ~1e-13; the oscillating integral cancels, and C and the port, with
+    the same panels since 2026-12-23, differ by rounding only, 1e-7 ... 1e-4 at q λ = 60; until 2026-12-23 the
+    adaptive C integral was at 1e-8 ... 1e-4 already for q λ > 15)."""
     return _red(q, p) < 15.0
 
 
 SPECS = [
     make_spec("ff_guwelop_sphere", sphere, _PAR, _S, amplitude=sphere_f, source=_G + "sphere.c", reduced=_red,
-              reduced_label="q λ", rtol=3e-7, c_integrates=True, c_valid=_valid,
-              notes="C cuts η at the quantile 1 - nriq of F (SASfit setting), the port at 1 - 1e-14"),
+              reduced_label="q λ", rtol=1e-7, c_valid=_valid,
+              notes="C fixed 2026-12-23: the port's quantile panels (cut at 1 - 1e-14, was 1 - nriq) and N (1 - F)"),
     make_spec("ff_guwelop_cyl_Pcs", cyl, _PAR, _S, amplitude=cyl_f, volume=cyl_v, source=_G + "cyl_Pcs.c", reduced=_red,
-              reduced_label="q λ", rtol=3e-7, c_integrates=True, c_valid=_valid),
+              reduced_label="q λ", rtol=1e-7, c_valid=_valid,
+              notes="C fixed 2026-12-23: the port's quantile panels and the profile N (1 - F) (was N (1 - N F))"),
     make_spec("ff_guwelop_planar_Pcs", planar, _PAR, _S, amplitude=planar_f, volume=planar_v,
-              source=_G + "planar_Pcs.c", reduced=_red, reduced_label="q λ", rtol=1e-7, c_integrates=True,
-              c_valid=_valid),
-    make_spec("ff_guwelop_profile", profile, _PAR, _S, source=_G + "profile.c", rtol=1e-12),
+              source=_G + "planar_Pcs.c", reduced=_red, reduced_label="q λ", rtol=1e-7, c_valid=_valid,
+              notes="C fixed 2026-12-23: the port's quantile panels and the profile N (1 - F) (was N (1 - N F))"),
+    make_spec("ff_guwelop_profile", profile, _PAR, _S, source=_G + "profile.c", rtol=1e-12,
+              notes="C fixed 2026-12-23: N (1 - F); since 2026-11-24 C gave N (1 - N F)"),
 ]  # fmt: skip

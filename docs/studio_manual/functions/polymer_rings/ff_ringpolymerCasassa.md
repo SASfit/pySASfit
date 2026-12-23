@@ -112,7 +112,12 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_ringpolymerBMB`, {ref}`ff_ringpolymerBZ`, {ref}`ff_mmemberedtwistedring`, {ref}`ff_daisylikering`, {ref}`ff_gauss`, {ref}`ff_generalized_gaussian_coil`
+{ref}`ff_ringpolymerBMB`, {ref}`ff_ringpolymerBZ`, {ref}`ff_mmemberedtwistedring`, {ref}`ff_daisylikering`, {ref}`ff_gauss`, {ref}`ff_generalized_gaussian_coil`, {ref}`ff_js_flowerlike_micelle`, {ref}`ff_js_ring_orz`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_js_flowerlike_micelle` with ν = 1/2, $\eta_{sphere} = \eta_{solv}$ and one loop is {ref}`ff_ringpolymerCasassa` with $R_g^2 = N_{mon}a^2/12$.
+- {ref}`ff_js_ring_orz` tends to {ref}`ff_ringpolymerCasassa` with $R_g^2 = Nl^2/12$: below $10^{-5}$ for ql < 0.2 at N = 500.
 
 The same model in other packages:
 

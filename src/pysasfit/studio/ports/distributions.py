@@ -845,9 +845,8 @@ def _kappa_specs():
                              source=f"plugins/kappa_generalized_distribution/sasfit_{name}area_.c"))
         out.append(make_spec(name + "ampl_", ampl, pars, smp, volume=vol, group="peak", rtol=1e-12,
                              source=f"plugins/kappa_generalized_distribution/sasfit_{name}ampl_.c",
-                             c_reference=cls is _KappaGamma,
-                             notes="C normalises the logistic by the density at the mode of the kappa-gamma "
-                                   "distribution (wrong point); the port uses the true maximum" if cls is _KappaLogistic else ""))  # fmt: skip
+                             notes="normalised by the true maximum of the density (C fixed 2026-11-24: it used the "
+                                   "mode of the kappa-gamma distribution, a wrong point)" if cls is _KappaLogistic else ""))  # fmt: skip
     return out
 
 
@@ -1040,7 +1039,9 @@ def _generalized_specs():
         def area(x, p, shape=shape, iy0=iy0):
             return p[0] * shape(p).pdf(x) + p[iy0]
 
-        def ampl(x, p, shape=shape, iy0=iy0):
+        def ampl(x, p, shape=shape, iy0=iy0, base=base):
+            if base in ("exponentiated_generalized_pareto", "generalized_extreme_value") and p[2] < -1:
+                raise ValueError(f"xi({p[2]:g}) < -1: the density is not bounded")
             d = shape(p)
             m = d.mode()
             lo = getattr(d, "lo", -math.inf)
@@ -1053,12 +1054,13 @@ def _generalized_specs():
             return _stat(shape(p), u, dist)
 
         area.__doc__ = f"SASfit ff_{base}__area_ (area A, background y0)."
-        ampl.__doc__ = f"SASfit ff_{base}__ampl_ (height A at the mode, background y0); the C function is a stub (0)."
+        ampl.__doc__ = f"SASfit ff_{base}__ampl_ (height A at the mode, background y0); C implemented 2026-12-23 (was a stub)."
         out.append(make_spec(f"ff_{base}__area_", area, pars, smp, volume=vol, group="peak", rtol=1e-10,
                              source=f"plugins/generalized_distributions/sasfit_ff_{base}__area_.c"))
-        out.append(make_spec(f"ff_{base}__ampl_", ampl, pars, smp, volume=vol, group="peak", c_reference=False,
+        out.append(make_spec(f"ff_{base}__ampl_", ampl, pars, smp, volume=vol, group="peak", rtol=1e-10,
                              source=f"plugins/generalized_distributions/sasfit_ff_{base}__ampl_.c",
-                             notes="C function is a stub returning 0; port = area version normalised to height A"))
+                             notes="area version normalised to height A at the mode (the C function was a stub returning "
+                                   "0 until 2026-12-23; C and port now agree to ~1e-14)"))
     return out
 
 

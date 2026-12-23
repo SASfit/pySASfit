@@ -515,16 +515,6 @@ def _qr(i):
     return red
 
 
-def _valid_xi_exp(q, p):
-    return np.asarray(q, float) * p[0] <= 100.0
-
-
-def _valid_xi_ov(q, p):
-    d, rg = p[1], p[0]
-    xi = math.sqrt((d + 2.0) * (d + 5.0) / (2.0 * d * (d + 1.0)) * rg * rg)
-    return np.asarray(q, float) * xi <= 50.0
-
-
 _FO = "plugins/fractal_obj/sasfit_ff_"
 _FS = "plugins/fractal_series/sasfit_ff_"
 _RG3 = ["Rg", "D", "I0"]
@@ -544,12 +534,12 @@ SPECS = [
               source=_FO + "rlcaggregation.c", reduced=_qr(0), reduced_label="q Rg", rtol=1e-13),
     make_spec("ff_aggregate__exp__x_a__cut_off_", aggregate_exp_cutoff, ["xi", "D", "I0", "alpha"],
               {0: (1.0, 30.0, "log"), 1: (1.2, 2.8, "lin"), 2: (0.5, 2.0, "lin"), 3: (0.7, 2.5, "lin")},
-              source=_FO + "aggregate__exp__x_a__cut_off_.c", reduced=_qr(0), reduced_label="q ξ", rtol=1e-7,
-              c_integrates=True, c_valid=_valid_xi_exp),
+              source=_FO + "aggregate__exp__x_a__cut_off_.c", reduced=_qr(0), reduced_label="q ξ", rtol=1e-9,
+              notes="C fixed 2026-12-23: integrates by the same panels at all q (extrapolated (q ξ)^-D beyond q ξ = 100)"),
     make_spec("ff_aggregate__overlapsph_cut_off_", aggregate_overlapsph_cutoff, _RG3,
               {0: (1.0, 30.0, "log"), 1: (1.2, 2.8, "lin"), 2: (0.5, 2.0, "lin")},
-              source=_FO + "aggregate__overlapsph_cut_off_.c", reduced=_qr(0), reduced_label="q Rg", rtol=1e-8,
-              c_integrates=True, c_valid=_valid_xi_ov),
+              source=_FO + "aggregate__overlapsph_cut_off_.c", reduced=_qr(0), reduced_label="q Rg", rtol=1e-9,
+              notes="C fixed 2026-12-23: integrates by the same panels at all q (extrapolated (q ξ)^-D beyond q ξ = 50)"),
     make_spec("ff_dumbbellshell", dumbbellshell, ["R", "dR", "L", "eta_c", "eta_sh"],
               {0: (2.0, 20.0, "log"), 1: (0.5, 5.0, "lin"), 2: (0.0, 10.0, "lin"), 3: (0.5, 2.0, "lin"), 4: (1.0, 3.0, "lin")},
               source=_FO + "dumbbellshell.c", reduced=_qr(0), reduced_label="q R", rtol=1e-11),

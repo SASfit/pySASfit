@@ -68,8 +68,11 @@ Here $b_0 = -12\phi\big[\tfrac12(a+b)^2 + a\sum_j c_j e^{-Z_j}\big]$ and $v_j = 
 the Laplace transform of $r\,g(r)$. The coefficients $a, b, c_j, d_j$ follow from a set of linear equations and one
 nonlinear equation per Yukawa term (the MSA closure at the Yukawa decay rates). For one Yukawa term this is a quartic
 in $d$; for two terms the system reduces to a polynomial of degree 22 in $d_2$ (code of M. Hennig, after Liu, Chen &
-Chen 2005). Of the real roots, only those with $a > 0$ and $g(Z_j) > 0$ are kept; if several remain, the one whose
-$g(r)$ is closest to zero inside the core is chosen.
+Chen 2005). For one term, the real roots with $a > 0$ and $g(Z) > 0$ are kept. For two terms, every real root with
+$a > 0$ is a candidate after Newton iteration on the two nonlinear equations (since 2026-12-23; the condition
+$g(Z_j) > 0$ is not used, because for repulsive short-ranged terms $g(Z_j)$ of the physical root is about zero and came
+out slightly negative). If several candidates remain, the one whose $g(r)$ is closest to zero inside the core is
+chosen.
 
 **Forward value.** $S(0) = 1/(1 - C(0))$ with $f_2(0) = \tfrac13$, $f_3(0) = \tfrac14$, $f_5(0) = \tfrac16$; it is the
 isothermal compressibility in units of the ideal gas, from the compressibility route of the MSA.
@@ -131,12 +134,14 @@ S = f.intensity(q, p)
 
 - Checked against SasView two_yukawa (with K → −K) to 1e-6 and against the MatLab reference values S(q) = 0.242317, 0.869463 at q = 0.0012513, 0.0311018 Å⁻¹ (R = 50 Å, φ = 0.1, K₁ = 6, Z₁ = 10, K₂ = −2, Z₂ = 2) to 1e-8.
 - The MSA has no solution beyond its spinodal (strong attraction, high φ): the C function reports "Could not solve the equations", the port raises an error. A low-q peak of S(q) indicates clusters (Liu, Chen & Chen 2005).
-- The polynomial of degree 22 is solved with the Jenkins–Traub algorithm in C and with numpy.roots in the port; the selected coefficients agree to about 1e-8.
-- Port notes: Polynomial of degree 22 solved with numpy.roots (C: Jenkins-Traub cpoly): the coefficients a..d2 agree to ~1e-8 relative. Since 2026-12-23 the solution of Liu's algorithm (sasmodels TwoYukawa, if installed) is a further candidate and the most physical one (smallest mean |g(r)| inside the core) is used: the C polynomial misses the physical root for some parameters (S(q) up to 2x wrong; see sasfit_bugs.md)
+- The polynomial of degree 22 is solved with the Jenkins–Traub algorithm in C and with numpy.roots in the port; the roots are polished by Newton iteration on the two nonlinear equations (C and port), and the selected coefficients agree to about 1e-10.
+- In 200 random parameter sets, 124 of them with a physical solution of the numerical OZ/MSA equations (pysasfit.oz), C and port agree with OZ/MSA in 122. The other two lie next to the spinodal, where the OZ grid limits the accuracy.
+- Port notes: Polynomial of degree 22 solved with numpy.roots (C: Jenkins-Traub cpoly), roots polished by Newton iteration on the two nonlinear equations (C and port, 2026-12-23): the coefficients a..d2 agree to ~1e-10. All real roots with a > 0 are candidates, the most physical one (smallest mean |g(r)| inside the core) is used; Liu's algorithm (sasmodels TwoYukawa, if installed) adds a candidate. Until 2026-12-23 a wrong coefficient (TY_A22) made C and port miss the physical root for some parameters (see sasfit_bugs.md)
 
 ## History
 
 - 2026-12-13 (C): with λ₁ > λ₂ the function swapped K₁ and K₂ inside the caller's parameters, so every second call with the same parameter block paired K and Z wrongly (in a q loop: every second point 0 with an error). It also wrote φ and the molarity back (φ then followed R³) and kept the solver state in shared variables (several threads: wrong results and heap corruption). Now local parameters and thread-local solver state.
+- 2026-12-23 (C and port): one coefficient of the reduction, TY_A22, had -2φ instead of -12φ in one term. With it the polynomial had no root at the physical solution for many parameters: wrong S(q), e.g. S(0) 8.08 instead of 4.54 for φ = 0.1, K₁ = 2, λ₁ = 0.3, K₂ → 0, or "Could not solve the equations". The filter g(Z_j) > 0 rejected the physical root of repulsive short-ranged terms. Now Newton polishing of the roots, selection by g(r) inside the core, and series for the hard-sphere moments at qσ < 0.5.
 
 ## References
 
@@ -156,3 +161,4 @@ Cross-checked relations (regression tests of pySASfit):
 The same model in other packages:
 
 - SasView `two_yukawa`: same with K = −k (K > 0 is repulsive there), within 10⁻⁷
+- Jscatter `sf.twoYukawa`: Python version of the NCNR code that 2Y_TwoYukawa.c also comes from: the same results where that code finds the physical root, and the same wrong roots where it does not (22 of 124 random sets; SASfit fixed the cause, a wrong coefficient TY_A22, on 2026-12-23); scl = 1/Z for R = 0.5

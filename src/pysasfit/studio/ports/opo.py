@@ -1125,10 +1125,10 @@ SPECS.append({"name": "ff_capped_cylinder", "intensity": ff_capped_cylinder,
               "volume": _cc_v, "parameters": ["r", "sigma_r", "h", "dummy", "L", "sigma_L", "eta"],
               "sample": {0: (2.0, 20.0, "log"), 1: (0.02, 0.15, "lin"), 2: (-3.0, 5.0, "lin"), 4: (5.0, 60.0, "log"),
                          5: (0.02, 0.15, "lin"), 6: (-2.0, 2.0, "lin")},
-              "rtol": 1e-6, "c_integrates": True, "c_compat": True,
+              "rtol": 1e-7, "c_integrates": False, "c_compat": False,
               "source": "plugins/capped_cylinder/sasfit_ff_capped_cylinder.c", "group": "ff_cylinders",
-              "notes": "log-normal of R and L by Gauss-Hermite (C: cubature over find_LogNorm_int_range; "
-                       "c_compat=True integrates over that range)",
+              "notes": "log-normal of R and L by Gauss-Hermite (C fixed 2026-12-23: the same rules, before cubature "
+                       "over find_LogNorm_int_range; c_compat=True reproduces that range)",
               "reduced": lambda q, p: np.asarray(q, float) * (abs(p[0]) + abs(p[4])), "reduced_label": "q (R+L)"})  # fmt: skip
 
 

@@ -98,8 +98,11 @@ Here $b_0 = -12\phi\big[\tfrac12(a+b)^2 + a\sum_j c_j e^{-Z_j}\big]$ and $v_j = 
 the Laplace transform of $r\,g(r)$. The coefficients $a, b, c_j, d_j$ follow from a set of linear equations and one
 nonlinear equation per Yukawa term (the MSA closure at the Yukawa decay rates). For one Yukawa term this is a quartic
 in $d$; for two terms the system reduces to a polynomial of degree 22 in $d_2$ (code of M. Hennig, after Liu, Chen &
-Chen 2005). Of the real roots, only those with $a > 0$ and $g(Z_j) > 0$ are kept; if several remain, the one whose
-$g(r)$ is closest to zero inside the core is chosen.
+Chen 2005). For one term, the real roots with $a > 0$ and $g(Z) > 0$ are kept. For two terms, every real root with
+$a > 0$ is a candidate after Newton iteration on the two nonlinear equations (since 2026-12-23; the condition
+$g(Z_j) > 0$ is not used, because for repulsive short-ranged terms $g(Z_j)$ of the physical root is about zero and came
+out slightly negative). If several candidates remain, the one whose $g(r)$ is closest to zero inside the core is
+chosen.
 
 **Forward value.** $S(0) = 1/(1 - C(0))$ with $f_2(0) = \tfrac13$, $f_3(0) = \tfrac14$, $f_5(0) = \tfrac16$; it is the
 isothermal compressibility in units of the ideal gas, from the compressibility route of the MSA.
@@ -189,7 +192,11 @@ For $|Z_1 - Z_2| < 0.001$ the two terms are merged into one with $K = K_1 + K_2$
             "\"Could not solve the equations\", the port raises an error. A low-q peak of S(q) indicates clusters "
             "(Liu, Chen & Chen 2005).",
             "The polynomial of degree 22 is solved with the Jenkins–Traub algorithm in C and with numpy.roots in the "
-            "port; the selected coefficients agree to about 1e-8.",
+            "port; the roots are polished by Newton iteration on the two nonlinear equations (C and port), and the "
+            "selected coefficients agree to about 1e-10.",
+            ("In 200 random parameter sets, 124 of them with a physical solution of the numerical OZ/MSA equations "
+             "(pysasfit.oz), C and port agree with OZ/MSA in 122. The other two lie next to the spinodal, where the OZ "
+             "grid limits the accuracy."),
         ],
         history=[
             "2026-12-13 (C): with λ₁ > λ₂ the function swapped K₁ and K₂ inside the caller's parameters, so every "
@@ -197,6 +204,11 @@ For $|Z_1 - Z_2| < 0.001$ the two terms are merged into one with $K = K_1 + K_2$
             "an error). It also wrote φ and the molarity back (φ then followed R³) and kept the solver state in shared "
             "variables (several threads: wrong results and heap corruption). Now local parameters and thread-local "
             "solver state.",
+            ("2026-12-23 (C and port): one coefficient of the reduction, TY_A22, had -2φ instead of -12φ in one term. "
+             "With it the polynomial had no root at the physical solution for many parameters: wrong S(q), e.g. S(0) "
+             "8.08 instead of 4.54 for φ = 0.1, K₁ = 2, λ₁ = 0.3, K₂ → 0, or \"Could not solve the equations\". The "
+             "filter g(Z_j) > 0 rejected the physical root of repulsive short-ranged terms. Now Newton polishing of the "
+             "roots, selection by g(r) inside the core, and series for the hard-sphere moments at qσ < 0.5."),
         ],
         see_also=["sq_two_yukawa_potential", "sq_two_yukawa_gr", "sq_one_yukawa", "sq_RMSA"],
         keywords=["two-Yukawa", "SALR", "cluster", "mean spherical approximation", "structure factor"],

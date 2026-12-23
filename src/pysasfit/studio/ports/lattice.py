@@ -17,10 +17,10 @@ detector angle φ = Psi; Psi < 0: q = -Psi and x is φ in degrees (C convention)
 
 Peak shapes, the azimuthal normalisation K = ∫_0^π f(ψ) sin ψ dψ, the Debye-Waller factor and the prefactors come
 from :mod:`pysasfit.scatter.ops_core`, the core shared with pySCAtter (2026-12-13). K is evaluated in closed form
-there, as in the C code: Gaussian exactly (Dawson / Faddeeva functions; C: complex error function), Lorentzian and
-Pearson VII by the Taylor series of sin ψ with exact moments (C: truncated series of the same kind; relative
-deviations <= 1e-10 for the Lorentzian, up to 5e-6 for the Pearson VII shape with nu = 1; see the notes of the
-specs). The argument of K of the Pearson VII shape is (B g/Δψ)², B = B(ν-1/2, 1/2), as required by the peak shape;
+there: Gaussian exactly (Dawson / Faddeeva functions; C: complex error function), Lorentzian and Pearson VII by
+the Taylor series of sin ψ with exact moments (C until 2026-12-23: truncated series, relative deviations <= 1e-10
+for the Lorentzian, up to 5e-6 for the Pearson VII shape with nu = 1; since then 64-point Gauss-Legendre quadrature,
+agreement ~1e-13). The argument of K of the Pearson VII shape is (B g/Δψ)², B = B(ν-1/2, 1/2), as required by the peak shape;
 the C code used (B/Δψ)² (g/Δψ)² (fixed 2026-11-28).
 """
 
@@ -287,11 +287,13 @@ def _make(kind, shape, aniso):
     fa.__doc__ = f"Anisotropic {shape} {kind} lattice factor (ordered_particle_systems), ψ = p[10] (deg)."
     notes = {"gaussian": "azimuthal normalisation K in closed form (ops_core: Dawson/Faddeeva; C: complex error "
                          "function, same value)",
-             "lorentzian": "K in closed form (ops_core); C: truncated series (relative deviation <= 1e-10)",
-             "pearson": "K in closed form (ops_core) with the argument (B g/Δψ)² (C before 2026-11-28: (B/Δψ)² (g/Δψ)²; "
-                        "the C closed forms are truncated series: deviations up to 5e-6 for nu = 1, < 1e-8 for nu >= 3)"}[shape]  # fmt: skip
+             "lorentzian": "K in closed form (ops_core); C fixed 2026-12-23: Gauss-Legendre quadrature of K (was a "
+                           "truncated series, relative deviation <= 1e-10)",
+             "pearson": "K in closed form (ops_core) with the argument (B g/Δψ)² (C before 2026-11-28: (B/Δψ)² (g/Δψ)²); "
+                        "C fixed 2026-12-23: Gauss-Legendre quadrature of K (the truncated series deviated up to 5e-6 "
+                        "for nu = 1, < 1e-8 for nu >= 3)"}[shape]  # fmt: skip
     return {"name": name, "intensity": fa, "parameters": pars, "psi_index": 10, "psi_unit": "deg",
-            "sample": _sample(kind, shape, True), "rtol": {"gaussian": 1e-9, "lorentzian": 1e-8, "pearson": 2e-5}[shape],
+            "sample": _sample(kind, shape, True), "rtol": {"gaussian": 1e-9, "lorentzian": 1e-11, "pearson": 1e-11}[shape],
             "source": src, "notes": notes, "group": "sq", "reduced": lambda q, p: q * p[0], "reduced_label": "q a"}  # fmt: skip
 
 

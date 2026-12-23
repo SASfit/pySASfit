@@ -220,10 +220,14 @@ A = \pi r^2L\,j_0\big(\tfrac{qL}{2}\cos\alpha\big)\Lambda(qr\sin\alpha)
  \frac{J_1\big(qR_c\sin\alpha\sqrt{1-t^2}\big)}{qR_c\sin\alpha\sqrt{1-t^2}}\,\mathrm dt,
 $$
 
-$I = \eta^2\langle\int_0^1 A^2\,\mathrm d\cos\alpha\rangle_{r,L}$.
+$I = \eta^2\langle\int_0^1 A^2\,\mathrm d\cos\alpha\rangle_{r,L}$. As in the C code, only the cylinder radius is
+distributed; the caps keep the radius $R_c$ of the median r. The log-normal averages use 48-point Gauss–Hermite
+quadrature in ln r and ln L, the orientation and the cap integral Gauss–Legendre rules (C and port).
 """,
     Plot(kind="ff", q=(1e-2, 5.0), vary=(2, [-5.0, 5.0])),
     notes=["The port requires σ_r, σ_L > 0 as the C code (log-normal integration)."],
+    history=[("2026-12-23 (C): Gauss–Hermite / Gauss–Legendre rules as in the port instead of sasfit_cubature over "
+              "the truncated ranges of find_LogNorm_int_range (which took minutes per q); C and port agree to 10⁻⁹.")],
     refs=[KAYA04], kw=["form factor", "cylinder", "capped", "micelle"],
     see=["ff_cylinder", "ff_rodlike_micelle_plusprism"]))
 

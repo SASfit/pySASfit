@@ -108,7 +108,9 @@ $$
 (F: Dawson's integral, w: Faddeeva function; the C code writes it with the complex error function); for the
 Lorentzian and Pearson VII profiles, (1 + aψ²)^−b, K is the Taylor series of sin ψ with the exact moments
 ∫₀^π ψ^{2n+1}(1 + aψ²)^−b dψ. The Python port evaluates the same closed forms (`pysasfit.scatter.ops_core`, shared with
-pySCAtter, ≤ 4·10⁻¹³ for 10⁻¹⁰ ≤ a ≤ 10¹⁰); the C series agree to ≤ 10⁻¹⁰ (Lorentzian) and ≤ 10⁻⁶ (Pearson VII).
+pySCAtter, ≤ 4·10⁻¹³ for 10⁻¹⁰ ≤ a ≤ 10¹⁰). Since 2026-12-23 the C code computes K of the Lorentzian and Pearson VII
+profiles by 64-point Gauss–Legendre quadrature (agreement ≤ 4·10⁻¹³; its truncated series deviated by up to 10⁻¹⁰
+and 5·10⁻⁶).
 
 **Scattering vector on the detector**: the function is evaluated on the Ewald sphere of the wavelength λ,
 $\mathbf q = k\,(\cos\Psi\sin\theta,\ \sin\Psi\sin\theta,\ 1 - \cos\theta)$, k = 2π/λ, θ = 2 asin(qλ/4π), with the
@@ -130,6 +132,8 @@ _HISTORY = [
     "(B/Δψ)² (g/Δψ)²).",
     "2026-12-13 (port): peaks, K, Debye–Waller factor and prefactors come from `pysasfit.scatter.ops_core`, shared "
     "with pySCAtter; K in closed form (before: adaptive quadrature).",
+    ("2026-12-23 (C): K of the Lorentzian and Pearson VII shapes by Gauss–Legendre quadrature instead of truncated "
+     "series (up to 5·10⁻⁶ off for the Pearson VII shape with ν = 1)."),
 ]
 
 

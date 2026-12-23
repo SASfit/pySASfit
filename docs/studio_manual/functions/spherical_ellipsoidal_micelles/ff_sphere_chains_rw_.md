@@ -141,13 +141,14 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_sphere_chains_rw__rc`, {ref}`ff_sphere_chains_rw__nagg`, {ref}`ff_ell_chains_rw_`, {ref}`ff_ell_chains_rw__rc`, {ref}`ff_ell_chains_rw__nagg`, {ref}`ff_sphere_chains_saw_`, {ref}`ff_sphere_r__a`
+{ref}`ff_sphere_chains_rw__rc`, {ref}`ff_sphere_chains_rw__nagg`, {ref}`ff_ell_chains_rw_`, {ref}`ff_ell_chains_rw__rc`, {ref}`ff_ell_chains_rw__nagg`, {ref}`ff_sphere_chains_saw_`, {ref}`ff_sphere_r__a`, {ref}`ff_js_core_shell_gaussian_corona`
 
 Cross-checked relations (regression tests of pySASfit):
 
 - {ref}`ff_sphere_chains_rw__nagg` is {ref}`ff_sphere_chains_rw_` with $N = 4\pi R^2 n_{\rm agg}$.
 - {ref}`ff_sphere_chains_rw__rc` and {ref}`ff_sphere_chains_rw_` are the same micelle in two parametrisations.
 - {ref}`ff_ell_chains_rw_` with ε = 1 is {ref}`ff_sphere_chains_rw_`.
+- {ref}`ff_js_core_shell_gaussian_corona` with $R_s = R_c$, ν = 1/2 and mode 0 is {ref}`ff_sphere_chains_rw_` with $n_{agg} = N_{agg}/(4\pi R_c^2)$, $V_{brush} = N_{mon}V_{mon}$ (agreement $10^{-15}$).
 
 The same model in other packages:
 

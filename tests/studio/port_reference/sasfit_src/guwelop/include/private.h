@@ -22,6 +22,10 @@ scalar sasfit_sd_p_guwelop(scalar x, sasfit_param * param);
 scalar sasfit_sd_p_guwelop_f(scalar x, sasfit_param * param);
 scalar sasfit_sd_p_guwelop_v(scalar u, sasfit_param * param, int dist);
 
+// 2026-12-23: radial profile N (1 - F(x)) and its Fourier integrals (sasfit_ff_guwelop_profile.c);
+// kernel 3: 4 pi x^2 j0(qx) (sphere), 2: 2 pi x J0(qx) (cylinder), 1: 2 cos(qx) (planar)
+scalar guwelop_eta(scalar x, sasfit_param *param);
+scalar guwelop_fourier(scalar q, sasfit_param *param, int kernel);
 //
 // add local defines here:
 // #define P0 param->p[0]

@@ -2,7 +2,8 @@
 
 * ff_mlv_frielinghaus (sphericalshells): multilamellar vesicle of H. Frielinghaus (theory 36 "vesicle4" of the old
   Fortran code, src/sasfit_common/f2c_utils/sasfit_th36.c). The C function fixes phi = 1e20 (p[MAXPAR-2]) and the
-  background to 0 (p[MAXPAR-1]); th36 works in single precision (float q, float result). Model: H. Frielinghaus,
+  background to 0 (p[MAXPAR-1]); until 2026-12-23 th36 worked in single precision (float q, ln Gamma and result;
+  c_compat=True reproduces that rounding), since then in double. Model: H. Frielinghaus,
   Phys. Rev. E 76, 051603 (2007); since 2026-12-10 the shell structure factor is evaluated from eq. (11) by a
   recursion (port and C), not by the 31-term closed form (A1)/(A2), and Rshift is no longer clamped to >= Rmain/2.
 * sq_s_pp_mc_pickering (pickering): Monte-Carlo structure factor of N particles on the surface of a sphere of radius
@@ -147,11 +148,12 @@ SPECS.append({
     "sample": {0: (2.0, 8.0, "lin"), 1: (0.0, 2.0, "lin"), 2: (-0.5e10, 6.4e10, "lin"), 3: (0.0, 4e10, "lin"),
                4: (0.0, 4e10, "lin"), 5: (5.0, 20.0, "lin"), 6: (5.0, 20.0, "lin"), 7: (100.0, 500.0, "lin"),
                8: (5.0, 50.0, "lin"), 9: (0.0, 50.0, "lin")},
-    "rtol": 5e-5,
-    "c_compat": True,
+    "rtol": 1e-10,
+    "c_compat": False,
     "source": "plugins/sphericalshells/sasfit_ff_mlv_frielinghaus.c + sasfit_common/f2c_utils/sasfit_th36.c",
-    "notes": "theory 36 'vesicle4' (H. Frielinghaus, PRE 76, 051603 (2007); S(Q) from eq. 11, stable for all Rshift); phi = 1e20 and background 0 fixed as in C; C computes in single "
-             "precision (c_compat reproduces the float rounding of q, ln Gamma and the result)",
+    "notes": "theory 36 'vesicle4' (H. Frielinghaus, PRE 76, 051603 (2007); S(Q) from eq. 11, stable for all "
+             "Rshift); phi = 1e20 and background 0 fixed as in C; C fixed 2026-12-23: double precision (was single: "
+             "q, ln Gamma and the result; c_compat=True reproduces that rounding)",
 })
 
 

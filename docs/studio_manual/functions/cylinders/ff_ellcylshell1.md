@@ -114,11 +114,12 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R = p[0]
 
 ## See also
 
-{ref}`ff_cylinder`, {ref}`ff_longcylshell`, {ref}`ff_pcs_ellcylsh`
+{ref}`ff_cylinder`, {ref}`ff_longcylshell`, {ref}`ff_pcs_ellcylsh`, {ref}`ff_js_multishell_cylinder`
 
 Cross-checked relations (regression tests of pySASfit):
 
 - {ref}`ff_cylshell1` with t = 0 is {ref}`ff_cylinder`.
+- {ref}`ff_js_multishell_cylinder` with n = 2 and flat ends is {ref}`ff_cylshell1` with ε = 1.
 
 The same model in other packages:
 

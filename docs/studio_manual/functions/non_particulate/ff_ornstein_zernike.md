@@ -83,7 +83,11 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_g_dab`, {ref}`ff_broad_peak`
+{ref}`ff_g_dab`, {ref}`ff_broad_peak`, {ref}`ff_js_polymer_cor_length`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_js_polymer_cor_length` with m = 2 is {ref}`ff_ornstein_zernike`.
 
 The same model in other packages:
 

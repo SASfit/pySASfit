@@ -177,7 +177,7 @@ $R_g$ is the radius of gyration of the **linear** chain of the same length; the 
 
 NUM_NETW = r"""
 **Numerics.** $\ln K$ is evaluated without the cancellation of $-ax + a\xi(1 - e^{-x/\xi})$ (as
-$-a\xi(u - 1 + e^{-u})$, $u = x/\xi$, with `expm1`). The integrand is concentrated at small $x$ for large $qR_g$: the
+$-a\xi(u - 1 + e^{-u})$, $u = x/\xi$, with `expm1`; port, and C since 2026-12-23). The integrand is concentrated at small $x$ for large $qR_g$: the
 port splits the integral where $\ln K < -45$ and integrates both parts with tanh–sinh quadrature; C uses
 `sasfit_integrate`.
 """
@@ -196,7 +196,8 @@ _HSH_PARAMS = {**_NETW_COMMON, 3: P("exponent ν of the tube deformation (1/2 ne
 _NETW_MAPS = [("λ = 1", {4: 1.0}), ("λ = 1.5", {}), ("λ = 3", {4: 3.0})]
 _NETW_HISTORY = ["2026-11-17: the WE functions checked ψ < 0 on the scratch value of the previous call.",
                  "2026-12-18: q and ψ are kept in a local copy of the parameters (were written into p[MAXPAR−2..−1] "
-                 "of the caller); integration errors are passed on."]
+                 "of the caller); integration errors are passed on.",
+                 "2026-12-23: ln K without cancellation (expm1) also in C; C and port agree to 10⁻¹⁵."]
 _NETW_NOTES = ["Heinrich & Straube (1987) allow −1 ≤ ν ≤ 1 (ν < 0 for trapped entanglements); the code rejects "
                "ν ≤ 0 (WE) and ν < 0 (HSH).",
                "Only ψ − δ matters. The function is the form factor of one labelled chain (I₀ = contrast² × volume "

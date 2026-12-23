@@ -422,55 +422,33 @@ def _fourier_tail(fun, q, a, b=np.inf, scale=None):
 
 
 def sq_mass_fractal__exp__x_a__cut_off_(q, p):
-    """p = [r0, xi, D, alpha]: 1 + int_0^inf D/r0^D x^(D-1) exp(-(x/xi)^alpha) j0(q x) dx; for q xi > 100 the C
-    power law C (q xi)^-D matched at q xi = 100 (as in C)."""
+    """p = [r0, xi, D, alpha]: 1 + int_0^inf D/r0^D x^(D-1) exp(-(x/xi)^alpha) j0(q x) dx, by panels at all q
+    (C extrapolated the power law (q xi)^-D from q xi = 100 until 2026-12-23; C now does the same as this port)."""
+    from .fractals import _oscillatory_integral
+
     q = _q(q)
     _fr_check(p, "sq_mass_fractal__exp__x_a__cut_off_", d_le_3=True)
     _err(p[3] <= 0, "alpha > 0 required")  # C 2026-12-13: alpha = 0 diverges
     r0, xi, D, al = p[:4]
     pre = D / r0 ** D
-
-    def one(qq):
-        if qq == 0:
-            return pre * xi ** D * special.gamma(D / al) / al
-        f = lambda x: pre * x ** (D - 2.0) * math.exp(-((x / xi) ** al)) / qq  # noqa: E731
-        return _fourier_tail(f, qq, 0.0, scale=xi)
-
-    out = np.empty(q.shape)
-    for i, qq in enumerate(q):
-        if qq * xi > 100.0:
-            Q = 100.0 / xi
-            out[i] = one(Q) * (Q * xi) ** D * (qq * xi) ** (-D)
-        else:
-            out[i] = one(qq)
+    xmax = xi * 40.0 ** (1.0 / al)  # e^{-(x/xi)^alpha} < e^{-40}
+    hmax = 2.0 * xi / max(1.0, al * 40.0 ** ((al - 1.0) / al))
+    out = _oscillatory_integral(q, lambda x: pre * np.exp(-((x / xi) ** al)), xmax, D - 1.0, hmax,
+                                grade=al != round(al))  # fmt: skip
+    out[q == 0] = pre * xi ** D * special.gamma(D / al) / al
     return 1.0 + out
 
 
 def sq_mass_fractal__overapsph_cut_off_(q, p):
-    """p = [r0, xi, D]: 1 + int_0^{2 xi} D/r0^D x^(D-1) (1 + x/(4 xi)) (1 - x/(2 xi))² j0(q x) dx; for q xi > 50 the
-    power law matched at q xi = 50 (as in C)."""
+    """p = [r0, xi, D]: 1 + int_0^{2 xi} D/r0^D x^(D-1) (1 + x/(4 xi)) (1 - x/(2 xi))² j0(q x) dx, by panels at all q
+    (C extrapolated the power law (q xi)^-D from q xi = 50 until 2026-12-23; C now does the same as this port)."""
+    from .fractals import _oscillatory_integral
+
     q = _q(q)
     _fr_check(p, "sq_mass_fractal__overapsph_cut_off_", d_le_3=True)
     r0, xi, D = p[0], p[1], p[2]
     pre = D / r0 ** D
-
-    # absolute floor: 1e-14 of the q = 0 scale pre (2 xi)^D / D (the j0 oscillations cancel the integral at larger q
-    # below 1e-12 of itself, which QUADPACK reported as round-off)
-    eps = 1e-14 * pre * (2 * xi) ** D / D
-
-    def one(qq):  # QUADPACK QAWS: weight x^(D-1) at 0
-        f = lambda x: pre * (1 + x / (4 * xi)) * (1 - x / (2 * xi)) ** 2 * math.sin(qq * x) / (qq * x) if qq * x > 0 \
-            else pre * (1 + x / (4 * xi)) * (1 - x / (2 * xi)) ** 2  # noqa: E731
-        return integrate.quad(f, 0.0, 2 * xi, weight="alg", wvar=(D - 1.0, 0.0), limit=1000, epsabs=eps, epsrel=1e-12)[0]
-
-    out = np.empty(q.shape)
-    for i, qq in enumerate(q):
-        if qq * xi > 50.0:
-            Q = 50.0 / xi
-            out[i] = one(Q) * (Q * xi) ** D * (qq * xi) ** (-D)
-        else:
-            out[i] = one(qq)
-    return 1.0 + out
+    return 1.0 + _oscillatory_integral(q, lambda x: pre * (1 + x / (4 * xi)) * (1 - x / (2 * xi)) ** 2, 2 * xi, D - 1.0)
 
 
 # ======================================================================================================= thin_objects
@@ -961,10 +939,12 @@ SPECS += [
               group="sq"),
     make_spec("sq_mass_fractal__exp__x_a__cut_off_", sq_mass_fractal__exp__x_a__cut_off_, ["r0", "xi", "D", "alpha"],
               {0: (1.0, 10.0, "log"), 1: (20.0, 500.0, "log"), 2: (1.5, 3.0, "lin"), 3: (0.5, 3.0, "lin")},
-              rtol=1e-5, source=_FO + "mass_fractal__exp__x_a__cut_off_.c", c_integrates=True, group="sq"),
+              rtol=1e-9, source=_FO + "mass_fractal__exp__x_a__cut_off_.c", group="sq",
+              notes="C fixed 2026-12-23: integrates by panels at all q (extrapolated (q ξ)^-D beyond q ξ = 100)"),
     make_spec("sq_mass_fractal__overapsph_cut_off_", sq_mass_fractal__overapsph_cut_off_, ["r0", "xi", "D"],
-              {0: (1.0, 10.0, "log"), 1: (20.0, 500.0, "log"), 2: (1.5, 3.0, "lin")}, rtol=1e-5,
-              source=_FO + "mass_fractal__overapsph_cut_off_.c", c_integrates=True, group="sq"),
+              {0: (1.0, 10.0, "log"), 1: (20.0, 500.0, "log"), 2: (1.5, 3.0, "lin")}, rtol=1e-9,
+              source=_FO + "mass_fractal__overapsph_cut_off_.c", group="sq",
+              notes="C fixed 2026-12-23: integrates by panels at all q (extrapolated (q ξ)^-D beyond q ξ = 50)"),
     make_spec("sq_mass_fractal__gaussian_cut_off_", sq_mass_fractal__gaussian_cut_off_, ["r0", "xi", "D"],
               {0: (1.0, 10.0, "log"), 1: (20.0, 500.0, "log"), 2: (1.5, 3.0, "lin")}, rtol=1e-9,
               source=_FO + "mass_fractal__gaussian_cut_off_.c",

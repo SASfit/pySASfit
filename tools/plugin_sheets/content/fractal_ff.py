@@ -52,9 +52,12 @@ All functions have $I(0) = I_0$ and the Guinier radius $R_g$.
               "ff_dlcaggregation": "DLCA aggregate", "ff_rlcaggregation": "RLCA aggregate",
               "ff_aggregate__overlapsph_cut_off_": "Aggregate with overlapping-sphere cut-off",
               "ff_aggregate__exp__x_a__cut_off_": "Aggregate with exp(−(x/ξ)^α) cut-off"},
-    notes=["Beyond qξ = 100 (50) the C versions of the two aggregate functions extrapolate a power law; the port "
-           "integrates for all q."],
-    history=["2026-11-18: massfractgauss overflowed for large q R_g (Kummer transformation now) (C fixed)."],
+    notes=[("The two aggregate functions are integrated at all q (Gauss–Jacobi panel at 0, Gauss–Legendre panels "
+            "resolving sin qx beyond), in C and in the port.")],
+    history=["2026-11-18: massfractgauss overflowed for large q R_g (Kummer transformation now) (C fixed).",
+             ("2026-12-23: the two aggregate functions extrapolated the power law (qξ)^−D beyond qξ = 100 (exp^α) and "
+              "50 (overlapping spheres) in C, which lost the cut-off corrections; C now integrates at all q like the "
+              "port (agreement 10⁻¹¹) and no longer writes q and ξ into the caller's parameters.")],
     refs=[TEIXEIRA88, FB67, LIN90, SORENSEN01], kw=["form factor", "fractal", "aggregate"],
     extra_plots=[("cmp", "The six (R_g, D, I₀) cut-off functions for R_g = 10 nm, D = 2.", _CMP, (5.2, 3.4))],
     see=["ff_beaucage_exppowlaw", "ff_fractal_series1"]))

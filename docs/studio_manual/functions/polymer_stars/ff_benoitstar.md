@@ -132,12 +132,13 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_polydispersestar`, {ref}`ff_gauss_exvol_star`, {ref}`ff_broken_rods_star`, {ref}`ff_broken_worms_star`, {ref}`ff_dozierstar`, {ref}`ff_gauss`
+{ref}`ff_polydispersestar`, {ref}`ff_gauss_exvol_star`, {ref}`ff_broken_rods_star`, {ref}`ff_broken_worms_star`, {ref}`ff_dozierstar`, {ref}`ff_gauss`, {ref}`ff_js_star_orz`
 
 Cross-checked relations (regression tests of pySASfit):
 
 - {ref}`ff_benoitstar` with f = 1 or 2 is {ref}`ff_gauss` with the same $R_g$.
 - {ref}`ff_gauss_exvol_star` with ν = 1/2 is {ref}`ff_benoitstar`; the arm radius of gyration of {ref}`ff_gauss_exvol_star` is $R_g\sqrt{f/(3f-2)}$ of the star.
+- {ref}`ff_js_star_orz` with g = 0 tends to {ref}`ff_benoitstar` with $R_g^2 = nl^2(3f-2)/(6f)$: 0.25 % (n = 400) for ql < 0.2.
 
 The same model in other packages:
 

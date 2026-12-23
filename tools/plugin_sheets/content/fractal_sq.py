@@ -102,6 +102,8 @@ def _mf_sheet(name, title, summary, math_text, cut_text, notes, history, vary, r
 _HIST_SCRATCH = ("2026-12-13 (C): q is kept in a local copy of the parameters; it was written into "
                  "p[MAXPAR−1] of the caller's parameter block (a race when threads share it). Errors of the "
                  "numerical integration are passed on.")
+_HIST_PANELS = ("2026-12-23 (C and port): integrated at all q by panels; before, the power law (qξ)^−D was "
+                "extrapolated beyond qξ = %d, which dropped the cut-off corrections (up to 2 %% in S − 1).")
 
 
 # ================================================================================= nearest-neighbour clusters
@@ -290,15 +292,16 @@ S(q) = 1 + \frac{D}{r_0^D}\int_0^\infty r^{D-1}\,e^{-(r/\xi)^\alpha}\,\frac{\sin
 \qquad S(0) = 1 + \frac{D}{\alpha}\,\Gamma\Big(\frac D\alpha\Big)\Big(\frac{\xi}{r_0}\Big)^{D}.
 $$
 
-For $q\xi > 100$ the integral is evaluated at $q\xi = 100$ and continued with the fractal power law
-$(q\xi)^{-D}$. The port reproduces the Teixeira and Gaussian closed forms for $\alpha = 1, 2$ to $10^{-11}$.
+The integral is evaluated at all $q$ with a Gauss–Jacobi panel at $r = 0$ (weight $r^{D-1}$) and Gauss–Legendre
+panels that resolve $\sin qr$ beyond (until 2026-12-23 C continued it beyond $q\xi = 100$ with the power law
+$(q\xi)^{-D}$, up to 2 % off in $S - 1$). The port reproduces the Teixeira and Gaussian closed forms for $\alpha = 1, 2$ to $10^{-11}$.
 """, "",
         ["α ≤ 0 is refused (α = 0 makes the integral diverge).",
          "Unlike the closed forms this function does not require ξ ≥ r₀.",
          "A sharper cut-off than the exponential often fits a narrow Guinier-to-power-law crossover better; "
          "Besselink & ten Elshof (2014) relate the sharpness to the polydispersity of the aggregates (Schulz-type "
          "cut-off, not in SASfit)."],
-        [_HIST_SCRATCH + " α = 0 is refused (the check was α < 0)."],
+        [_HIST_SCRATCH + " α = 0 is refused (the check was α < 0).", _HIST_PANELS % 100],
         (3, [1.0, 4.0]), [SORENSEN01, SORENSEN_WANG99, TEIXEIRA88, BESSELINK14],
         params={0: _R0, 1: P("cut-off length ξ", "nm", "(0, ∞)"), 2: _D,
                 3: P("exponent α of the cut-off exp(−(r/ξ)^α)", "–", "(0, ∞)")}),
@@ -323,9 +326,10 @@ $$
 S(0) = 1 + \frac{D}{r_0^D}\int_0^{2\xi} r^{D-1}h\,dr = 1 + \frac{3}{(D+1)(D+3)}\Big(\frac{2\xi}{r_0}\Big)^{D}.
 $$
 
-For $q\xi > 50$ the integral is evaluated at $q\xi = 50$ and continued with $(q\xi)^{-D}$.
+The integral is evaluated at all $q$ by panels as above (until 2026-12-23 C continued it beyond $q\xi = 50$ with
+$(q\xi)^{-D}$).
 """, "", ["The sharp end of the correlations at 2ξ produces weak oscillations of S(q) around qξ ≈ π."],
-        [_HIST_SCRATCH], (2, [1.5, 2.5]), [SORENSEN01, SORENSEN_WANG99],
+        [_HIST_SCRATCH, _HIST_PANELS % 50], (2, [1.5, 2.5]), [SORENSEN01, SORENSEN_WANG99],
         params={0: _R0, 1: P("radius ξ of the aggregate; the correlations end at 2ξ", "nm", "(0, ∞)"), 2: _D}),
     Sheet(
         name="sq_mass_fractal_incl__nn_pertubation",

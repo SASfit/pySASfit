@@ -101,7 +101,11 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for r = p[0]
 
 ## See also
 
-{ref}`ff_cylinder`, {ref}`ff_rodlike_micelle_plusprism`
+{ref}`ff_cylinder`, {ref}`ff_rodlike_micelle_plusprism`, {ref}`ff_js_multishell_cylinder`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_js_multishell_cylinder` with n = 1 and caps is {ref}`ff_capped_cylinder` with $\sigma_r = \sigma_L = 0$, for every h (agreement $10^{-12}$).
 
 The same model in other packages:
 

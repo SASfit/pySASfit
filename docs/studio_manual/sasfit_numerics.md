@@ -36,9 +36,23 @@ were replaced by convergent series with a tail estimate or by uniformly accurate
 
 - **sasfit_sphere_fc:** the Padé form is used up to qR = 0.1 (was 10⁻⁴). Up to 10⁻⁸ relative error in between.
 - **sasfit_gauss_fc:** the series is used up to (qR_g)² = 0.5.
-- **Log-normal integration range (not changed):** `find_LogNorm_int_range` ends the size average 3.7σ above the peak
-  of x^{2·dim}·LN(x). All functions with a built-in log-normal therefore agree with exact integration only to
-  ~10⁻⁴ (up to 10⁻³ at large q).
+- **`sasfit_invert_func_v` (2026-12-23, `sasfit_fixed_point_acc.c`):** the cumulative distribution of the
+  quantile-defined distributions (metalog, metalog log/logit, fgld, egu_w_l, n_l_c, w_l_e; 21 plugin functions) is
+  found by inverting Q(y) on y ∈ [0, 1]. The Brent iteration stopped at the relative width eps_anisotropic (GUI default
+  10⁻⁵), so F had absolute errors up to ~10⁻⁵. For the profiles N (1 − F) this is the whole tail. The profile levelled
+  off at ~7·10⁻⁶ N instead of decaying, and up to b_u it added a shell. Against mpmath: I(0) was 0.4 % too large
+  (b_u = 8 median radii), and I(q) was off by 10⁻⁵ … 3·10⁻³. The bracket (Brent, bisection, false position) now
+  stops at full double precision (4ε relative, 4ε·(b_u − b_l) absolute). The error drops to 10⁻¹⁴ … 3·10⁻¹³, and the
+  inversion takes ~40 % longer. Extended precision (long double) is not needed. It would also change nothing with
+  MSVC or on ARM64, where long double is double. The derivative-based choices (Newton, secant, Steffenson; a finite
+  difference derivative on a logit scale) stay at 10⁻⁴ … 10⁻³ for these distributions with either tolerance:
+  use Brent–Dekker (the default) for them. The Python ports invert Q by bisection in logit y to full precision.
+- **Log-normal integration range:** `find_LogNorm_int_range` ends the size average 3.7σ above the peak
+  of x^{2·dim}·LN(x). Functions with a built-in log-normal that use it agree with exact integration only to
+  ~10⁻⁴ (up to 10⁻³ at large q). Replaced on 2026-12-23 by 48-point Gauss–Hermite quadrature in ln x (as in the
+  ports) in: generalized_form_factor, lesser_generalized_form_factor(2), capped_cylinder (with Gauss–Legendre in the
+  orientation and the cap; it took minutes per q with sasfit_cubature, now ~0.1 s) and vesicle_peg_laplace. The
+  function itself is unchanged and still used elsewhere.
 
 ## Spheres, shells, profiles
 
@@ -117,8 +131,8 @@ were replaced by convergent series with a tail estimate or by uniformly accurate
     by up to 2 % at qR_g = 60. Now n ≤ 99 plus the exact tail H(x, 0) = 12/x² − 24 tanh(x/2)/x³; S(t = 0) = D(β) to
     10⁻¹⁴.
   - The y integral is split at the layer of width 1/β.
-- **Deformed networks (WE, HSH):** ln K is written without the cancellation of −as + aτ(1 − e^{−s/τ}) (in the Python
-  port; C unchanged).
+- **Deformed networks (WE, HSH, and their ring variants):** ln K is written without the cancellation of
+  −as + aτ(1 − e^{−s/τ}), as −aτ(u + expm1(−u)) (port; C since 2026-12-23, agreement 10⁻¹⁵).
 
 ## Fractals and aggregates
 
@@ -126,7 +140,11 @@ were replaced by convergent series with a tail estimate or by uniformly accurate
 - **fractal_series 1–3:** closed forms with a three-term series for q·x_max < 0.32 had errors up to 7·10⁻³. The
   integral ∫ SD(x) x⁶/(1 + q²x²)² dx is now evaluated directly.
 - **Mass fractal structure factors:** q = 0 is handled by limits (see {doc}`sasfit_bugs`).
-- **aggregate exp^α / overlap-sphere cut-offs (not changed):** C extrapolates a power law beyond qξ = 100 / 50.
+- **aggregate exp^α / overlap-sphere cut-offs, and the mass-fractal structure factors with the same cut-offs
+  (2026-12-23):** C extrapolated the power law (qξ)^−D beyond qξ = 100 / 50, which drops the cut-off corrections
+  ~(qξ)^−α (up to 2 % in S − 1). C and port now integrate at all q with Gauss–Jacobi (weight x^{D−1}) on the first
+  panel and Gauss–Legendre panels resolving sin(qx) beyond (`sasfit_fractal_oscillatory` in `sasfit_fractal_utils.c`);
+  where both integrate, the panels agree with QUADPACK to 3·10⁻¹⁰, and C agrees with the port to 10⁻¹¹.
 
 ## Structure factors of liquids
 
@@ -141,15 +159,20 @@ were replaced by convergent series with a tail estimate or by uniformly accurate
 - **sticky2, Sharma square well, thin square well:** the closed forms cancelled as 1/k⁶; now the shared kernels
   sw_kf1/2/3/5.
 - **RMSA:** the asymptotic branch at κσ = 15 is continuous after the w56 fix.
-- **One and two Yukawa (C, not changed):** the moments ∫₀¹rⁿ sin(kr)/(kr) dr (n = 2, 3, 5) of the direct correlation
-  function are closed forms that cancel as 1/k⁴ and 1/k⁶; only k = qσ = 0 is treated separately. The n = 5 term is
-  wrong by 10⁻⁵ at k = 0.03, 0.2 % at k = 0.01 and 100 % below k ≈ 3·10⁻³ (it is a few per cent of S there). The
-  Python ports use the series for k < 0.5 (2026-12-23).
+- **One and two Yukawa:** the moments ∫₀¹rⁿ sin(kr)/(kr) dr (n = 2, 3, 5) of the direct correlation function were
+  closed forms that cancel as 1/k⁴ and 1/k⁶; only k = qσ = 0 was treated separately. The n = 5 term was wrong by 10⁻⁵
+  at k = 0.03, 0.2 % at k = 0.01 and 100 % below k ≈ 3·10⁻³ (it is a few per cent of S there). Since 2026-12-23 the
+  ports and the C code use the series for k < 0.5; in C this is `TY_sinc_moments` in `2Y_utility.c`.
+- **Two Yukawa, roots (C and port, 2026-12-23):** the coefficients of the degree-22 polynomial span up to 40 decades,
+  so its roots are good to about 10⁻⁶. Each root is now polished by Newton iteration on the two nonlinear equations in
+  (d₁, d₂), with a, b, c₁, c₂ from the linear system; C and port then agree to 10⁻⁹ instead of 10⁻⁴.
 
 ## Lattices and multilayers
 
 - **ordered_particle_systems:** paracrystal cancellation. The azimuthal normalisation K is computed by series in C
-  (Lorentzian ≤ 10⁻¹⁰, Pearson ≤ 5·10⁻⁶ from the exact closed form used in the ports; not changed in C).
+  (Lorentzian ≤ 10⁻¹⁰, Pearson ≤ 5·10⁻⁶ from the exact closed form used in the ports). Since 2026-12-23 C computes K
+  of the Lorentzian and Pearson VII peaks by 64-point Gauss–Legendre quadrature (peak ψ ≤ 1/√a in tan θ, tail in
+  ln ψ): ≤ 4·10⁻¹³ from the closed form for 10⁻¹⁰ ≤ a ≤ 10¹⁰, 1 ≤ b ≤ 100.
 - **Multi-lamellar `_sd`:** the Gaussian average is now integrated exactly per interval between integers (S is linear
   there).
 - **Frielinghaus multilamellar vesicle:** an O(n) recursion of eq. 11 with a qa → 0 limit, and the small-x series of K
@@ -164,8 +187,12 @@ were replaced by convergent series with a tail estimate or by uniformly accurate
     where known;
   - mode and median by Brent's methods;
   - C and Python agree to ~10⁻⁹.
-- **Generalized form factor (σ_a ≠ 0):** the log-normal average is computed by Gauss–Hermite in the port (C: 99.9 % range,
-  ~3·10⁻⁴).
+- **guwelop sphere / cylinder / planar (2026-12-23):** the Fourier integrals of the profile N (1 − F) use
+  Gauss–Legendre panels between quantiles of F, graded towards 0, cut at the quantile 1 − 10⁻¹⁴ (port; now also C,
+  which used sasfit_integrate up to 1 − nriq and lost relative accuracy for qλ > 15: 10⁻⁸ … 10⁻⁴). Beyond qλ ≈ 15,
+  I/I(0) < 10⁻¹³ and both are limited by rounding in the cancelling oscillatory integral.
+- **Generalized form factor (σ_a ≠ 0):** the log-normal average is computed by Gauss–Hermite (port; C since 2026-12-23,
+  before the 99.9 % range, ~3·10⁻⁴). C and port agree to 10⁻¹³.
 
 ## Stochastic models
 

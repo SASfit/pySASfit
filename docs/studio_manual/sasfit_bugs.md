@@ -36,6 +36,7 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 | 15z8 – 15z10 | 2026-12-18 | branched polymers, confined chains, Hammouda branched, deformed polymers, networks, reptating chain |
 | 15z11 | 2026-12-19 | shear flow (shearflow, shearflow_polymers_lin), randomly oriented stretched gGc |
 | 15z12 | 2026-12-19 | shearflow_lin_g2 normalised; R_g convention of the ring shear-flow functions in the headers |
+| (edited in place, no patch) | 2026-12-23 | two Yukawa root search; fixes of the Python ports carried over to C (generalized distributions `_ampl_`, guwelop, vesicle_peg_laplace, Frielinghaus th36 in double precision incl. `libsasfit`; precision items in {doc}`sasfit_numerics`); `libsasfit` DISC+Chains(RW)_Lc/_nagg factor 2 |
 
 ## Errors that affect many functions
 
@@ -74,6 +75,8 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 - **sphere_smooth_interface+R^-a_Nagg:** rho_solv was used as σ, and the smoothing factor was applied after F_c had
   been computed. It now has its own σ parameter.
 - **vesicle_peg:** `=` instead of `==` in a condition.
+- **vesicle_peg_laplace (2026-12-23):** V_tail = 0 was accepted and made the head-thickness root search loop forever
+  (start value 0/0 = NaN). V_tail ≤ 0 is now refused (C and port).
 - **bilayered_vesicle, rnd_multilamellar_vesicle(_2), spheroid_w_dbl_sz_distr:** these were templates that returned
   0 or 1. They are implemented now.
 
@@ -120,9 +123,15 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
   - ROD+Exp read the solvent fraction from p6 in the plain variant, and Nagg = n_agg·H instead of n_agg·S;
   - rods gave NaN at q = 0, and very_long_cyl_w_gauss_chains returned 1.
 - **local_planar_micelles:** all 12 functions were stubs; they are implemented now.
-- **libsasfit (not fixed, noted):**
-  - ThinEllShell surface (ε/e instead of ε²/e; ae/tan instead of ae/sin);
-  - DISC+Chains(RW)_Lc/_nagg use nagg·V_core = L_core(1 − x) where the plain variant uses 2·nagg·V_core.
+- **libsasfit (not fixed, noted):** ThinEllShell surface (ε/e instead of ε²/e; ae/tan instead of ae/sin).
+- **libsasfit DISC+Chains(RW)_Lc and _nagg (fixed 2026-12-23):** all three DISC functions put the chains on both
+  faces, N = 2·S·n_agg (n_agg per face), so the core of thickness L_core holds 2·n_agg core blocks per face area:
+  L_core(1 − x) = 2·n_agg·V_core, as in the plain variant and the local_planar_micelles plugin. _Lc and _nagg used
+  n_agg·V_core = L_core(1 − x). _Lc had twice the chains and twice the core amplitude, so I(0) was 4× too large.
+  _nagg had a core half as thick with all the material in it, so I(0) was right and the shape wrong for qL_core ≳ 1
+  (up to 30 % at 0.05–0.5 nm⁻¹). Checked with pySEBpolymers (SolidCylinder with Gaussian chains on both faces,
+  d = 0): after the fix all three agree with the scattering equations, I(0) exactly
+  (`tests/studio/test_disc_chains_seb.py`).
 
 ## Oriented primitive objects, lattices, anisotropic
 
@@ -233,18 +242,31 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
   - the clipping changed the sign of K;
   - the potential function lacked the factor 1/x;
   - the g(r) grid was wrong;
-  - **not fixed in C (found 2026-12-23 by the comparison with SasView's two_yukawa):** for many parameter sets the
-    reduced degree-22 polynomial (`2Y_TwoYukawa.c`, `TY_ReduceNonlinearSystem`, `TY_SolveEquations`) has no real root at the
-    physical solution, even in 80-digit arithmetic, and the code returns an unphysical root. For φ = 0.1, K₁ = 2,
+  - **fixed 2026-12-23 in C and port (found by the comparison with SasView's two_yukawa):** for many parameter sets the
+    reduced degree-22 polynomial (`2Y_TwoYukawa.c`, `TY_ReduceNonlinearSystem`, `TY_SolveEquations`) had no real root at
+    the physical solution, even in 80-digit arithmetic, and the code returned an unphysical root. For φ = 0.1, K₁ = 2,
     λ₁ = 0.3, K₂ → 0, S(0) is 8.08 instead of 4.54 (the one-Yukawa value); for φ = 0.2, K₁ = 1, λ₁ = 1/3, K₂ = −0.5,
     λ₂ = 1, S(qσ = 0.192) is 0.101 instead of 0.147. The numerical OZ/MSA solution (`pysasfit.oz`) confirms the
-    values of sasmodels' two_yukawa (Liu, Chen & Chen's algorithm). The Python port now solves with both algorithms
-    and keeps the solution with g(r) ≈ 0 inside the core (agreement with sasmodels 10⁻⁷); without sasmodels it warns
-    when no physical solution is found.
+    values of sasmodels' two_yukawa (Liu, Chen & Chen's algorithm).
+    **Cause:** one coefficient of the reduction, `TY_A22`, read `- 2*phi*TY_qc112*TY_qc122*(Z1 + Z2)*pow(Z1,2)`
+    instead of `- 12*phi*...`; a digit was lost when the Mathematica result was transcribed. A least-squares fit of
+    (d₁d₂)²·`TY_NonlinearEquation_1` on random (d₁, d₂) reproduces every other A and B coefficient and the corrected
+    `TY_A22`.
+    **Second cause:** the filter g(Zᵢ) > 0 (Liu et al.) rejected the physical root when a repulsive short-ranged term
+    has g(Zᵢ) ≈ 0, which came out as −10⁻¹⁰ to −3·10⁻⁵; then no solution was returned.
+    **Fix (C and port):**
+    - the corrected coefficient;
+    - all real roots with a > 0 are candidates (imaginary part relative to |x|);
+    - every root is polished by Newton iteration on the two nonlinear equations (the polynomial coefficients span up
+      to 40 decades, so the roots alone are good to about 10⁻⁶);
+    - g(r) inside the core selects among the candidates, as before.
+
+    The compiled C code agrees with OZ/MSA in 122 of the 124 sets (the other two lie next to the spinodal, where the OZ
+    grid limits), and with the port to 6·10⁻⁹. The port still adds Liu's solution as a candidate if sasmodels is
+    installed, but no longer needs it.
     Jscatter's `sf.twoYukawa` is a Python version of the same NCNR code (Liu's Matlab, Henning's C) and gives the
     identical wrong values (S(0) = 8.32 and S(0.192) = 0.0993 for the two cases above). In 200 random parameter sets,
-    124 with a physical OZ/MSA solution, the old code and Jscatter are wrong in 15 and find no root in 7; the new port
-    agrees with OZ/MSA in all 124.
+    124 with a physical OZ/MSA solution, the old code and Jscatter were wrong in 15 and found no root in 7.
 - **Multi-lamellar structure factors:**
   - the `_sum` weights were not normalised (S scaled by 0.96 for |N| ≥ 5 and up to 8 for |N| → 1);
   - the `_sd` integral was not divided by the weight of the truncated Gaussian;
@@ -278,6 +300,15 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 - **Size-distribution `_v` (patch 15r):** 13 of 43 distributions returned Q(y)/N for every selector, and 18 returned
   0. All 43 now return the 11 statistics.
 - **std_beta:** PROBABILITY/CUMULATIVE did not include N.
+- **generalized_distributions, the five amplitude versions (2026-12-23):** `ff_exponentiated_generalized_pareto__ampl_`,
+  `ff_generalized_extreme_value__ampl_`, `ff_generalized_hyperbolic__ampl_`, `ff_generalized_inverse_gaussian__ampl_`
+  and `ff_generalized_normal__ampl_` were stubs that returned 0. They now return the area version normalised to the
+  height A at the mode (closed-form mode; generalized hyperbolic: numerical maximum), as the Python ports. C and port
+  agree to 4·10⁻¹⁴. EGP and GEV refuse ξ < −1 (the density is unbounded at the end point).
+- **guwelop form factors and profile (2026-12-23):** since 2026-11-24 `sasfit_sd_p_guwelop_f` returns N F(x), like
+  the other size distributions. The metalog and t_r_y profiles were adapted on 2026-11-28, the four guwelop form
+  factors were not: `ff_guwelop_sphere`, `_cyl_Pcs`, `_planar_Pcs` and `_profile` computed N (1 − N F) instead of
+  N (1 − F). For N ≠ 1 the results were wrong (for N = 2 the profile became negative). Now they use F of N = 1.
 - **Skew normal, EMG (patch 17, 2026-12-19):** normalised on x ≥ 0 by 1 − F(0), but the density continued to x < 0; now 0 for x < 0.
 - **sd_gb (patch 17):** the parameters b_l, b_u and α were never used by the C code. The McDonald–Xu GB(a, b, c, p, q) is complete with five parameters (support from a, b, c), so they were removed: the parameters are now N, a, b, c', p, q. Saved SASfit projects with sd_gb need their parameters re-entered.
 
@@ -297,6 +328,11 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 
 - **Frielinghaus multilamellar vesicle (th36):** the 31-term closed form failed for small shell shifts, with negative
   intensities and spikes of up to 10¹³. It was replaced by an O(n) recursion of eq. 11 (Frielinghaus 2007).
+- **th36 in single precision (fixed 2026-12-23, `libsasfit`):** q, ln Γ and the result were rounded to `float`, so the
+  intensity was accurate only to ~10⁻⁶ … 5·10⁻⁵. Now double throughout; the prototype of `sasfit_th36` takes q as
+  `doublereal *` (stub table entry 82: `sasfit_common.decls`, `sasfit_common_stubs.h`, `sasfit_utils_f2c.h`, the
+  plugin and the old `sasfit_ff_MLVesicleFrielinghaus.c` changed together; `libsasfit` and the plugins must be
+  rebuilt together). C and port agree to 10⁻¹³.
 
 ## Not fixed, decisions open
 
@@ -305,7 +341,7 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 - DLCA/RLCA: the fitted parameter functions give g(r) < 0 for N < 4 (DLCA) or N < 3 (RLCA). Should N have a lower
   bound?
 - The one_yukawa 7th parameter.
-- The libsasfit ThinEllShell surface and the DISC+Chains factor 2 (see above).
+- The libsasfit ThinEllShell surface (see above).
 - ROD+R^-a (rod__r__a, _rc, _nagg; libsasfit and plugin): the self term of the corona, sin(ν atan x)/(ν x (1+x²)^{ν/2}) with ν = 2(1 − α), is a Gamma-distribution average of sinc(qtu) and exists only for α < 3/2; at α = 3/2 it is 1 for all q, above it grows with q. Reject α ≥ 3/2, or use another self term?
 - peak_voigt_area / peak_voigt_amplitude: σ is the Gaussian FWHM in the area version but the Gaussian standard deviation in the amplitude version (factor 2√(2 ln 2) = 2.355). Unify (which meaning?) or rename the parameter in one of them?
 - sq_p__q___worm_ps3_PRISM1: the direct correlation function c(q) = j0(q R_c) exp(−q²σ²) uses σ = exp(R_c/2 − 2), which grows exponentially with R_c (σ ≈ 10¹⁰ nm for the default R_c = 50 nm). Then c(q) ≈ 0 for every q > 0 and the interaction has no effect. This form is not in Pedersen & Schurtenberger 2004 (J. Polym. Sci. B 42, 3081; rod-like c(q) with parametrised R_g, or hard-sphere c(q)). Which σ was intended (e.g. σ = R_c/2)?
@@ -314,9 +350,8 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 - ff_triax_ellip_shell_sq_baba_ahmed_1: r_ref = c·α is passed to sq_baba_ahmed_syl, which multiplies it by α again (r_eff = c α², η_eff = φ c³ α⁶/(abc)); variant 2 scales once. Is the double scaling intended?
 - ff_generalized_form_factor: the parameter γ (p[4]) is not used by the C code. Remove it, or should it enter as q^(−γ) like in the lesser generalized form factors?
 - ff_vesicle_peg_piecew_const_thin_approx and ff_vesicle_peg_gaussian_thin_approx are copies of ff_vesicle_peg_piecew_const (no approximation implemented). Implement, or remove from the menu?
-- sq_two_yukawa (C): replace the root search of `2Y_TwoYukawa.c` by Liu, Chen & Chen's algorithm (TYSQ22, as in
-  sasmodels) or check g(r) < 0 inside the core for every root, as the Python port does? The clamp |K| ≥ 10⁻³ (sasmodels
-  10⁻⁴) also makes K₂ → 0 differ from one_yukawa by 0.5 %.
+- sq_two_yukawa (C): the clamp |K| ≥ 10⁻³ (sasmodels 10⁻⁴) makes K₂ → 0 differ from one_yukawa by 0.5 %. Lower it to
+  10⁻⁴? (The root search itself was fixed on 2026-12-23.)
 - ff_paracryst_hex_cyl_perp/_rnd (version ≤ 0): below q₀ = 7.061e-5 a² − 0.007413 a + 0.2465 the lattice factor is evaluated at q₀ (empirical cut, unit-dependent). Keep as default?
 
 ## Errors in the SASfit manual

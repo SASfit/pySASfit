@@ -146,4 +146,5 @@ Cross-checked relations (regression tests of pySASfit):
 
 The same model in other packages:
 
-- SasView `hayter_msa`: same, within 10⁻⁵
+- SasView `hayter_msa`: same within 10⁻⁵ where its root search works; it uses the original Hayter–Penfold search (estimate + Newton), which in 8 of 300 random sets found no root and in one took a wrong one (φ = 0.39, γ = 2.0, k = 2.43: S(0) = 0.15 instead of 0.041)
+- Jscatter `sf.RMSA`: same algorithm (all four roots, the physical one by g(r < σ) = 0), within 10⁻⁶ for qσ ≥ 0.05; its S(q) loses precision below qσ ≈ 3·10⁻³; `rescale='useHP'` is the original Hayter–Penfold search

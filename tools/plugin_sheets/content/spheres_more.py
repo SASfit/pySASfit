@@ -133,11 +133,13 @@ $$
 
 evaluated by the recursion $G_1 = 0$, $G_j = K(G_{j-1} + a_{j-1})$, $s_v = (\sum a_j^2 + 2\sum a_jG_j)/(qr_0)^2$;
 the radius is Schulz–Zimm distributed (parameter zz). The C function (theory 36 "vesicle4" of the old Fortran
-code, single precision) fixes φ = 10²⁰ and the background to 0.
+code, double precision since 2026-12-23) fixes φ = 10²⁰ and the background to 0.
 """,
     Plot(kind="ff", q=(1e-3, 0.3), unit="Å", vary=(0, [2.0, 10.0])),
     history=["2026-12-10: the 31-term closed form of the shell structure factor (which lost all digits for K near 1) "
-             "was replaced by the recursion in C and port; the clamp R_shift ≥ R_main/2 was removed."],
+             "was replaced by the recursion in C and port; the clamp R_shift ≥ R_main/2 was removed.",
+             ("2026-12-23 (C, libsasfit): th36 computes in double precision; q, ln Γ and the result were rounded to "
+              "single precision (errors ~10⁻⁶ … 5·10⁻⁵). C and port agree to 10⁻¹³.")],
     refs=[FRIELINGHAUS07], kw=["form factor", "vesicle", "multilamellar", "bilayer"],
     see=["ff_multilamellar_vesicle", "ff_rnd_multilamellar_vesicle"]))
 
@@ -246,14 +248,19 @@ $\mathrm{sinc}(q(R \pm T/2 \pm R_g))$). The intensity is averaged over the log-n
 * `ff_vesicle_peg_piecew_const_thin_approx` and `ff_vesicle_peg_gaussian_thin_approx` are copies of the
   piecewise-constant version in C (same result).
 * `ff_vesicle_peg_laplace`: the three shells have exponentially smeared interfaces (widths σ_i, σ_o = p[4], p[5]);
-  volumes and amplitudes are closed forms (Maple), the head thicknesses are found by a root search.
+  volumes and amplitudes are closed forms (Maple), the head thicknesses are found by a root search. The averages
+  over R and T use 48-point Gauss–Hermite quadrature in ln R and ln T (C and port).
 """,
     Plot(kind="ff", q=(1e-3, 0.5), unit="Å", vary=(8, [0.0, 0.2])),
     variants={"ff_vesicle_peg_piecew_const_thin_approx": "PEGylated vesicle (thin approximation; same as piecewise constant)",
               "ff_vesicle_peg_gaussian_thin_approx": "PEGylated vesicle (Gaussian thin approximation; same as piecewise constant)",
               "ff_vesicle_peg_laplace": "PEGylated vesicle with exponentially smeared interfaces"},
     notes=["The names _thin_approx and _gaussian_thin_approx promise approximations that the C code does not "
-           "implement (they are copies of the piecewise-constant function)."],
+           "implement (they are copies of the piecewise-constant function).",
+           "ff_vesicle_peg_laplace requires V_tail > 0."],
+    history=[("2026-12-23 (ff_vesicle_peg_laplace, C): the log-normal averages use Gauss–Hermite quadrature (were "
+              "integrals over the truncated ranges of find_LogNorm_int_range); V_tail = 0 is refused (the root search "
+              "of the head thickness looped forever).")],
     refs=[PEDERSEN], kw=["form factor", "vesicle", "PEG", "liposome", "brush"],
     see=["ff_bilayered_vesicle", "ff_ellsh_sd_bilayergauss"]))
 

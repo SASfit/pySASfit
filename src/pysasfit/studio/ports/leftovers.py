@@ -753,8 +753,8 @@ def _ff_vesicle_peg_laplace(q, p, psi=None, c_compat=False):
     for i in (1, 3, 4, 5, 7, 8):
         p[i] = abs(p[i])
     R, sR, T, sT = p[0], p[1], p[2], p[3]
-    if R < 0 or T < 0 or p[6] < 0 or p[7] > 1 or p[8] > 1 or p[9] < 0 or p[11] < 0 or p[13] < 0:
-        raise ValueError("vesicle_peg_laplace: parameter out of range")
+    if R < 0 or T < 0 or p[6] < 0 or p[7] > 1 or p[8] > 1 or p[9] < 0 or p[11] < 0 or p[13] <= 0:
+        raise ValueError("vesicle_peg_laplace: parameter out of range (V_tail > 0 required)")  # C hung at V_tail = 0
     q = np.atleast_1d(np.asarray(q, float))
     if sR == 0:
         nr, wr = np.array([1.0]), np.array([1.0])
@@ -774,8 +774,11 @@ def _ff_vesicle_peg_laplace(q, p, psi=None, c_compat=False):
 _add("ff_vesicle_peg_laplace", _ff_vesicle_peg_laplace,
      ["R", "sigma_R", "T", "sigma_T", "sigma_i", "sigma_o", "Rg", "f_PEG_i", "f_PEG_o", "V_PEG", "eta_PEG",
       "V_head", "eta_head", "V_tail", "eta_tail", "eta_sol"],
-     {0: (200.0, 600.0, "log"), 2: (3.0, 5.0, "lin"), 4: (0.2, 0.5, "lin"), 5: (0.25, 0.6, "lin"),
-      6: (1.0, 4.0, "lin"), 7: (0.0, 0.1, "lin"), 8: (0.0, 0.1, "lin")},
-     rtol=1e-8, c_compat=True, source=_SRC + "vesicle_peg/sasfit_ff_vesicle_peg_laplace.c",
+     {0: (200.0, 600.0, "log"), 1: (0.0, 0.3, "lin"), 2: (3.0, 5.0, "lin"), 3: (0.0, 0.2, "lin"), 4: (0.2, 0.5, "lin"),
+      5: (0.25, 0.6, "lin"), 6: (1.0, 4.0, "lin"), 7: (0.0, 0.1, "lin"), 8: (0.0, 0.1, "lin"), 9: (1.0, 5.0, "lin"),
+      10: (0.0, 1.0, "lin"), 11: (0.2, 0.5, "lin"), 12: (2.0, 5.0, "lin"), 13: (0.5, 1.2, "lin"), 14: (-0.5, 0.0, "lin"),
+      15: (5.0, 6.5, "lin")},
+     rtol=1e-7, source=_SRC + "vesicle_peg/sasfit_ff_vesicle_peg_laplace.c",
      notes="closed-form shell volumes / amplitudes transliterated from C; log-normal R and t by Gauss-Hermite in "
-           "ln (c_compat=True: Gauss-Legendre on the truncated C range of find_LogNorm_int_range)")
+           "ln (C fixed 2026-12-23: the same rule, before integrals over the truncated ranges of "
+           "find_LogNorm_int_range; c_compat=True reproduces those ranges)")

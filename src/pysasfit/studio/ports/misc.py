@@ -1,8 +1,8 @@
 """Python ports of small SASfit plugins: polynom, cv, generalized_formfactor.
 
 C deviations: generalized_form_factor left its result uninitialised for sigma_a != 0 (fixed on 2026-11-18: log-normal
-average over a, as the lesser generalized form factors do); the lesser generalized form factors
-cut the log-normal integral at a finite range (find_LogNorm_int_range), the port uses Gauss-Hermite quadrature.
+average over a, as the lesser generalized form factors do). All three cut the log-normal integral at a finite range
+(find_LogNorm_int_range); since 2026-12-23 C uses the 48-point Gauss-Hermite quadrature in ln a of the port.
 """
 
 from __future__ import annotations
@@ -121,15 +121,18 @@ SPECS = [
     make_spec("ff_cv", cv, ["m", "x0"], {0: (-2.0, 2.0, "lin"), 1: (0.0, 2.0, "lin")}, source="plugins/cv/sasfit_ff_cv.c",
               rtol=1e-13),
     make_spec("ff_generalized_form_factor", gff, ["a", "sigma_a", "alpha", "beta", "gamma", "nu", "eta"],
-              {0: (1.0, 50.0, "log"), 2: (0.5, 3.0, "lin"), 3: (0.0, 2.0, "lin"), 5: (0.0, 2.0, "lin"), 6: (0.1, 3.0, "lin")},
+              {0: (1.0, 50.0, "log"), 1: (0.0, 0.5, "lin"), 2: (0.5, 3.0, "lin"), 3: (0.0, 2.0, "lin"), 5: (0.0, 2.0, "lin"),
+               6: (0.1, 3.0, "lin")},
               source=_GF + "ff_generalized_form_factor.c", reduced=_qa, reduced_label="q a", rtol=1e-8,
-              notes="compared with sigma_a = 0 (C cuts the log-normal integral)"),
+              notes="C fixed 2026-12-23: log-normal average over a by the port's 48-point Gauss-Hermite rule (was cut)"),
     make_spec("ff_lesser_generalized_form_factor", lesser1, ["a", "sigma_a", "dummy", "dim", "s", "p", "eta"],
-              {0: (1.0, 50.0, "log"), 3: (1.0, 3.0, "lin"), 4: (0.0, 1.0, "lin"), 5: (2.0, 4.0, "lin"), 6: (0.1, 3.0, "lin")},
+              {0: (1.0, 50.0, "log"), 1: (0.0, 0.5, "lin"), 3: (1.0, 3.0, "lin"), 4: (0.0, 1.0, "lin"), 5: (2.0, 4.0, "lin"),
+               6: (0.1, 3.0, "lin")},
               amplitude=lesser1_f, volume=lesser1_v, source=_GF + "ff_lesser_generalized_form_factor.c", reduced=_qa,
-              reduced_label="q a", rtol=1e-8, notes="compared with sigma_a = 0 (C cuts the log-normal integral)"),
+              reduced_label="q a", rtol=1e-8, notes="C fixed 2026-12-23: log-normal average over a by the port's 48-point Gauss-Hermite rule (was cut)"),
     make_spec("ff_lesser_generalized_form_factor2", lesser2, ["a", "sigma_a", "alpha", "dummy", "s", "p", "eta"],
-              {0: (1.0, 50.0, "log"), 2: (0.5, 3.0, "lin"), 4: (0.0, 1.0, "lin"), 5: (2.0, 4.0, "lin"), 6: (0.1, 3.0, "lin")},
+              {0: (1.0, 50.0, "log"), 1: (0.0, 0.5, "lin"), 2: (0.5, 3.0, "lin"), 4: (0.0, 1.0, "lin"), 5: (2.0, 4.0, "lin"),
+               6: (0.1, 3.0, "lin")},
               amplitude=lesser2_f, volume=lesser2_v, source=_GF + "ff_lesser_generalized_form_factor2.c", reduced=_qa,
-              reduced_label="q a", rtol=1e-8, notes="compared with sigma_a = 0 (C cuts the log-normal integral)"),
+              reduced_label="q a", rtol=1e-8, notes="C fixed 2026-12-23: log-normal average over a by the port's 48-point Gauss-Hermite rule (was cut)"),
 ]  # fmt: skip

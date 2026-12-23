@@ -66,8 +66,11 @@ Here $b_0 = -12\phi\big[\tfrac12(a+b)^2 + a\sum_j c_j e^{-Z_j}\big]$ and $v_j = 
 the Laplace transform of $r\,g(r)$. The coefficients $a, b, c_j, d_j$ follow from a set of linear equations and one
 nonlinear equation per Yukawa term (the MSA closure at the Yukawa decay rates). For one Yukawa term this is a quartic
 in $d$; for two terms the system reduces to a polynomial of degree 22 in $d_2$ (code of M. Hennig, after Liu, Chen &
-Chen 2005). Of the real roots, only those with $a > 0$ and $g(Z_j) > 0$ are kept; if several remain, the one whose
-$g(r)$ is closest to zero inside the core is chosen.
+Chen 2005). For one term, the real roots with $a > 0$ and $g(Z) > 0$ are kept. For two terms, every real root with
+$a > 0$ is a candidate after Newton iteration on the two nonlinear equations (since 2026-12-23; the condition
+$g(Z_j) > 0$ is not used, because for repulsive short-ranged terms $g(Z_j)$ of the physical root is about zero and came
+out slightly negative). If several candidates remain, the one whose $g(r)$ is closest to zero inside the core is
+chosen.
 
 **Forward value.** $S(0) = 1/(1 - C(0))$ with $f_2(0) = \tfrac13$, $f_3(0) = \tfrac14$, $f_5(0) = \tfrac16$; it is the
 isothermal compressibility in units of the ideal gas, from the compressibility route of the MSA.

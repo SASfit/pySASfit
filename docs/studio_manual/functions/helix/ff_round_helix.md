@@ -128,4 +128,8 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for r1 = p[0]
 
 ## See also
 
-{ref}`ff_superhelices_straight`, {ref}`ff_supertoroid_helix_opo`
+{ref}`ff_superhelices_straight`, {ref}`ff_supertoroid_helix_opo`, {ref}`ff_js_ideal_helix`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- A long {ref}`ff_js_ideal_helix` (L = H, b = $\eta V_{bead}$) and {ref}`ff_beads_helix` agree to 1 % below the first layer line, q < 2π/P.

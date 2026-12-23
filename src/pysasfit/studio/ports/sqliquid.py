@@ -1125,7 +1125,10 @@ _add("sq_two_yukawa_potential", _sq_two_yukawa_potential, ["R", "K1", "lambda1",
 # ---- twoyukawa: two-Yukawa MSA (Liu, Chen & Chen 2005), port of 2Y_TwoYukawa.c ----------------------------------------
 # fmt: off
 def _ty_reduce(Z1, Z2, K1, K2, phi):
-    """TY_ReduceNonlinearSystem of 2Y_TwoYukawa.c (generated code, transpiled mechanically)."""
+    """TY_ReduceNonlinearSystem of 2Y_TwoYukawa.c (generated code, transpiled mechanically).
+
+    2026-12-23: TY_A22 had -2*phi*TY_qc112*TY_qc122*(Z1 + Z2)*Z1^2 instead of -12*phi*... (C and port fixed): with
+    it the polynomial missed the physical root for many parameters (fitted against TY_NonlinearEquation_1)."""
     exp, pow = math.exp, math.pow
     w = [0.0] * 23
     m11 = (3*phi)/2.
@@ -1164,7 +1167,7 @@ def _ty_reduce(Z1, Z2, K1, K2, phi):
     TY_qc232 = (2*phi*pow(Z1,-2)*(9*((m13*m42 - m43)*(2*m31 - Z1)*Z1*(Z1 + Z2) - 2*m33*(m42*(Z1 + Z2) - Z1*(-(Z1*Z2) + m41*(Z1 + Z2))) + 2*m32*(m43*(Z1 + Z2) - m13*Z1*(-(Z1*Z2) + m41*(Z1 + Z2)))) + 4*(-2*m33*Z2 + m43*(Z1 + Z2))*pow(m11,2)*pow(Z1,2) + 3*m23*(((3 + 4*m11)*m41 - 3*m11*m42)*(Z1 + Z2)*pow(Z1,2) + 6*m32*(m41*(Z1 + Z2) + m11*Z2*pow(Z1,2)) - 2*m31*(3*m42*(Z1 + Z2) + (3 + 4*m11)*Z2*pow(Z1,2))) + 6*m11*(Z1*(-8*m32*m43 + m33*(m42*(8 - 3*Z1) + 4*m41*(-3 + Z1)) - 4*m31*m43*(-3 + Z1) + 3*m32*m43*Z1 - 2*(3*m13*m41 - 2*m13*m42 + m43)*pow(Z1,2)) + Z2*(4*(3*m31 - 2*m32)*m43 + Z1*(-4*m31*m43 + 3*m32*m43 - 2*(m13*(-6*m31 + 4*m32 + 3*m41 - 2*m42) + m43)*Z1) + m33*(m42*(8 - 3*Z1) + 4*m41*(-3 + Z1) + 4*pow(Z1,2)))))*pow(Z1 + Z2,-1))/3.
     TY_A12 = 6*phi*TY_qc112*exp(-2*Z1 - Z2)*pow(TY_q22,-2)*pow(Z1,-3)*(2*TY_qc212*exp(Z1)*(-Z2 + (Z1 + Z2)*exp(Z1))*pow(Z1,2) + exp(Z2)*(exp(2*Z1)*(Z1*(2*TY_qb12*(-1 + Z1)*(Z1 + Z2) - Z1*(2*TY_qc212*Z1 + TY_qc112*(Z1 + Z2))) + TY_qa12*(Z1 + Z2)*(-2 + pow(Z1,2))) - TY_qc112*(Z1 + Z2)*pow(Z1,2) + 2*(Z1 + Z2)*exp(Z1)*(TY_qa12 + (TY_qa12 + TY_qb12)*Z1 + TY_qc112*pow(Z1,2))))*pow(Z1 + Z2,-1)
     TY_A21 = 6*phi*exp(-2*Z1 - Z2)*pow(TY_q22,-2)*pow(Z1,-3)*(2*(TY_qc121*TY_qc212 + TY_qc112*TY_qc221)*exp(Z1)*(-Z2 + (Z1 + Z2)*exp(Z1))*pow(Z1,2) + exp(Z2)*(2*(TY_qa12*TY_qc121 + TY_qa21*TY_qc112*(1 + Z1) + Z1*(TY_qb21*TY_qc112 + TY_qc121*(TY_qa12 + TY_qb12 + 2*TY_qc112*Z1)))*(Z1 + Z2)*exp(Z1) + exp(2*Z1)*(2*Z1*(TY_qb21*TY_qc112*(-1 + Z1)*(Z1 + Z2) + TY_qb12*TY_qc121*(-1 + Z1)*(Z1 + Z2) - Z1*(TY_qc121*TY_qc212*Z1 + TY_qc112*(TY_qc121 + TY_qc221)*Z1 + TY_qc112*TY_qc121*Z2)) + TY_qa21*TY_qc112*(Z1 + Z2)*(-2 + pow(Z1,2)) + TY_qa12*TY_qc121*(Z1 + Z2)*(-2 + pow(Z1,2))) - 2*TY_qc112*TY_qc121*(Z1 + Z2)*pow(Z1,2)))*pow(Z1 + Z2,-1)
-    TY_A22 = exp(-2*Z1 - Z2)*pow(TY_q22,-2)*pow(Z1,-3)*(12*phi*(TY_qc122*TY_qc212 + TY_qc112*TY_qc222)*exp(Z1)*(-Z2 + (Z1 + Z2)*exp(Z1))*pow(Z1,2) + exp(Z2)*(12*phi*(TY_qa12*TY_qc122 + TY_qa22*TY_qc112*(1 + Z1) + Z1*(TY_qb22*TY_qc112 + TY_qc122*(TY_qa12 + TY_qb12 + 2*TY_qc112*Z1)))*(Z1 + Z2)*exp(Z1) - 2*phi*TY_qc112*TY_qc122*(Z1 + Z2)*pow(Z1,2) + exp(2*Z1)* (6*phi*(2*Z1*(TY_qb22*TY_qc112*(-1 + Z1)*(Z1 + Z2) + TY_qb12*TY_qc122*(-1 + Z1)*(Z1 + Z2) - Z1*(TY_qc122*TY_qc212*Z1 + TY_qc112*(TY_qc122 + TY_qc222)*Z1 + TY_qc112*TY_qc122*Z2)) + TY_qa22*TY_qc112*(Z1 + Z2)*(-2 + pow(Z1,2)) + TY_qa12*TY_qc122*(Z1 + Z2)*(-2 + pow(Z1,2))) + TY_q22*TY_qc112*(Z1 + Z2)*pow(Z1,3))))*pow(Z1 + Z2,-1)
+    TY_A22 = exp(-2*Z1 - Z2)*pow(TY_q22,-2)*pow(Z1,-3)*(12*phi*(TY_qc122*TY_qc212 + TY_qc112*TY_qc222)*exp(Z1)*(-Z2 + (Z1 + Z2)*exp(Z1))*pow(Z1,2) + exp(Z2)*(12*phi*(TY_qa12*TY_qc122 + TY_qa22*TY_qc112*(1 + Z1) + Z1*(TY_qb22*TY_qc112 + TY_qc122*(TY_qa12 + TY_qb12 + 2*TY_qc112*Z1)))*(Z1 + Z2)*exp(Z1) - 12*phi*TY_qc112*TY_qc122*(Z1 + Z2)*pow(Z1,2) + exp(2*Z1)* (6*phi*(2*Z1*(TY_qb22*TY_qc112*(-1 + Z1)*(Z1 + Z2) + TY_qb12*TY_qc122*(-1 + Z1)*(Z1 + Z2) - Z1*(TY_qc122*TY_qc212*Z1 + TY_qc112*(TY_qc122 + TY_qc222)*Z1 + TY_qc112*TY_qc122*Z2)) + TY_qa22*TY_qc112*(Z1 + Z2)*(-2 + pow(Z1,2)) + TY_qa12*TY_qc122*(Z1 + Z2)*(-2 + pow(Z1,2))) + TY_q22*TY_qc112*(Z1 + Z2)*pow(Z1,3))))*pow(Z1 + Z2,-1)
     TY_A23 = 6*phi*exp(-2*Z1 - Z2)*pow(TY_q22,-2)*pow(Z1,-3)*(2*(TY_qc123*TY_qc212 + TY_qc112*TY_qc223)*exp(Z1)*(-Z2 + (Z1 + Z2)*exp(Z1))*pow(Z1,2) + exp(Z2)*(2*(TY_qa12*TY_qc123 + TY_qa23*TY_qc112*(1 + Z1) + Z1*(TY_qb23*TY_qc112 + TY_qc123*(TY_qa12 + TY_qb12 + 2*TY_qc112*Z1)))*(Z1 + Z2)*exp(Z1) + exp(2*Z1)*(2*Z1*(TY_qb23*TY_qc112*(-1 + Z1)*(Z1 + Z2) + TY_qb12*TY_qc123*(-1 + Z1)*(Z1 + Z2) - Z1*((TY_q22*TY_qc112 + TY_qc123*(TY_qc112 + TY_qc212) + TY_qc112*TY_qc223)*Z1 + TY_qc112*TY_qc123*Z2)) + TY_qa23*TY_qc112*(Z1 + Z2)*(-2 + pow(Z1,2)) + TY_qa12*TY_qc123*(Z1 + Z2)*(-2 + pow(Z1,2))) - 2*TY_qc112*TY_qc123*(Z1 + Z2)*pow(Z1,2)))*pow(Z1 + Z2,-1)
     TY_A32 = exp(-2*Z1 - Z2)*pow(TY_q22,-2)*pow(Z1,-3)*(12*phi*(TY_qa23*TY_qc121 + TY_qa22*TY_qc122 + TY_qa21*TY_qc123 + TY_qa12*TY_qc132 + TY_qa32*TY_qc112*(1 + Z1) + Z1*(TY_qb32*TY_qc112 + (TY_qa23 + TY_qb23)*TY_qc121 + (TY_qa21 + TY_qb21)*TY_qc123 + (TY_qa12 + TY_qb12)*TY_qc132 + TY_q22*TY_qc112*Z1 + 2*(TY_qc121*TY_qc123 + TY_qc112*TY_qc132)*Z1 + TY_qc122*(TY_qa22 + TY_qb22 + TY_qc122*Z1)))*(Z1 + Z2)*exp(Z1 + Z2) - 12*phi*(TY_qc132*TY_qc212 + TY_qc123*TY_qc221 + TY_qc122*TY_qc222 + TY_qc121*TY_qc223 + TY_qc112*TY_qc232)*Z2*exp(Z1)*pow(Z1,2) + 12*phi*((TY_q22 + TY_qc132)*TY_qc212 + TY_qc123*TY_qc221 + TY_qc122*TY_qc222 + TY_qc121*TY_qc223 + TY_qc112*TY_qc232)*(Z1 + Z2)*exp(2*Z1)*pow(Z1,2) - 6*phi*(Z1 + Z2)*exp(Z2)*(2*TY_qc121*TY_qc123 + 2*TY_qc112*TY_qc132 + pow(TY_qc122,2))*pow(Z1,2) + exp(2*Z1 + Z2)*(TY_q22*(6*phi*(2*Z1*(TY_qb12*(-1 + Z1)*(Z1 + Z2) - Z1*((TY_qc112 + TY_qc121 + TY_qc212)*Z1 + TY_qc112*Z2)) + TY_qa12*(Z1 + Z2)*(-2 + pow(Z1,2))) + TY_qc122*(Z1 + Z2)*pow(Z1,3)) + 6*phi*(-2*TY_qa22*TY_qc122*Z1 - 2*TY_qa21*TY_qc123*Z1 - 2*TY_qa12*TY_qc132*Z1 + TY_qa32*TY_qc112*(Z1 + Z2)*(-2 + pow(Z1,2)) + TY_qa23*TY_qc121*(Z1 + Z2)*(-2 + pow(Z1,2)) - 2*TY_qb32*TY_qc112*pow(Z1,2) - 2*TY_qb23*TY_qc121*pow(Z1,2) - 2*TY_qb22*TY_qc122*pow(Z1,2) - 2*TY_qb21*TY_qc123*pow(Z1,2) - 2*TY_qb12*TY_qc132*pow(Z1,2) + Z2*(-2*(TY_qa22*TY_qc122 + TY_qa21*TY_qc123 + TY_qa12*TY_qc132) - 2*(TY_qb32*TY_qc112 + TY_qb23*TY_qc121 + TY_qb22*TY_qc122 + TY_qb21*TY_qc123 + TY_qb12*TY_qc132)*Z1 + (2*TY_qb32*TY_qc112 + 2*TY_qb23*TY_qc121 + (TY_qa22 + 2*TY_qb22 - TY_qc122)*TY_qc122 + (TY_qa21 + 2*TY_qb21 - 2*TY_qc121)*TY_qc123 + (TY_qa12 + 2*TY_qb12 - 2*TY_qc112)*TY_qc132)*pow(Z1,2)) + 2*TY_qb32*TY_qc112*pow(Z1,3) + 2*TY_qb23*TY_qc121*pow(Z1,3) + TY_qa22*TY_qc122*pow(Z1,3) + 2*TY_qb22*TY_qc122*pow(Z1,3) + TY_qa21*TY_qc123*pow(Z1,3) + 2*TY_qb21*TY_qc123*pow(Z1,3) - 2*TY_qc121*TY_qc123*pow(Z1,3) + TY_qa12*TY_qc132*pow(Z1,3) + 2*TY_qb12*TY_qc132*pow(Z1,3) - 2*TY_qc112*TY_qc132*pow(Z1,3) - 2*TY_qc132*TY_qc212*pow(Z1,3) - 2*TY_qc123*TY_qc221*pow(Z1,3) - 2*TY_qc122*TY_qc222*pow(Z1,3) - 2*TY_qc121*TY_qc223*pow(Z1,3) - 2*TY_qc112*TY_qc232*pow(Z1,3) - pow(TY_qc122,2)*pow(Z1,3))))*pow(Z1 + Z2,-1)
     TY_A41 = 6*phi*exp(-2*Z1 - Z2)*pow(TY_q22,-2)*pow(Z1,-3)*(2*exp(Z1)* ((-(TY_qc132*TY_qc221) - TY_qc121*TY_qc232)*Z2 + ((TY_q22 + TY_qc132)*TY_qc221 + TY_qc121*TY_qc232)*(Z1 + Z2)*exp(Z1))*pow(Z1,2) + exp(Z2)*(2*(TY_qa21*TY_qc132 + TY_qa32*TY_qc121*(1 + Z1) + Z1*(TY_qb32*TY_qc121 + (TY_qa21 + TY_qb21)*TY_qc132 + TY_qc121*(TY_q22 + 2*TY_qc132)*Z1))*(Z1 + Z2)* exp(Z1) - 2*TY_qc121*TY_qc132*(Z1 + Z2)*pow(Z1,2) + exp(2*Z1)*(Z2*(-2*(TY_qa32*TY_qc121 + TY_qa21*(TY_q22 + TY_qc132)) - 2*(TY_qb32*TY_qc121 + TY_qb21*(TY_q22 + TY_qc132))*Z1 + (TY_q22*(TY_qa21 + 2*TY_qb21 - 2*TY_qc121) + TY_qc121*(TY_qa32 + 2*TY_qb32 - 2*TY_qc132) + (TY_qa21 + 2*TY_qb21)*TY_qc132)*pow(Z1,2)) + Z1*(-2*(TY_qa32*TY_qc121 + TY_qa21*(TY_q22 + TY_qc132)) - 2*(TY_qb32*TY_qc121 + TY_qb21*(TY_q22 + TY_qc132))*Z1 + (TY_qa32*TY_qc121 + 2*TY_qb32*TY_qc121 + TY_qa21*TY_qc132 + 2*TY_qb21*TY_qc132 - 2*TY_qc121*TY_qc132 + TY_q22*(TY_qa21 + 2*TY_qb21 - 2*TY_qc121 - 2*TY_qc221) - 2*TY_qc132*TY_qc221 - 2*TY_qc121*TY_qc232)*pow(Z1,2)))))*pow(Z1 + Z2,-1)
@@ -1279,6 +1282,71 @@ def sq_two_yukawa_coeffs(q, Z1, Z2, K1, K2, phi, a, b, c1, c2, d1, d2):
     return 1.0 / (1.0 - pc)
 
 
+def _ty_linear(T, d1, d2):
+    """a, b, c1, c2 of the linear part (Cramer's rule, TY_SolveLinearEquations)."""
+    det = T["TY_q22"] * d1 * d2
+
+    def lin(p):
+        return (T[f"TY_{p}12"] * d2 + T[f"TY_{p}21"] * d1 + T[f"TY_{p}22"] * d1 * d2 + T[f"TY_{p}23"] * d1 * d2**2
+                + T[f"TY_{p}32"] * d1**2 * d2) / det  # fmt: skip
+
+    return lin("qa"), lin("qb"), lin("qc1"), lin("qc2")
+
+
+def _ty_residuals(T, Z1, Z2, phi, d1, d2):
+    a, b, c1, c2 = _ty_linear(T, d1, d2)
+    r = []
+    for Z, c, d in ((Z1, c1, d1), (Z2, c2, d2)):
+        sg = _ty_sigma(Z, Z1, Z2, a, b, c1, c2, d1, d2)
+        ta = _ty_tau(Z, Z1, Z2, a, b, c1, c2)
+        r.append(c + d - 12 * phi * ((c + d) * sg - c * ta * math.exp(-Z)))
+    return r
+
+
+def _ty_polish(T, Z1, Z2, phi, d1, d2):
+    """Newton iteration on the two nonlinear equations in (d1, d2) from a root of the polynomial (as the C code since
+    2026-12-23): the polynomial coefficients span many decades, its roots are accurate to ~1e-6 only."""
+    try:
+        return _ty_newton(T, Z1, Z2, phi, d1, d2)
+    except ZeroDivisionError:
+        return d1, d2
+
+
+def _ty_newton(T, Z1, Z2, phi, d1, d2):
+    f = _ty_residuals(T, Z1, Z2, phi, d1, d2)
+    r = math.hypot(*f)
+    if not math.isfinite(r):
+        return d1, d2
+    for _ in range(40):
+        if r == 0:
+            break
+        h1, h2 = 1e-6 * (1 + abs(d1)), 1e-6 * (1 + abs(d2))
+        fa, fb = _ty_residuals(T, Z1, Z2, phi, d1 + h1, d2)
+        fc, fd = _ty_residuals(T, Z1, Z2, phi, d1 - h1, d2)
+        j11, j21 = (fa - fc) / (2 * h1), (fb - fd) / (2 * h1)
+        fa, fb = _ty_residuals(T, Z1, Z2, phi, d1, d2 + h2)
+        fc, fd = _ty_residuals(T, Z1, Z2, phi, d1, d2 - h2)
+        j12, j22 = (fa - fc) / (2 * h2), (fb - fd) / (2 * h2)
+        det = j11 * j22 - j12 * j21
+        if det == 0 or not math.isfinite(det):
+            break
+        s1 = (f[0] * j22 - f[1] * j12) / det
+        s2 = (f[1] * j11 - f[0] * j21) / det
+        lam = 1.0
+        for _k in range(20):
+            g = _ty_residuals(T, Z1, Z2, phi, d1 - lam * s1, d2 - lam * s2)
+            rn = math.hypot(*g)
+            if math.isfinite(rn) and rn < r:
+                break
+            lam /= 2
+        else:
+            break
+        d1, d2, f, r = d1 - lam * s1, d2 - lam * s2, g, rn
+        if abs(lam * s1) <= 1e-15 * (1 + abs(d1)) and abs(lam * s2) <= 1e-15 * (1 + abs(d2)):
+            break
+    return d1, d2
+
+
 def _ty_solve(Z1, Z2, K1, K2, phi):
     T, w = _ty_reduce(Z1, Z2, K1, K2, phi)
 
@@ -1295,19 +1363,24 @@ def _ty_solve(Z1, Z2, K1, K2, phi):
     sols = []
     for r in roots:
         x, y = r.real, r.imag
-        if abs(y) < 1e-6 and W(x) != 0 and Q(x) != 0:
-            d1, d2 = V(x) / W(x), x
-            det = T["TY_q22"] * d1 * d2
-
-            def lin(p):
-                return (T[f"TY_{p}12"] * d2 + T[f"TY_{p}21"] * d1 + T[f"TY_{p}22"] * d1 * d2
-                        + T[f"TY_{p}23"] * d1 * d2**2 + T[f"TY_{p}32"] * d1**2 * d2) / det  # fmt: skip
-
-            a, b, c1, c2 = lin("qa"), lin("qb"), lin("qc1"), lin("qc2")
-            if a > 0 and _ty_g(Z1, phi, Z1, Z2, a, b, c1, c2, d1, d2) > 0 and _ty_g(Z2, phi, Z1, Z2, a, b, c1, c2, d1, d2) > 0:
+        # 2026-12-23 (C and port): imaginary part relative to |x|, Newton polishing of (d1, d2), and no filter
+        # g(Z_i) > 0: for repulsive short-ranged terms g(Z_i) of the physical root is ~0 and came out slightly negative
+        if abs(y) <= 1e-6 * (1 + abs(x)) and W(x) != 0 and Q(x) != 0:
+            try:
+                d1, d2 = _ty_polish(T, Z1, Z2, phi, V(x) / W(x), x)
+                a, b, c1, c2 = _ty_linear(T, d1, d2)
+            except ZeroDivisionError:  # d1 = 0: no solution of the linear system
+                continue
+            if a > 0 and all(math.isfinite(v) for v in (a, b, c1, c2, d1, d2)):
                 sols.append((a, b, c1, c2, d1, d2))
     liu = _ty_solve_liu(Z1, Z2, K1, K2, phi)
     if liu is not None:
+        try:
+            d1, d2 = _ty_polish(T, Z1, Z2, phi, liu[4], liu[5])
+            cand = (*_ty_linear(T, d1, d2), d1, d2)
+            liu = cand if all(math.isfinite(v) for v in cand) else liu
+        except ZeroDivisionError:
+            pass
         sols.append(liu)
     if not sols:
         raise ValueError("two Yukawa: could not solve the equations for this set of parameters")
@@ -1320,7 +1393,7 @@ def _ty_solve(Z1, Z2, K1, K2, phi):
             best, sel = g, j
     if best > _TY_UNPHYSICAL:
         warnings.warn(f"two Yukawa: no physical MSA solution found (mean |g(r)| = {best:.2f} inside the hard core); "
-                      "S(q) is unreliable" + ("" if liu is not None else " (install sasmodels for a second solver)"),
+                      "S(q) is unreliable",
                       RuntimeWarning, stacklevel=3)
     return sols[sel]
 
@@ -1341,9 +1414,9 @@ def _ty_core_g(Z1, Z2, K1, K2, phi, s):
 def _ty_solve_liu(Z1, Z2, K1, K2, phi):
     """(a, b, c1, c2, d1, d2) of the two-Yukawa MSA from Liu, Chen & Chen's algorithm as implemented in sasmodels
     (TwoYukawa.CalTYSk, public domain; sign convention K > 0 repulsive there), or None if sasmodels is not installed
-    or finds no solution. The reduced polynomial of 2Y_TwoYukawa.c (_ty_reduce) has no real root at the physical
-    solution for some parameters (e.g. phi = 0.2, K1 = 1, lambda1 = 1/3, K2 = -0.5, lambda2 = 1), so the physical
-    solution is looked for with both algorithms and selected by g(r) inside the core."""
+    or finds no solution. Until 2026-12-23 the reduced polynomial of 2Y_TwoYukawa.c (_ty_reduce) had no real root at the
+    physical solution for some parameters (e.g. phi = 0.2, K1 = 1, lambda1 = 1/3, K2 = -0.5, lambda2 = 1; a wrong
+    coefficient TY_A22, fixed since); Liu's solution is kept as a further candidate, selected by g(r) in the core."""
     try:
         from sasmodels.TwoYukawa.CalTYSk import CalTYSk
     except Exception:  # noqa: BLE001 -- optional
@@ -1400,10 +1473,11 @@ def _sq_two_yukawa(q, p, psi=None):
 _add("sq_two_yukawa", _sq_two_yukawa, ["R", "K1", "lambda1", "K2", "lambda2", "phi", "molarity"],
      {0: (5.0, 50.0, "log"), 1: (3.0, 8.0, "lin"), 2: (0.08, 0.15, "log"), 3: (-1.5, -0.5, "lin"), 4: (0.4, 0.7, "log"),
       5: (0.05, 0.25, "lin")}, rtol=1e-6, source=_TY + "two_yukawa.c",
-     notes="Polynomial of degree 22 solved with numpy.roots (C: Jenkins-Traub cpoly): the coefficients a..d2 agree "
-           "to ~1e-8 relative. Since 2026-12-23 the solution of Liu's algorithm (sasmodels TwoYukawa, if installed) "
-           "is a further candidate and the most physical one (smallest mean |g(r)| inside the core) is used: the C "
-           "polynomial misses the physical root for some parameters (S(q) up to 2x wrong; see sasfit_bugs.md)")
+     notes="Polynomial of degree 22 solved with numpy.roots (C: Jenkins-Traub cpoly), roots polished by Newton "
+           "iteration on the two nonlinear equations (C and port, 2026-12-23): the coefficients a..d2 agree to "
+           "~1e-10. All real roots with a > 0 are candidates, the most physical one (smallest mean |g(r)| inside the "
+           "core) is used; Liu's algorithm (sasmodels TwoYukawa, if installed) adds a candidate. Until 2026-12-23 a "
+           "wrong coefficient (TY_A22) made C and port miss the physical root for some parameters (see sasfit_bugs.md)")
 
 
 # ---- clusteryukawa, extended_cluster_structure_factor, pickering --------------------------------------------------

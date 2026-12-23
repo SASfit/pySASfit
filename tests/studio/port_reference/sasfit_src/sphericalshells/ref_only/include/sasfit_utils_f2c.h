@@ -24,6 +24,6 @@ integer do_fio(integer *n, char *p, ftnlen l);
 integer e_wsfe(void);
 int s_stop(char *s, ftnlen n);
 double d_sign(doublereal *a, doublereal *b);
-doublereal sasfit_th36(real *x, sasfit_param *param, char *thnam, char *parnam, integer *npar, integer *ini,
+doublereal sasfit_th36(doublereal *x, sasfit_param *param, char *thnam, char *parnam, integer *npar, integer *ini,
                        ftnlen thnam_len, ftnlen parnam_len);
 #endif

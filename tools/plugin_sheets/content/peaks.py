@@ -393,31 +393,43 @@ SHAPES = [
      "Exponentiated generalized Pareto peak",
      r"p(x) = \frac{e^x}{\sigma}\Big(1 + \frac\xi\sigma e^x\Big)^{-1/\xi-1}\quad(\text{the distribution of } \ln X,\ X\ \text{generalized Pareto})",
      _pp(p0=_A, p1=("σ: scale", "–", "(0, ∞)"), p2=("ξ: shape", "–"), p3=_D, p4=_D, p5=P("y₀: background", "[f]")),
-     (2, [-0.3, 0.0, 0.5]), ["Mode ln σ (ξ > −1); ξ = 0: p = e^(x − e^(x/σ))/σ."], [], [JOHNSON],
+     (2, [-0.3, 0.0, 0.5]), [("Mode ln σ (ξ > −1); ξ = 0: p = e^(x − e^(x/σ))/σ. The amplitude version refuses "
+                              "ξ < −1 (no finite maximum).")],
+     [("2026-12-23 (C): the amplitude version was a stub that returned 0; now the area version normalised to the "
+      "height A at the mode, as the port (agreement 10⁻¹⁴).")], [JOHNSON],
      ["Pareto", "skewed"]),
     ("ff_generalized_extreme_value__area_", "ff_generalized_extreme_value__ampl_", "Generalized extreme value peak",
      r"p(x) = \frac1\sigma\,t^{\xi+1}e^{-t},\quad t = \Big(1 + \xi\frac{x-\mu}{\sigma}\Big)^{-1/\xi}\ (\xi \ne 0),\quad t = e^{-(x-\mu)/\sigma}\ (\xi = 0)",
      _pp(p0=_A, p1=("σ: scale", "[x]", "(0, ∞)"), p2=("ξ: shape (0 Gumbel, > 0 Fréchet, < 0 Weibull type)", "–"),
          p3=("μ: location", "[x]"), p4=_D, p5=P("y₀: background", "[f]")),
-     (2, [-0.3, 0.0, 0.3]), ["Mode μ + σ((1 + ξ)^(−ξ) − 1)/ξ."], [], [HOSKING, JOHNSON], ["extreme value", "skewed"]),
+     (2, [-0.3, 0.0, 0.3]), [("Mode μ + σ((1 + ξ)^(−ξ) − 1)/ξ. The amplitude version refuses ξ < −1 (no finite "
+                              "maximum).")],
+     [("2026-12-23 (C): the amplitude version was a stub that returned 0; now the area version normalised to the "
+      "height A at the mode, as the port (agreement 10⁻¹⁴).")], [HOSKING, JOHNSON], ["extreme value", "skewed"]),
     ("ff_generalized_hyperbolic__area_", "ff_generalized_hyperbolic__ampl_", "Generalized hyperbolic peak",
      r"p(x) \propto e^{\beta(x-\mu)}\,\frac{K_{\lambda-1/2}\big(\alpha\sqrt{\delta^2+(x-\mu)^2}\big)}{\big(\sqrt{\delta^2+(x-\mu)^2}/\alpha\big)^{1/2-\lambda}}",
      _pp(p0=_A, p1=("λ: index", "–"), p2=("α: tail steepness", "[x]⁻¹", "(|β|, ∞)"), p3=("β: asymmetry", "[x]⁻¹"),
          p4=("δ: scale", "[x]", "(0, ∞)"), p5=("μ: location", "[x]"), p6=P("y₀: background", "[f]")),
      (3, [-0.8, 0.0, 0.8]), ["Barndorff-Nielsen's family; λ = 1 hyperbolic, λ = −1/2 normal inverse Gaussian. "
-                             "K the modified Bessel function of the second kind."], [], [BARNDORFF],
+                             "K the modified Bessel function of the second kind."],
+     [("2026-12-23 (C): the amplitude version was a stub that returned 0; now the area version normalised to the "
+      "height A at the maximum (scan and golden section), as the port (agreement 10⁻¹⁴).")], [BARNDORFF],
      ["hyperbolic", "heavy tail"]),
     ("ff_generalized_inverse_gaussian__area_", "ff_generalized_inverse_gaussian__ampl_",
      "Generalized inverse Gaussian peak",
      r"p(x) = \frac{(x/\eta)^{p-1}}{2\eta K_p(\theta)}\exp\!\Big(-\frac\theta2\Big(\frac x\eta + \frac\eta x\Big)\Big),\quad x > 0",
      _pp(p0=_A, p1=("θ: concentration", "–", "(0, ∞)"), p2=("η: scale", "[x]", "(0, ∞)"), p3=("p: index", "–"),
          p4=_D, p5=P("y₀: background", "[f]")),
-     (3, [-1.0, 1.0, 3.0]), ["Mode η((p − 1) + √((p − 1)² + θ²))/θ."], [], [JOHNSON], ["inverse Gaussian", "skewed"]),
+     (3, [-1.0, 1.0, 3.0]), ["Mode η((p − 1) + √((p − 1)² + θ²))/θ."],
+     [("2026-12-23 (C): the amplitude version was a stub that returned 0; now the area version normalised to the "
+      "height A at the mode, as the port (agreement 10⁻¹⁴).")], [JOHNSON], ["inverse Gaussian", "skewed"]),
     ("ff_generalized_normal__area_", "ff_generalized_normal__ampl_", "Generalized normal (skewed) peak",
      r"p(x) = \frac{\varphi(y)}{\alpha - \kappa(x-\xi)},\quad y = -\frac1\kappa\ln\!\Big(1 - \frac{\kappa(x-\xi)}{\alpha}\Big)",
      _pp(p0=_A, p1=("α: scale", "[x]", "(0, ∞)"), p2=("κ: shape (skewness; 0 Gaussian)", "–"),
          p3=("ξ: location (median)", "[x]"), p4=_D, p5=P("y₀: background", "[f]")),
-     (2, [-0.4, 0.0, 0.4]), ["The same shape as the generalized Gaussian 2 peak, with another parameter order."], [],
+     (2, [-0.4, 0.0, 0.4]), ["The same shape as the generalized Gaussian 2 peak, with another parameter order."],
+     [("2026-12-23 (C): the amplitude version was a stub that returned 0; now the area version normalised to the "
+      "height A at the mode, as the port (agreement 10⁻¹⁴).")],
      [HOSKING], ["generalised normal", "skewed"]),
 ]
 

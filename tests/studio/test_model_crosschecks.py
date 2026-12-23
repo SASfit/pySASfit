@@ -1637,9 +1637,8 @@ def test_rod_micelle_factorisation():
 
 
 def test_two_yukawa_physical_root():
-    """Cases where the reduced polynomial of 2Y_TwoYukawa.c misses the physical root (SASfit sign convention: K > 0
-    attractive); reference values from the numerical OZ/MSA solution (pysasfit.oz)."""
-    pytest.importorskip("sasmodels")
+    """Cases where the reduced polynomial of 2Y_TwoYukawa.c missed the physical root before 2026-12-23 (SASfit sign
+    convention: K > 0 attractive); reference values from the numerical OZ/MSA solution (pysasfit.oz)."""
     sq = ports.get("sq_two_yukawa")
     names = list(sq.parameters)
 
@@ -1663,6 +1662,45 @@ def test_two_yukawa_physical_root():
     assert S([0.192], R=0.5, K1=1.0, lambda1=1 / 3, K2=-0.5, lambda2=1.0, phi=0.2, molarity=0)[0] == pytest.approx(
         0.147, abs=2e-3
     )  # 0.101 before the fix
+
+
+@pytest.mark.parametrize(("Z1", "Z2", "K1", "K2", "phi"), [
+    (3.0, 1.0, 1.0, -0.5, 0.2),  # missed because of the wrong coefficient TY_A22
+    (18.77, 2.87, -0.6637, -2.602, 0.06769),  # repulsive, short-ranged: g(Z1) of the physical root -2e-10
+    (9.512, 2.078, -2.192, -1.179, 0.06515),  # g(Z1) = -1e-6
+    (5.894, 2.807, -2.094, -0.8056, 0.02895),  # g(Z1) = -3e-5
+])  # fmt: skip
+def test_two_yukawa_polynomial_alone_finds_the_physical_root(monkeypatch, Z1, Z2, K1, K2, phi):
+    """Since 2026-12-23 (TY_A22 fixed, roots polished by Newton iteration, no filter g(Z_i) > 0; C plugin and port) the
+    polynomial of 2Y_TwoYukawa.c alone gives the physical solution, without Liu's algorithm from sasmodels: the two
+    nonlinear equations hold to rounding and g(r) vanishes inside the core."""
+    from pysasfit.studio.ports import sqliquid as sl
+
+    monkeypatch.setattr(sl, "_ty_solve_liu", lambda *a: None)
+    s = sl._ty_solve(Z1, Z2, K1, K2, phi)
+    T, _w = sl._ty_reduce(Z1, Z2, K1, K2, phi)
+    f1, f2 = sl._ty_residuals(T, Z1, Z2, phi, s[4], s[5])
+    scale = 1.0 + abs(s[2]) + abs(s[3]) + abs(s[4]) + abs(s[5])
+    assert abs(f1) < 1e-12 * scale and abs(f2) < 1e-12 * scale
+    assert sl._ty_core_g(Z1, Z2, K1, K2, phi, s) < 0.01
+
+
+def test_two_yukawa_a22_matches_the_nonlinear_equation():
+    """TY_A22 of the reduction (fixed 2026-12-23: -12 phi instead of -2 phi in one term): the polynomial
+    sum A_ij d1^(i-1) d2^j equals (d1 d2)^2 times the first nonlinear equation (least-squares fit on random points)."""
+    import math
+
+    from pysasfit.studio.ports import sqliquid as sl
+
+    Z1, Z2, K1, K2, phi = 3.0, 1.0, 1.0, -0.5, 0.2
+    T, _w = sl._ty_reduce(Z1, Z2, K1, K2, phi)
+    rng = np.random.default_rng(0)
+    for d1, d2 in rng.uniform(-3, 3, (5, 2)):
+        a, b, c1, c2 = sl._ty_linear(T, d1, d2)
+        ne1 = c1 + d1 - 12 * phi * ((c1 + d1) * sl._ty_sigma(Z1, Z1, Z2, a, b, c1, c2, d1, d2)
+                                    - c1 * sl._ty_tau(Z1, Z1, Z2, a, b, c1, c2) * math.exp(-Z1))  # fmt: skip
+        A = sum(v * d1 ** (int(k[-2]) - 1) * d2 ** int(k[-1]) for k, v in T.items() if k.startswith("TY_A") and len(k) == 6)
+        assert A == pytest.approx(ne1 * (d1 * d2) ** 2, rel=1e-9, abs=1e-9)
 
 
 # ------------------------------------------------------------------------------------------ Jscatter (2026-12-23)
