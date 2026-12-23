@@ -105,7 +105,9 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R1 = p[0]
 ## References
 
 1. Pringle, O. A. & Schmidt, P. W. (1971). Small-angle X-ray scattering from helical macromolecules. J. Appl. Cryst. 4, 290–293. [doi:10.1107/S002188987100699X](https://doi.org/10.1107/S002188987100699X)
-2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+2. Benham, C. J., Brady, G. W. & Fein, D. B. (1980). X-ray scattering from randomly oriented superhelices. Circular superhelical DNA. Biophysical Journal 29, 351–366. [doi:10.1016/S0006-3495(80)85139-3](https://doi.org/10.1016/S0006-3495(80)85139-3)
+3. Crick, F. H. C. (1953). The Fourier transform of a coiled-coil. Acta Crystallographica 6, 685–689. [doi:10.1107/s0365110x53001952](https://doi.org/10.1107/s0365110x53001952)
+4. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 

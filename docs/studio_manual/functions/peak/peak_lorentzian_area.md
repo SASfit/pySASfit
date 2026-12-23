@@ -105,3 +105,9 @@ y = f.intensity(x, p)  # f(x)
 
 1. Johnson, N. L., Kotz, S. & Balakrishnan, N. (1994, 1995). Continuous Univariate Distributions, Vols. 1 and 2, 2nd ed. New York: Wiley.
 2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+
+## See also
+
+The same model in other packages:
+
+- SasView `peak_lorentz` (for `peak_lorentzian_amplitude`): same (width = HWHM)

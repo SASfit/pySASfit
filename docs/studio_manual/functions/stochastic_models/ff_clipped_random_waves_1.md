@@ -134,7 +134,15 @@ I = f.intensity(q, p)
 3. Teubner, M. (1991). Level surfaces of Gaussian random fields and microemulsions. Europhys. Lett. 14, 403–408.
 4. Roberts, A. P. (1997). Statistical reconstruction of three-dimensional porous media from two-dimensional images. Phys. Rev. E 56, 3203–3212. [doi:10.1103/PhysRevE.56.3203](https://doi.org/10.1103/PhysRevE.56.3203)
 5. Gommes, C. J. (2018). Stochastic models of disordered mesoporous materials for small-angle scattering analysis and more. Microporous Mesoporous Mater. 257, 62–78. [doi:10.1016/j.micromeso.2017.08.009](https://doi.org/10.1016/j.micromeso.2017.08.009)
-6. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+6. Chen, S.-H. & Choi, S.-M. (1998). Mesoscopic scale structures in self-organized surfactant solutions determined by small-angle neutron scattering. Supramolecular Science 5, 197–206. [doi:10.1016/s0968-5677(98)80001-1](https://doi.org/10.1016/s0968-5677(98)80001-1)
+7. Gommes, C. J. & Roberts, A. P. (2008). Structure development of resorcinol-formaldehyde gels: Microphase separation or colloid aggregation. Physical Review E 77, 041409. [doi:10.1103/physreve.77.041409](https://doi.org/10.1103/physreve.77.041409)
+8. Ingham, B., Li, H., Allen, E. L. & Toney, M. F. (2010). SAXSMorph: a program for generating representative morphologies for two-phase materials from small-angle X-ray and neutron scattering data. Journal of Applied Crystallography 44, 221–224. [doi:10.1107/s0021889810048557](https://doi.org/10.1107/s0021889810048557)
+9. Jinnai, H., Nishikawa, Y., Chen, S.-H., Koizumi, S. & Hashimoto, T. (2000). Morphological characterization of bicontinuous structures in polymer blends and microemulsions by the inverse-clipping method in the context of the clipped-random-wave model. Physical Review E 61, 6773–6780. [doi:10.1103/physreve.61.6773](https://doi.org/10.1103/physreve.61.6773)
+10. Levitz, P. (1998). Off-lattice reconstruction of porous media: critical evaluation, geometrical confinement and molecular transport. Advances in Colloid and Interface Science 76–77, 71–106. [doi:10.1016/s0001-8686(98)00042-6](https://doi.org/10.1016/s0001-8686(98)00042-6)
+11. Pieruschka, P. & Marčelja, S. (1992). Statistical mechanics of random bicontinuous phases. Journal de Physique II 2, 235–247. [doi:10.1051/jp2:1992127](https://doi.org/10.1051/jp2:1992127)
+12. Quintanilla, J., Reidy, R. F., Gorman, B. P. & Mueller, D. W. (2003). Gaussian random field models of aerogels. Journal of Applied Physics 93, 4584–4589. [doi:10.1063/1.1563038](https://doi.org/10.1063/1.1563038)
+13. Roberts, A. P. & Teubner, M. (1995). Transport properties of heterogeneous materials derived from Gaussian random fields: Bounds and simulation. Physical Review E 51, 4141–4154. [doi:10.1103/physreve.51.4141](https://doi.org/10.1103/physreve.51.4141)
+14. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 

@@ -106,4 +106,17 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R_polar = p[0]
 
 ## See also
 
-{ref}`ff_ellipsoidal_shell_0`, {ref}`ff_spheroid_w__sz_distr`
+{ref}`ff_ellipsoidal_shell_0`, {ref}`ff_spheroid_w__sz_distr`, {ref}`ff_sphere`, {ref}`ff_triax_ellip_shell`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_spheroid_nu` and {ref}`ff_spheroid_R` are the same spheroid in two parametrisations.
+- {ref}`ff_spheroid_V` and {ref}`ff_spheroid_R` are the same spheroid in two parametrisations.
+- {ref}`ff_spheroid_R` with $R_p = R_e$ is {ref}`ff_sphere`.
+- {ref}`ff_spheroid_w__sz_distr` is {ref}`ff_spheroid_nu` averaged over a Schulz–Zimm (gamma) distribution of $R_e$ with shape k and scale $R_e/(k-1)$ (closed form against the numerical average: $3\cdot10^{-9}$).
+- {ref}`ff_triax_ellip_shell` with a = b and t = 0 is {ref}`ff_spheroid_R`.
+
+The same model in other packages:
+
+- SasView `ellipsoid`: same model
+- pySCAtter `Ellipsoid` (for `ff_spheroid_nu`): same (R = R_e, ν)

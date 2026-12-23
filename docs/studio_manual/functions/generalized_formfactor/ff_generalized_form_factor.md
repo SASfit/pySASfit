@@ -90,7 +90,8 @@ I = f.intensity(q, p)
 
 ## References
 
-1. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+1. Fedorova, I. S. & Schmidt, P. W. (1978). A general analytical method for calculating particle-dimension distributions from scattering data. Journal of Applied Crystallography 11, 405–411. [doi:10.1107/s0021889878013503](https://doi.org/10.1107/s0021889878013503)
+2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 

@@ -139,6 +139,10 @@ class Sheet:
     notes: list = field(default_factory=list)  # [str] usage notes, limits, numerical remarks
     history: list = field(default_factory=list)  # [str] dated changes of the C code / the port
     see_also: list = field(default_factory=list)  # [function name]
+    # cross-checked relations, filled by content/_related.py: [(a, b, sentence with {a}, {b})] and the same model in
+    # other packages [(function, package, model, remark)]
+    relations: list = field(default_factory=list)
+    counterparts: list = field(default_factory=list)
     keywords: list = field(default_factory=list)
     family: str = ""  # page group in the index, defaults to the plugin collection
     # further functions documented on this page, {name: title}: functions that differ only in a choice such as the

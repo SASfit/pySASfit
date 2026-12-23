@@ -114,3 +114,7 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_beaucage_exppowlaw`, {ref}`ff_fractal_series1`
+
+The same model in other packages:
+
+- SasView `mass_fractal`: same for point-like building blocks

@@ -110,3 +110,8 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_extended_guinier_law`, {ref}`ff_beaucage_exppowlaw`
+
+The same model in other packages:
+
+- SasView `guinier_porod`: same with one Guinier regime
+- SasView marketplace `general_guinier_porod`: same model

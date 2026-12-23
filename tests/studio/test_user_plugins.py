@@ -281,6 +281,89 @@ def test_marketplace_all_pages_and_download(tmp_path):
         marketplace.list_models(category="nonsense", opener=_opener)
 
 
+def _view_page(name, text):
+    """A marketplace "View File" page as the site serves it under /uploads/<n> (since 2026)."""
+    import html as _html
+
+    return (f"<!DOCTYPE html>\n<html>\n<head><title>View File | SasView Model Marketplace</title></head><body>\n"
+            f'<li><a href="/uploads/919">{name}</a></li>\n<pre>\n    <code>{_html.escape(text)}</code>\n</pre>\n'
+            f'<a href="/models/61/" class="btn btn-default">Back to Model</a>\n'
+            f'<a href="/uploads/uploaded_models/{name}" class="btn btn-primary"><span class="glyphicon '
+            f'glyphicon-download"></span> Download</a>\n</body></html>')
+
+
+_RAW_PY = _SV_MODEL.replace("t_guinier", "tetrahedron") + "# raw file: <, > & 'quotes' \\n stay\n"
+
+
+def _view_opener(url):
+    table = {
+        "https://marketplace.sasview.org/models/176/": _PAGE,
+        "https://marketplace.sasview.org/uploads/873": _view_page("tetrahedron.py", _RAW_PY),
+        "https://marketplace.sasview.org/uploads/874": _view_page("tetrahedron.c", "/* c */"),
+        "https://marketplace.sasview.org/uploads/uploaded_models/tetrahedron.py": _RAW_PY,
+        "https://marketplace.sasview.org/uploads/uploaded_models/tetrahedron.c": "/* c */",
+    }
+    return table[url].encode()
+
+
+def test_marketplace_download_follows_the_view_page(tmp_path):
+    page = _view_page("tetrahedron.py", _RAW_PY)
+    assert marketplace.is_html(page) and not marketplace.is_html(_RAW_PY)
+    assert marketplace.raw_file_url(page) == "https://marketplace.sasview.org/uploads/uploaded_models/tetrahedron.py"
+    assert marketplace.code_from_view_page(page) == _RAW_PY
+    (tmp_path / "tetrahedron.py").write_text(page)  # left by an older download: replaced although it exists
+    out = marketplace.download(176, folder=str(tmp_path), opener=_view_opener)
+    assert sorted(os.path.basename(f) for f in out) == ["tetrahedron.c", "tetrahedron.py"]
+    assert (tmp_path / "tetrahedron.py").read_text() == _RAW_PY
+    assert (tmp_path / "tetrahedron.c").read_text() == "/* c */"
+
+
+def test_marketplace_repair_downloads(tmp_path):
+    (tmp_path / "a.py").write_text(_view_page("a.py", _RAW_PY))
+    (tmp_path / "b.c").write_text(_view_page("b.c", "/* b */"))
+    (tmp_path / "ok.py").write_text(_RAW_PY)
+
+    def opener(url):
+        if url.endswith("/a.py"):
+            return _RAW_PY.encode()
+        raise OSError("offline")
+
+    got = {os.path.basename(f): how for f, how in marketplace.repair_downloads(str(tmp_path), opener=opener)}
+    assert got["a.py"] == "downloaded" and got["b.c"].endswith("extracted") and "ok.py" not in got
+    assert (tmp_path / "a.py").read_text() == _RAW_PY and (tmp_path / "b.c").read_text() == "/* b */"
+    assert marketplace.repair_downloads(str(tmp_path), online=False) == []
+
+
+@pytest.mark.skipif(importlib.util.find_spec("sasmodels") is None, reason="sasmodels not installed")
+def test_html_plugin_file_reported_and_repaired(tmp_path, monkeypatch):
+    from pysasfit.studio import sasmodels_bridge as sb
+
+    page = tmp_path / "t_guinier.py"
+    page.write_text(_view_page("t_guinier.py", _SV_MODEL))
+    with pytest.raises(ValueError, match="HTML page"):
+        sb.load_plugin_info(str(page))
+    monkeypatch.setattr(paths, "sasview_download_dir", lambda create=False: str(tmp_path))
+    try:
+        errors = []
+        names = sb.register_plugin_models(reload=True, dirs=[str(tmp_path)], errors=errors)
+        assert names == ["ff_sv_plugin_t_guinier"] and not errors  # repaired offline before loading
+        assert page.read_text() == _SV_MODEL
+    finally:
+        sb.register_plugin_models(reload=True, dirs=[])
+
+
+def test_numpy_scipy_aliases_for_old_plugin_models(monkeypatch):
+    import scipy.integrate as si
+
+    from pysasfit.studio import sasmodels_bridge as sb
+
+    if hasattr(np, "trapezoid"):
+        monkeypatch.delattr(np, "trapz", raising=False)
+    monkeypatch.delattr(si, "trapz", raising=False)
+    sb._numpy_scipy_compat()
+    assert np.trapz([1.0, 1.0]) == 1.0 and si.trapz([1.0, 1.0]) == 1.0
+
+
 # ----------------------------------------------------------------------------------------------- GUI
 def test_wizard_dialog(tmp_path):
     pytest.importorskip("PySide6")

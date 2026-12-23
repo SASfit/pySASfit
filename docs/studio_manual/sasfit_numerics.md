@@ -141,6 +141,10 @@ were replaced by convergent series with a tail estimate or by uniformly accurate
 - **sticky2, Sharma square well, thin square well:** the closed forms cancelled as 1/k⁶; now the shared kernels
   sw_kf1/2/3/5.
 - **RMSA:** the asymptotic branch at κσ = 15 is continuous after the w56 fix.
+- **One and two Yukawa (C, not changed):** the moments ∫₀¹rⁿ sin(kr)/(kr) dr (n = 2, 3, 5) of the direct correlation
+  function are closed forms that cancel as 1/k⁴ and 1/k⁶; only k = qσ = 0 is treated separately. The n = 5 term is
+  wrong by 10⁻⁵ at k = 0.03, 0.2 % at k = 0.01 and 100 % below k ≈ 3·10⁻³ (it is a few per cent of S there). The
+  Python ports use the series for k < 0.5 (2026-12-23).
 
 ## Lattices and multilayers
 

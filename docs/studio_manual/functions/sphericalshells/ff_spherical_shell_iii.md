@@ -101,3 +101,13 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R = p[0]
 ## See also
 
 {ref}`ff_spherical_shell_i`, {ref}`ff_sphere_with_3_shells`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_spherical_shell_ii` and {ref}`ff_spherical_shell_iii` are the same shell in two parametrisations.
+
+The same model in other packages:
+
+- SasView `core_shell_sphere`: same model
+- pySCAtter `CoreShellSphere`: same model
+- SasView `vesicle` (for `ff_hollow_sphere`): same model

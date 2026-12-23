@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 import threading
+import warnings
 
 import numpy as np
 
@@ -945,18 +946,37 @@ def _y_hq(q, Z, K, v):
     return np.where(q == 0, q0, v / Z * t1 - t2 + t3 * t4)
 
 
+def _sinc_moments(x):
+    """(J2, J3, J5) with J_n(x) = integral_0^1 r^n sin(xr)/(xr) dr, the hard-sphere part of the MSA c(q).
+
+    The closed forms, e.g. J5 = ((x^2-6) 4x sin x - (x^4-12x^2+24) cos x + 24)/x^6, lose all digits for small x
+    (J5 by 7e-15/x^6: 7e-3 at q sigma = 0.01); below x = 0.5 the series sum_k (-1)^k x^2k/((2k+1)! (n+2k+1)) is
+    used instead (13 terms: < 1e-16 relative)."""
+    x = np.asarray(x, float)
+    small = np.abs(x) < 0.5
+    xs = np.where(small, 1.0, x)
+    s, c = np.sin(xs), np.cos(xs)
+    closed = ((s - xs * c) / xs**3, (2 * xs * s - (xs * xs - 2) * c - 2) / xs**4,
+              ((xs * xs - 6) * 4 * xs * s - (xs**4 - 12 * xs * xs + 24) * c + 24) / xs**6)  # fmt: skip
+    x2 = np.where(small, x * x, 0.0)
+    out = []
+    for n, cf in zip((2, 3, 5), closed):
+        term, ser = np.ones_like(x2), np.zeros_like(x2)
+        for k in range(13):
+            ser = ser + term / (n + 2 * k + 1)
+            term = -term * x2 / ((2 * k + 2) * (2 * k + 3))
+        out.append(np.where(small, ser, cf))
+    return tuple(out)
+
+
 def sq_one_yukawa_coeffs(q, Z, K, phi, a, b, c, d):
     """S(q) of SqOneYukawa (q in units of 1/sigma)."""
     q = np.asarray(q, float)
     v = 24 * phi * K * math.exp(Z) * _y_g(Z, phi, Z, a, b, c, d)
     a0 = a * a
     b0 = -12 * phi * ((a + b) ** 2 / 2 + a * c * math.exp(-Z))
-    qs = np.where(q == 0, 1.0, q)
-    s, cq = np.sin(qs), np.cos(qs)
-    t1 = np.where(q == 0, a0 / 3, a0 * (s - qs * cq) / qs**3)
-    t2 = np.where(q == 0, b0 / 4, b0 * (2 * qs * s - (qs * qs - 2) * cq - 2) / qs**4)
-    t3 = np.where(q == 0, a0 * phi / 12,
-                  a0 * phi * ((qs * qs - 6) * 4 * qs * s - (qs**4 - 12 * qs * qs + 24) * cq + 24) / (2 * qs**6))
+    j2, j3, j5 = _sinc_moments(q)
+    t1, t2, t3 = a0 * j2, b0 * j3, a0 * phi / 2 * j5
     pc = -24 * phi * (t1 + t2 + t3 + _y_hq(q, Z, K, v))
     return 1.0 / (1.0 - pc)
 
@@ -1253,12 +1273,8 @@ def sq_two_yukawa_coeffs(q, Z1, Z2, K1, K2, phi, a, b, c1, c2, d1, d2):
     v2 = 24 * phi * K2 * math.exp(Z2) * _ty_g(Z2, phi, Z1, Z2, a, b, c1, c2, d1, d2)
     a0 = a * a
     b0 = -12 * phi * ((a + b) ** 2 / 2 + a * (c1 * math.exp(-Z1) + c2 * math.exp(-Z2)))
-    qs = np.where(q == 0, 1.0, q)
-    s, cq = np.sin(qs), np.cos(qs)
-    t1 = np.where(q == 0, a0 / 3, a0 * (s - qs * cq) / qs**3)
-    t2 = np.where(q == 0, b0 / 4, b0 * (2 * qs * s - (qs * qs - 2) * cq - 2) / qs**4)
-    t3 = np.where(q == 0, a0 * phi / 12,
-                  a0 * phi * ((qs * qs - 6) * 4 * qs * s - (qs**4 - 12 * qs * qs + 24) * cq + 24) / (2 * qs**6))
+    j2, j3, j5 = _sinc_moments(q)
+    t1, t2, t3 = a0 * j2, b0 * j3, a0 * phi / 2 * j5
     pc = -24 * phi * (t1 + t2 + t3 + _y_hq(q, Z1, K1, v1) + _y_hq(q, Z2, K2, v2))
     return 1.0 / (1.0 - pc)
 
@@ -1290,20 +1306,58 @@ def _ty_solve(Z1, Z2, K1, K2, phi):
             a, b, c1, c2 = lin("qa"), lin("qb"), lin("qc1"), lin("qc2")
             if a > 0 and _ty_g(Z1, phi, Z1, Z2, a, b, c1, c2, d1, d2) > 0 and _ty_g(Z2, phi, Z1, Z2, a, b, c1, c2, d1, d2) > 0:
                 sols.append((a, b, c1, c2, d1, d2))
+    liu = _ty_solve_liu(Z1, Z2, K1, K2, phi)
+    if liu is not None:
+        sols.append(liu)
     if not sols:
         raise ValueError("two Yukawa: could not solve the equations for this set of parameters")
-    if len(sols) == 1:
+    if len(sols) == 1 and liu is None:
         return sols[0]
-    n = 1 << 14
-    dq = 16 * 10 * 2 * math.pi / (n - 1)
-    qq = dq * np.arange(n)
     best, sel = 1e99, 0
     for j, s in enumerate(sols):
-        dr, gr = _pair_correlation(phi, dq, sq_two_yukawa_coeffs(qq, Z1, Z2, K1, K2, phi, *s))
-        tot = np.sum(np.abs(gr[: int(math.floor(1.0 / dr))]))
-        if tot < best:
-            best, sel = tot, j
+        g = _ty_core_g(Z1, Z2, K1, K2, phi, s)
+        if g < best:
+            best, sel = g, j
+    if best > _TY_UNPHYSICAL:
+        warnings.warn(f"two Yukawa: no physical MSA solution found (mean |g(r)| = {best:.2f} inside the hard core); "
+                      "S(q) is unreliable" + ("" if liu is not None else " (install sasmodels for a second solver)"),
+                      RuntimeWarning, stacklevel=3)
     return sols[sel]
+
+
+_TY_UNPHYSICAL = 0.05  # mean |g(r)| inside the core above which a solution is not physical (physical ones: ~0.005)
+
+
+def _ty_core_g(Z1, Z2, K1, K2, phi, s):
+    """Mean |g(r)| for 0 < r < sigma of the MSA solution s (zero for the exact g(r)); the selection criterion of the
+    C code (sum |g| over the core) normalised by the number of points."""
+    n = 1 << 14
+    dq = 16 * 10 * 2 * math.pi / (n - 1)
+    dr, gr = _pair_correlation(phi, dq, sq_two_yukawa_coeffs(dq * np.arange(n), Z1, Z2, K1, K2, phi, *s))
+    m = int(math.floor(1.0 / dr))
+    return float(np.mean(np.abs(gr[1:m])))
+
+
+def _ty_solve_liu(Z1, Z2, K1, K2, phi):
+    """(a, b, c1, c2, d1, d2) of the two-Yukawa MSA from Liu, Chen & Chen's algorithm as implemented in sasmodels
+    (TwoYukawa.CalTYSk, public domain; sign convention K > 0 repulsive there), or None if sasmodels is not installed
+    or finds no solution. The reduced polynomial of 2Y_TwoYukawa.c (_ty_reduce) has no real root at the physical
+    solution for some parameters (e.g. phi = 0.2, K1 = 1, lambda1 = 1/3, K2 = -0.5, lambda2 = 1), so the physical
+    solution is looked for with both algorithms and selected by g(r) inside the core."""
+    try:
+        from sasmodels.TwoYukawa.CalTYSk import CalTYSk
+    except Exception:  # noqa: BLE001 -- optional
+        return None
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            _sk, count, _r, _g, _err, c = CalTYSk(Z1, Z2, -K1, -K2, phi, np.array([1.0]), warnFlag=False)
+    except Exception:  # noqa: BLE001 -- no solution
+        return None
+    if count < 1:
+        return None
+    _a00, _b00, _v1, _v2, a, b, c1, d1, c2, d2 = (float(x) for x in c)
+    return a, b, c1, c2, d1, d2
 
 
 _Y2_CACHE = {}
@@ -1347,7 +1401,9 @@ _add("sq_two_yukawa", _sq_two_yukawa, ["R", "K1", "lambda1", "K2", "lambda2", "p
      {0: (5.0, 50.0, "log"), 1: (3.0, 8.0, "lin"), 2: (0.08, 0.15, "log"), 3: (-1.5, -0.5, "lin"), 4: (0.4, 0.7, "log"),
       5: (0.05, 0.25, "lin")}, rtol=1e-6, source=_TY + "two_yukawa.c",
      notes="Polynomial of degree 22 solved with numpy.roots (C: Jenkins-Traub cpoly): the coefficients a..d2 agree "
-           "to ~1e-8 relative; physical root selected by g(r) < 0 inside the core as in C")
+           "to ~1e-8 relative. Since 2026-12-23 the solution of Liu's algorithm (sasmodels TwoYukawa, if installed) "
+           "is a further candidate and the most physical one (smallest mean |g(r)| inside the core) is used: the C "
+           "polynomial misses the physical root for some parameters (S(q) up to 2x wrong; see sasfit_bugs.md)")
 
 
 # ---- clusteryukawa, extended_cluster_structure_factor, pickering --------------------------------------------------

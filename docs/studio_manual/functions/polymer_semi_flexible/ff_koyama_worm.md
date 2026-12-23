@@ -127,7 +127,8 @@ I = f.intensity(q, p)
 
 1. Koyama, R. (1973). Light scattering of stiff chain polymers. J. Phys. Soc. Jpn. 34, 1029–1038.
 2. Pötschke, D., Hickl, P., Ballauff, M., Åstrand, P.-O. & Pedersen, J. S. (2000). Analysis of the conformation of worm-like chains by small-angle scattering: Monte-Carlo simulations in comparison to analytical theory. Macromol. Theory Simul. 9, 345–353.
-3. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+3. Koyama, R. (1974). Light Scattering of Stiff Chain Polymers. II. Journal of the Physical Society of Japan 36, 1409–1417. [doi:10.1143/jpsj.36.1409](https://doi.org/10.1143/jpsj.36.1409)
+4. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 

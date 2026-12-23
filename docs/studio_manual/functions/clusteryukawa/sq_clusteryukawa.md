@@ -89,7 +89,7 @@ Left: pair potential U(r) in units of k_BT. Middle: Mayer function f(r) = exp(�
 
 | quantity | value | remark |
 |---|---:|---|
-| S(q → 0) | 1.009 | isothermal compressibility |
+| S(q → 0) | 0.5568 | isothermal compressibility |
 | main peak position q* | 0.1464 |  |
 | main peak height S(q*) | 1.22 |  |
 | second virial coefficient B₂ | 3.882e+05 | −2π ∫ f(r) r² dr |

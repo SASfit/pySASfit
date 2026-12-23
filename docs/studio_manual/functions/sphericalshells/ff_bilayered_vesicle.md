@@ -98,3 +98,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R_c = p[0]
 ## See also
 
 {ref}`ff_ellsh_sd_bilayergauss`, {ref}`ff_vesicle_peg_piecew_const`
+
+The same model in other packages:
+
+- SasView `core_multi_shell`: same with n = 3, core = solvent, shells head/tail/head

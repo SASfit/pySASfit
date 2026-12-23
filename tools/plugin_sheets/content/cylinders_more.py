@@ -84,6 +84,11 @@ $I_1(x) = 2xJ_0 - 2J_1 - \pi x(J_0H_1 - J_1H_0)$; valid for $qL \lesssim 1$ (it 
 `ff_porodcylinder_v2` takes $L = \nu R$.
 
 Below $q\max(L, 2R) <$ a small threshold both use their Taylor series.
+
+**Accuracy** against the exact orientation average (`ff_cylinder`): the long-cylinder form is better than
+$7\cdot10^{-4}$ ($L/R = 10$) and $1.3\cdot10^{-4}$ ($L/R = 20$) for $qR < 3$; up to $qR = 30$ it deviates by up to 8 %
+($L/R = 20$), 0.8 % ($L/R = 50$) and 0.1 % ($L/R = 100$) in the minima. The flat form is better than $3\cdot10^{-5}$ for
+$qL < 1$ and $R/L \ge 5$.
 """,
     Plot(kind="ff", q=(1e-3, 5.0), vary=(2, [20.0, 400.0])),
     variants={"ff_flatcylinder": "Porod approximation for flat cylinders",

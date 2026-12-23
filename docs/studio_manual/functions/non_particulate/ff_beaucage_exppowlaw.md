@@ -107,3 +107,11 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_generalized_guinier_porod_law`, {ref}`ff_extended_guinier_law`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_beaucage_exppowlaw` without substructure and k = 1 is one level of {ref}`ff_beaucage_exppowlaw_2`.
+
+The same model in other packages:
+
+- SasView `unified_power_Rg` (for `ff_beaucage_exppowlaw_2`): same (one level, k = 1)

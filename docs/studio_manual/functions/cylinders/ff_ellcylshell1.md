@@ -115,3 +115,12 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R = p[0]
 ## See also
 
 {ref}`ff_cylinder`, {ref}`ff_longcylshell`, {ref}`ff_pcs_ellcylsh`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_cylshell1` with t = 0 is {ref}`ff_cylinder`.
+
+The same model in other packages:
+
+- SasView `core_shell_cylinder` (for `ff_cylshell2`): same; sasmodels' quadrature is 10⁻⁴ off at high q
+- SasView `elliptical_cylinder`: same with t = 0

@@ -194,6 +194,25 @@ the C code when the model is first used and keeps the library in `~/.sasmodels/c
 The models of SasView's *Add/Multiply* editor (`model_info = load_model_info("sphere+cylinder")`) are loaded as
 well. A file that fails to load is skipped. *Reload plugins* and `pysasfit-studio plugins` show why.
 
+**Models written for another sasmodels version.** Some marketplace models list C files that the installed sasmodels
+does not have. pySASstudio supplies them in `~/.pysasfit/sasview_compat` (written on first use; the environment
+variable `PYSASFIT_SASVIEW_COMPAT` moves the folder), see `pysasfit.studio.sasview_compat`:
+
+- `lib/kron.c`, `lib/lookup_sin.c`, `lib/lookup_cos.c` of the `*_high_res` models (sasmodels pull request #608, in
+  no released sasmodels): Gauss–Legendre rules of 2 … 32768 points, generated to full double precision. These
+  models run on the CPU only.
+- `lib/sph_j1c.c`, `libsas_gamma.c`, `magnetic_functions.c`: old names of `lib/sas_3j1x_x.c`, `lib/sas_gamma.c` and
+  `lib/magnetic_functions.c`, with the old `sph_j1c` and `MAG_VEC(x, y, z)`.
+- A source listed in a subfolder (`integration/…`) is also found next to the model file, where the download puts
+  it.
+
+Errors in the model files themselves remain: `core_shell_bicelle_high_res.c` defines `bicelle_kernel` twice and
+`core_shell_ellipsoid_high_res_integration.c` begins with `##include` (December 2026). The `*_high_res` models
+choose the number of quadrature points from a fitted formula that uses only 2 points for qL ≲ 2. Then
+`cylinder_high_res` is 0.7 % off at small q, and `ellipsoid_high_res` is 0.8 % off at qR_e = 200. The SASfit
+functions of the same shapes (`ff_cylinder`, `ff_cylshell2`, `ff_spheroid_R`) integrate adaptively and agree with
+independent quadratures to about 10⁻¹².
+
 **Marketplace.** *Plugins › SasView marketplace…* reads the model list of marketplace.sasview.org, with these
 controls:
 
@@ -210,6 +229,7 @@ From the command line:
 pysasfit-studio marketplace                       # list: id, name, category, author, verified
 pysasfit-studio marketplace --category sphere
 pysasfit-studio marketplace --download 176 180    # into ~/.pysasfit/sasview_plugins
+pysasfit-studio marketplace --repair             # HTML pages saved by downloads before 2026-12-23 -> model files
 pysasfit-studio plugins                           # what was found, and the files that failed to load
 pysasfit-studio plugin-wizard [sasstudio_<name>.wizard.json]
 ```

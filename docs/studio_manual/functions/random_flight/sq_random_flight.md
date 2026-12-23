@@ -95,7 +95,8 @@ S = f.intensity(q, p)
 
 1. Burchard, W. & Kajiwara, K. (1970). The statistics of stiff chain molecules. I. The particle scattering factor. Proc. R. Soc. London Ser. A 316, 185–199. [doi:10.1098/rspa.1970.0073](https://doi.org/10.1098/rspa.1970.0073)
 2. Larsen, A. H., Pedersen, J. S. & Arleth, L. (2020). Assessment of structure factors for analysis of small-angle scattering data from desired or undesired aggregates. J. Appl. Cryst. 53. [doi:10.1107/S1600576720006500](https://doi.org/10.1107/S1600576720006500)
-3. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+3. Giehm, L., Oliveira, C. L. P., Christiansen, G., Pedersen, J. S. & Otzen, D. E. (2010). SDS-Induced Fibrillation of α-Synuclein: An Alternative Fibrillation Pathway. Journal of Molecular Biology 401, 115–133. [doi:10.1016/j.jmb.2010.05.060](https://doi.org/10.1016/j.jmb.2010.05.060)
+4. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 

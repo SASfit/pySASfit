@@ -80,8 +80,15 @@ I = f.intensity(q, p)
 ## References
 
 1. Teubner, M. & Strey, R. (1987). Origin of the scattering peak in microemulsions. J. Chem. Phys. 87, 3195–3200. [doi:10.1063/1.453006](https://doi.org/10.1063/1.453006)
-2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+2. Sottmann, T., Strey, R. & Chen, S.-H. (1997). A small-angle neutron scattering study of nonionic surfactant molecules at the water–oil interface: Area per molecule, microemulsion domain size, and rigidity. The Journal of Chemical Physics 106, 6483–6491. [doi:10.1063/1.473638](https://doi.org/10.1063/1.473638)
+3. Strey, R., Winkler, J. & Magid, L. (1991). Small-angle neutron scattering from diffuse interfaces. 1. Mono- and bilayers in the water-octane-pentaoxyethylene monododecyl ether (C₁₂E₅) system. The Journal of Physical Chemistry 95, 7502–7507. [doi:10.1021/j100172a070](https://doi.org/10.1021/j100172a070)
+4. Schubert, K.-V., Strey, R., Kline, S. R. & Kaler, E. W. (1994). Small angle neutron scattering near Lifshitz lines: Transition from weakly structured mixtures to microemulsions. The Journal of Chemical Physics 101, 5343–5355. [doi:10.1063/1.467387](https://doi.org/10.1063/1.467387)
+5. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 
 {ref}`ff_spinodal`, {ref}`ff_broad_peak`, {ref}`ff_clipped_random_waves_1`
+
+The same model in other packages:
+
+- SasView `teubner_strey`: same up to the scale

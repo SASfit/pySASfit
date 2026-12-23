@@ -142,7 +142,9 @@ I = f.intensity(q, p)
 2. Bensafi, A., Maschke, U. & Benmouna, M. (2000). Cyclic polymers in good solvents. Polym. Int. 49, 175–183. [doi:10.1002/(SICI)1097-0126(200002)49:2<175::AID-PI323>3.0.CO;2-M](https://doi.org/10.1002/(SICI)1097-0126(200002)49:2<175::AID-PI323>3.0.CO;2-M)
 3. Korolkovas, A., Prévost, S., Kawecki, M., Devishvili, A., Adlmann, F. A., Gutfreund, P. & Wolff, M. (2019). The viscoelastic signature underpinning polymer deformation under shear flow. Soft Matter 15, 371–380. [doi:10.1039/c8sm02255k](https://doi.org/10.1039/c8sm02255k)
 4. Rouse, P. E. (1953). A theory of the linear viscoelastic properties of dilute solutions of coiling polymers. J. Chem. Phys. 21, 1272–1280. [doi:10.1063/1.1699180](https://doi.org/10.1063/1.1699180)
-5. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+5. Stephanou, P. S. (2019). Static structure factor of ring polymers under shear flow based on the Rouse model. Private communication.
+6. Tsolou, G., Stratikis, N., Baig, C., Stephanou, P. S. & Mavrantzas, V. G. (2010). Melt Structure and Dynamics of Unentangled Polyethylene Rings: Rouse Theory, Atomistic Molecular Dynamics Simulation, and Comparison with the Linear Analogues. Macromolecules 43, 10692–10713. [doi:10.1021/ma1017555](https://doi.org/10.1021/ma1017555)
+7. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 

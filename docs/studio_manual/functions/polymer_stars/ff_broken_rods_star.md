@@ -120,3 +120,7 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_broken_worms_star`, {ref}`ff_benoitstar`, {ref}`ff_rod`
+
+The same model in other packages:
+
+- pySEBpolymers star of ThinRod arms: same model

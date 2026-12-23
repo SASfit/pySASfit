@@ -117,3 +117,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for W_core = p[0]
 ## See also
 
 {ref}`ff_fuzzysphere`
+
+The same model in other packages:
+
+- SasView marketplace `sasfit_coreshellmicrogel`: same model

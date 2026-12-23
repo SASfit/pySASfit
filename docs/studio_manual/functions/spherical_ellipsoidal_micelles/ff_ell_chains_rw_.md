@@ -146,3 +146,7 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_sphere_chains_rw_`, {ref}`ff_sphere_chains_rw__rc`, {ref}`ff_sphere_chains_rw__nagg`, {ref}`ff_ell_chains_rw__rc`, {ref}`ff_ell_chains_rw__nagg`, {ref}`ff_sphere_chains_saw_`, {ref}`ff_sphere_r__a`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_ell_chains_rw_` with ε = 1 is {ref}`ff_sphere_chains_rw_`.

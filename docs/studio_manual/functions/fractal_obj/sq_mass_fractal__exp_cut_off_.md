@@ -127,3 +127,7 @@ S = f.intensity(q, p)
 ## See also
 
 {ref}`sq_mass_fractal__gaussian_cut_off_`, {ref}`sq_mass_fractal__exp__x_a__cut_off_`, {ref}`sq_mass_fractal__overapsph_cut_off_`, {ref}`sq_mass_fractal_incl__nn_pertubation`
+
+The same model in other packages:
+
+- SasView `fractal`: S(q) × sphere form factor is sasmodels' fractal

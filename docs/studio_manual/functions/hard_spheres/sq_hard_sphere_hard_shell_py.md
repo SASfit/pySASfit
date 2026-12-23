@@ -119,3 +119,7 @@ S = f.intensity(q, p)
 ## See also
 
 {ref}`sq_hard_sphere__py_`, {ref}`sq_sticky_hard_sphere_2`, {ref}`ff_sphere`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`sq_hard_sphere_hard_shell_py` with ΔR = 0 is {ref}`sq_hard_sphere__py_`.

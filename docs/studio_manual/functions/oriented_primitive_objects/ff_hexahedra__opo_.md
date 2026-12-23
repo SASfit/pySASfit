@@ -173,4 +173,12 @@ F = f.amplitude(q, p)  # scattering amplitude
 
 ## See also
 
-{ref}`ff_cylinder_opo`
+{ref}`ff_cylinder_opo`, `ff_ba_plat_cube`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_hexahedra__opo_random_` is the cube `ff_ba_plat_cube` with edge a.
+
+The same model in other packages:
+
+- SasView `rectangular_prism` (for `ff_hexahedra__opo_random_`): same for the cube of edge a

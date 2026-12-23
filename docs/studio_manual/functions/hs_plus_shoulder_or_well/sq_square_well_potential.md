@@ -159,4 +159,12 @@ S = f.intensity(q, p)
 
 ## See also
 
-{ref}`sq_square_well_zepeda_lopez`, {ref}`sq_square_well_nonlin_orpa`, {ref}`sq_square_well_potential_2`, {ref}`sq_thin_square_well_potential`, {ref}`sq_two_piecewise_constant`
+{ref}`sq_square_well_zepeda_lopez`, {ref}`sq_square_well_nonlin_orpa`, {ref}`sq_square_well_potential_2`, {ref}`sq_thin_square_well_potential`, {ref}`sq_two_piecewise_constant`, {ref}`sq_hard_sphere__py_`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`sq_square_well_potential` with depth 0 is not exactly {ref}`sq_hard_sphere__py_`: the Sharma–Sharma approximation is 1.6 % off in S(0) (same in sasmodels' squarewell).
+
+The same model in other packages:
+
+- SasView `squarewell`: same model

@@ -1,0 +1,221 @@
+"""Cross-checked relations between model functions, listed under "See also" on the sheets (2026-12-23).
+
+Every relation below was checked numerically; the regression tests are ``tests/studio/test_model_crosschecks.py``
+(SASfit functions among each other, SasView/sasmodels, SasView marketplace, pySCAtter) and
+``tests/studio/test_polymer_seb_crosscheck.py`` (pySEBpolymers). Where two implementations differ, the size and the
+reason of the difference are stated.
+
+``LINKS``: ``(a, b, sentence)`` between two SASfit functions; the sentence (MyST, ``{a}``/``{b}`` become links) is
+shown on the sheets of both. ``ELSEWHERE``: ``function -> [(package, model, remark)]``, the same model in another
+package, shown on the sheet of the function. Variants are attached to the sheet that documents them.
+"""
+
+from __future__ import annotations
+
+# ------------------------------------------------------------------------------------------- SASfit <-> SASfit
+LINKS = [
+    # spheres, shells, ellipsoids
+    ("ff_fuzzysphere", "ff_sphere", "{a} with σ = 0 is {b}."),
+    ("ff_spherical_shell_ii", "ff_spherical_shell_iii", "{a} and {b} are the same shell in two parametrisations."),
+    ("ff_spheroid_nu", "ff_spheroid_R", "{a} and {b} are the same spheroid in two parametrisations."),
+    ("ff_spheroid_V", "ff_spheroid_R", "{a} and {b} are the same spheroid in two parametrisations."),
+    ("ff_spheroid_R", "ff_sphere", "{a} with $R_p = R_e$ is {b}."),
+    ("ff_spheroid_w__sz_distr", "ff_spheroid_nu",
+     ("{a} is {b} averaged over a Schulz–Zimm (gamma) distribution of $R_e$ with shape k and scale $R_e/(k-1)$ "
+     "(closed form against the numerical average: $3\\cdot10^{-9}$).")),
+    ("ff_triax_ellip_shell", "ff_spheroid_R", "{a} with a = b and t = 0 is {b}."),
+    ("ff_ellipsoidal_shell_0", "ff_triax_ellip_shell", "{a} is {b} with a = b = $R_e$ (constant shell thickness)."),
+    ("ff_ellipsoid_opo_random", "ff_triax_ellip_shell", "{a} (random orientation) is {b} with t = 0."),
+    ("ff_ellipsoid_opo_random", "ff_sphere", "{a} with μ = ν = 1 is {b}."),
+    ("ff_superellipsoid_opo_random", "ff_ellipsoid_opo_random", "{a} with ε₁ = ε₂ = 1 is {b}."),
+    ("ff_superquadrics_opo_random", "ff_superellipsoid_opo_random",
+     "{a} is {b} with p = ε₂, q = ε₁."),
+    ("ff_superegg_opo_random", "ff_sphere", "{a} with ε = 1 and μ = ν = 1 is {b}."),
+    # cylinders
+    ("ff_cylshell1", "ff_cylinder", "{a} with t = 0 is {b}."),
+    ("ff_cylinder_opo_random", "ff_cylinder", "{a} is {b} with R = a, L = 2νa."),
+    ("ff_longcylinder", "ff_cylinder",
+     ("{a} is Porod's approximation of {b} for L ≫ R: better than $1.3\\cdot10^{-4}$ for qR < 3 at L/R = 20; "
+     "up to 8 % (L/R = 20), 0.8 % (50), 0.1 % (100) in the minima up to qR = 30.")),
+    # boxes and polyhedra (OPO = SASfit oriented primitive objects, ba = BornAgain form factors)
+    ("ff_parallelepiped_opo_random", "ff_parallelepiped_abc", "{a} is {b} with the half edges a, μa, νa."),
+    ("ff_ba_box", "ff_parallelepiped_abc", "{a} and {b} are the same box."),
+    ("ff_hexahedra__opo_random_", "ff_ba_plat_cube", "{a} is the cube {b} with edge a."),
+    ("ff_octahedra__opo_random_", "ff_ba_plat_octahedron", "{a} is the regular octahedron {b} with edge a."),
+    ("ff_ba_octahedron", "ff_ba_plat_octahedron", "{a} and {b} are the same octahedron."),
+    ("ff_icosahedra__opo_random_", "ff_ba_plat_icosahedron", "{a} is the regular icosahedron {b} with edge a."),
+    ("ff_ba_icosahedron", "ff_ba_plat_icosahedron", "{a} and {b} are the same icosahedron."),
+    ("ff_ba_dodecahedron", "ff_ba_plat_dodecahedron", "{a} and {b} are the same dodecahedron."),
+    ("ff_tetrahedra__opo_random_", "ff_ba_plat_tetrahedron",
+     "{a} with a = E/2, tilt = atan(2√2), $H/R = 2\\sqrt2/\\sqrt3$ is the regular tetrahedron {b} of edge E."),
+    ("ff_ba_tetrahedron", "ff_ba_plat_tetrahedron", "{a} and {b} are the same tetrahedron."),
+    ("ff_pyramid4_opo_random", "ff_ba_pyramid4", "{a} with a = B/2, $H/R = 2H/B$ is {b} (base B, height H)."),
+    ("ff_ba_prism_hexagonal", "ff_ba_prism6", "{a} and {b} are the same hexagonal prism."),
+    ("ff_ba_prism3", "ff_ba_prism_triangular", "{a} and {b} are the same triangular prism."),
+    # polymers
+    ("ff_gauspoly", "ff_gauss", "{a} with $M_w = M_n$ is {b}."),
+    ("ff_generalized_gaussian_coil", "ff_gauss", "{a} with ν = 1/2 is {b}."),
+    ("ff_benoitstar", "ff_gauss", "{a} with f = 1 or 2 is {b} with the same $R_g$."),
+    ("ff_gauss_exvol_star", "ff_benoitstar",
+     "{a} with ν = 1/2 is {b}; the arm radius of gyration of {a} is $R_g\\sqrt{f/(3f-2)}$ of the star."),
+    ("ff_beaucage_exppowlaw", "ff_beaucage_exppowlaw_2",
+     "{a} without substructure and k = 1 is one level of {b}."),
+    # micelles
+    ("ff_sphere_chains_rw__nagg", "ff_sphere_chains_rw_", "{a} is {b} with $N = 4\\pi R^2 n_{\\rm agg}$."),
+    ("ff_sphere_chains_rw__rc", "ff_sphere_chains_rw_", "{a} and {b} are the same micelle in two parametrisations."),
+    ("ff_ell_chains_rw_", "ff_sphere_chains_rw_", "{a} with ε = 1 is {b}."),
+    ("ff_cyl_chains_rw__nagg", "ff_cyl_chains_rw_", "{a} and {b} are the same micelle in two parametrisations."),
+    ("ff_cyl_chains_rw__rc", "ff_cyl_chains_rw_", "{a} and {b} are the same micelle in two parametrisations."),
+    ("ff_rod_chains_rw_", "ff_cyl_chains_rw_",
+     ("{a} is the long-rod factorisation of {b} (chains on the mantle only): within 1 % for H/R ≥ 80 where the "
+     "corona dominates the contrast, but up to a factor 2 too low in the minima of the cross section.")),
+    # structure factors
+    ("sq_sticky_hard_sphere", "sq_hard_sphere__py_", "{a} tends to {b} for τ → ∞."),
+    ("sq_sticky_hard_sphere_2", "sq_sticky_hard_sphere", "{a} with Δ = 0 is {b}."),
+    ("sq_square_well_potential", "sq_hard_sphere__py_",
+     ("{a} with depth 0 is not exactly {b}: the Sharma–Sharma approximation is 1.6 % off in S(0) "
+     "(same in sasmodels' squarewell).")),
+    ("sq_RMSA", "sq_hard_sphere__py_", "{a} for zero charge is {b} (the MSA of hard spheres is PY)."),
+    ("sq_two_yukawa", "sq_one_yukawa",
+     "{a} with $K_2 \\to 0$ is {b} (5·10⁻³ at $|K_2| = 10^{-3}$, the smallest value the code accepts)."),
+    ("sq_one_yukawa", "sq_hard_sphere__py_",
+     "{a} with K → 0 is {b} (6·10⁻⁴ at |K| = 10⁻³, the smallest value the code accepts)."),
+    ("sq_hard_sphere_hard_shell_py", "sq_hard_sphere__py_", "{a} with ΔR = 0 is {b}."),
+]
+
+# --------------------------------------------------------------------------------------------- other packages
+_SAME = "same model"
+SV = "SasView"
+MP = "SasView marketplace"
+SC = "pySCAtter"
+SEB = "pySEBpolymers"
+JS = "Jscatter"
+
+ELSEWHERE = {
+    # spheres, shells, ellipsoids
+    "ff_sphere": [(SV, "sphere", _SAME), (SC, "Sphere", _SAME)],
+    "ff_spherical_shell_i": [(SV, "core_shell_sphere", _SAME)],
+    "ff_spherical_shell_iii": [(SV, "core_shell_sphere", _SAME), (SC, "CoreShellSphere", _SAME)],
+    "ff_hollow_sphere": [(SV, "vesicle", _SAME)],
+    "ff_sphere_with_3_shells": [(SV, "core_multi_shell", "same (n = 3)"), (SC, "CoreShellSphere", "same (4 layers)")],
+    "ff_bilayered_vesicle": [(SV, "core_multi_shell", "same with n = 3, core = solvent, shells head/tail/head")],
+    "ff_fuzzysphere": [(SV, "fuzzy_sphere", _SAME)],
+    "ff_multilamellar_vesicle": [(SV, "multilayer_vesicle", _SAME)],
+    "ff_coreshellmicrogel": [(MP, "sasfit_coreshellmicrogel", _SAME)],
+    "ff_spheroid_R": [(SV, "ellipsoid", _SAME)],
+    "ff_spheroid_nu": [(SC, "Ellipsoid", "same (R = R_e, ν)")],
+    "ff_spheroid_w__sz_distr": [(SC, "Ellipsoid(R, ν, σ), weighting 'volume'",
+                                 "same with z = (1 − σ²)/σ², k = z + 1, $R_e = zR/(z+1)$")],
+    "ff_triax_ellip_shell": [(SV, "triaxial_ellipsoid", "same with t = 0"),
+                             (SC, "TriaxialEllipsoid", "same with t = 0 (a = R, b = bR, c = cR)")],
+    "ff_ellipsoidal_shell_0": [(SV, "core_shell_ellipsoid", "same (constant shell thickness)")],
+    "ff_superellipsoid_opo_random": [
+        (SV, "superball", ("ε₁ = ε₂ = 1/p, a = L/2; sasmodels' fixed orientation quadrature is 2–7·10⁻³ off at "
+                          "qL ≈ 20 (also for p = 1, the sphere)")),
+        (SC, "Superball", ("ε₁ = ε₂ = 2/p (pySCAtter's p = 2 is the sphere); the default tables are 4·10⁻³ off in "
+                          "the minima at qR ≈ 14")),
+        (SC, "SuperEllipsoid", "k = 2/ε₁, ε₂ = 1, α = 0"),
+        (SC, "LensDumbbell", "α = 0, k = 2/ε₁, ε₂ = 1"),
+    ],
+    # cylinders, boxes, polyhedra
+    "ff_cylinder": [(SV, "cylinder", _SAME), (MP, "long_cylinder", "same (501-point quadrature)"),
+                    (SC, "Cylinder", "same (L = 2νR)")],
+    "ff_cylshell2": [(SV, "core_shell_cylinder", "same; sasmodels' quadrature is 10⁻⁴ off at high q")],
+    "ff_ellcylshell1": [(SV, "elliptical_cylinder", "same with t = 0")],
+    "ff_capped_cylinder": [(SV, "capped_cylinder", "same for lens caps (h < 0), agreement 6·10⁻⁵")],
+    "ff_parallelepiped_abc": [(SV, "parallelepiped", _SAME), (SC, "Parallelepiped", "same (edges 2R, 2bR, 2cR)")],
+    # (the BornAgain polyhedra ff_ba_* have no sheets; their SasView counterparts are listed at the OPO functions)
+    "ff_hexahedra__opo_random_": [(SV, "rectangular_prism", "same for the cube of edge a")],
+    "ff_octahedra__opo_random_": [(SV, "truncated_octahedron", "same with no truncation, a = √2 radius_a"),
+                                  (MP, "octahedron_truncated", "same with t = 1")],
+    "ff_tetrahedra__opo_random_": [(SV, "tetrahedron", ("regular tetrahedron, edge = √(8/3) × circumradius; "
+                                                       "sasmodels' quadrature is 2·10⁻⁴ off at high q"))],
+    "ff_stackdiscs": [(SV, "stacked_disks", ("n × this intensity; sasmodels' `sigma_d` is relative to the spacing: "
+                                            "`sigma_d` = σ/D"))],
+    "ff_pearl_necklace": [(SV, "pearl_necklace", ("β_r = (π/4) t² l Δη (`thick_string` t is a diameter); sasmodels' "
+                                                 "approximation of Si(x) limits the agreement to 0.7 %"))],
+    # polymers
+    "ff_gauss": [(SV, "mono_gauss_coil", _SAME), (SEB, "GaussianPolymer", _SAME)],
+    "ff_gauspoly": [(SV, "poly_gauss_coil", _SAME)],
+    "ff_generalized_gaussian_coil": [(SV, "polymer_excl_volume", _SAME), (SEB, "FloryPolymer", _SAME)],
+    "ff_benoitstar": [(SV, "star_polymer", _SAME), (MP, "star_polymer_v2", "same (its `rg` is $R_g$, not $R_g^2$)"),
+                      (SEB, "star of GaussianPolymer arms", _SAME)],
+    "ff_gauss_exvol_star": [(MP, "star_excl_vol", "same with $R_g = bn^\\nu/\\sqrt{(2\\nu+1)(2\\nu+2)}$"),
+                            (SEB, "star of FloryPolymer arms", "same for ν = 1/2, 3–10 % apart for ν = 0.588")],
+    "ff_broken_rods_star": [(SEB, "star of ThinRod arms", _SAME)],
+    "ff_ringpolymerCasassa": [(SEB, "GaussianLoop", _SAME)],
+    "ff_ringpolymerBMB": [(SEB, "FloryLoop", _SAME)],
+    "ff_daisylikering": [(SEB, "star of GaussianLoop", _SAME)],
+    "ff_kholodenko_worm": [(SEB, "worm-like chain", "within 10⁻³")],
+    "ff_worms_ps3_": [(SV, "flexible_cylinder", ("same chain with excluded volume for a thin cylinder; ≤ 1 % apart "
+                                                "(exponent ε = 0.170 here, 0.176 in sasmodels)"))],
+    "ff_linear_pearls": [(SV, "linear_pearls", _SAME)],
+    # micelles
+    "ff_sphere_chains_rw_": [(SV, "polymer_micelle", "same (x_solv = 0)"), (MP, "spherical_micelle", _SAME),
+                             (SEB, "SolidSphere with Gaussian chains on its surface", "same for d = 0")],
+    "ff_cyl_chains_rw_": [(MP, "cylindrical_micelle", _SAME),
+                          (SEB, "SolidCylinder with Gaussian chains on its whole surface", "same for d = 0")],
+    "ff_rod_chains_rw_": [(SEB, "SolidCylinder with Gaussian chains on its mantle",
+                           "1 % (corona dominated) to a factor 2 in the minima (core dominated), d = 0")],
+    "ff_sphulv_chain_rw_": [(SEB, "SolidSphericalShell with Gaussian chains on both surfaces",
+                             "local planar approximation: 2–6 % between the minima, more in them, d = 0")],
+    # shape independent
+    "ff_teubner_strey": [(SV, "teubner_strey", "same up to the scale")],
+    "ff_dab_1d": [(SV, "dab", "same with H = 3/2")],
+    "ff_ornstein_zernike": [(SV, "lorentz", _SAME)],
+    "ff_broad_peak": [(SV, "broad_peak", "same (peak part)"), (MP, "sasfit_broad_peak", _SAME)],
+    "ff_beaucage_exppowlaw_2": [(SV, "unified_power_Rg", "same (one level, k = 1)")],
+    "ff_spinodal": [(SV, "spinodal", "same up to the scale")],
+    "ff_generalized_guinier_porod_law": [(SV, "guinier_porod", "same with one Guinier regime"),
+                                         (MP, "general_guinier_porod", _SAME)],
+    "ff_massfractexp": [(SV, "mass_fractal", "same for point-like building blocks")],
+    "sq_mass_fractal__exp_cut_off_": [(SV, "fractal", "S(q) × sphere form factor is sasmodels' fractal")],
+    "peak_gaussian_amplitude": [(SV, "gaussian_peak", "same (width = σ)")],
+    "peak_lorentzian_amplitude": [(SV, "peak_lorentz", "same (width = HWHM)")],
+    # structure factors
+    "sq_hard_sphere__py_": [(SV, "hardsphere", _SAME)],
+    "sq_sticky_hard_sphere_2": [(SV, "stickyhardsphere", "same with Δ = 2Rε/(1 − ε)")],
+    "sq_square_well_potential": [(SV, "squarewell", _SAME)],
+    "sq_RMSA": [(SV, "hayter_msa", ("same within 10⁻⁵ where its root search works; it uses the original Hayter–Penfold "
+                                   "search (estimate + Newton), which in 8 of 300 random sets found no root and in one "
+                                   "took a wrong one (φ = 0.39, γ = 2.0, k = 2.43: S(0) = 0.15 instead of 0.041)")),
+                (JS, "sf.RMSA", ("same algorithm (all four roots, the physical one by g(r < σ) = 0), within 10⁻⁶ for "
+                                "qσ ≥ 0.05; its S(q) loses precision below qσ ≈ 3·10⁻³; `rescale='useHP'` is the "
+                                "original Hayter–Penfold search"))],
+    "sq_two_yukawa": [(SV, "two_yukawa", "same with K = −k (K > 0 is repulsive there), within 10⁻⁷"),
+                      (JS, "sf.twoYukawa", ("Python version of the NCNR code that 2Y_TwoYukawa.c also comes from: the same "
+                                           "results where that code finds the physical root, the same wrong roots "
+                                           "where it does not (in 22 of 124 random sets); scl = 1/Z for R = 0.5"))],
+}
+
+
+def _owner(sheets):
+    own = {n: n for n in sheets}
+    for n, s in sheets.items():
+        for v in s.variants:
+            own.setdefault(v, n)
+    return own
+
+
+def apply(sheets):
+    """Add the relations to ``Sheet.relations`` / ``Sheet.counterparts`` and the related functions to
+    ``Sheet.see_also``."""
+    own = _owner(sheets)
+    for a, b, text in LINKS:
+        for x, y in ((a, b), (b, a)):
+            s = sheets.get(own.get(x, ""))
+            if s is None:
+                continue
+            if (a, b, text) not in s.relations:
+                s.relations.append((a, b, text))
+            if own.get(y) != s.name and y not in s.see_also:
+                s.see_also.append(y)
+    for name, items in ELSEWHERE.items():
+        s = sheets.get(own.get(name, ""))
+        if s is None:
+            continue
+        for pkg, model, remark in items:
+            entry = (name, pkg, model, remark)
+            if entry not in s.counterparts:
+                s.counterparts.append(entry)
+    return sheets

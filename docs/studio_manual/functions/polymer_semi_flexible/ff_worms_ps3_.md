@@ -156,3 +156,7 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_worms_ps1_`, {ref}`ff_worms_ps2_`, {ref}`ff_kholodenko_worm`, {ref}`ff_koyama_worm`, {ref}`ff_freely_joined_chain_of_rods`, {ref}`ff_broken_worms_star`, {ref}`ff_gauss`
+
+The same model in other packages:
+
+- SasView `flexible_cylinder`: same chain with excluded volume for a thin cylinder; ≤ 1 % apart (exponent ε = 0.170 here, 0.176 in sasmodels)

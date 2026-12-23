@@ -101,3 +101,7 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_linear_pearls`, {ref}`ff_doubleshellchain`
+
+The same model in other packages:
+
+- SasView `pearl_necklace`: β_r = (π/4) t² l Δη (`thick_string` t is a diameter); sasmodels' approximation of Si(x) limits the agreement to 0.7 %

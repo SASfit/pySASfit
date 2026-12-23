@@ -125,4 +125,15 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R_core = p[0]
 
 ## See also
 
-{ref}`ff_cyl_chains_rw__rc`, {ref}`ff_cyl_chains_rw__nagg`, {ref}`ff_sphere_chains_rw_`, {ref}`ff_cylinder`
+{ref}`ff_cyl_chains_rw__rc`, {ref}`ff_cyl_chains_rw__nagg`, {ref}`ff_sphere_chains_rw_`, {ref}`ff_cylinder`, {ref}`ff_rod_chains_rw_`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_cyl_chains_rw__nagg` and {ref}`ff_cyl_chains_rw_` are the same micelle in two parametrisations.
+- {ref}`ff_cyl_chains_rw__rc` and {ref}`ff_cyl_chains_rw_` are the same micelle in two parametrisations.
+- {ref}`ff_rod_chains_rw_` is the long-rod factorisation of {ref}`ff_cyl_chains_rw_` (chains on the mantle only): within 1 % for H/R ≥ 80 where the corona dominates the contrast, but up to a factor 2 too low in the minima of the cross section.
+
+The same model in other packages:
+
+- SasView marketplace `cylindrical_micelle`: same model
+- pySEBpolymers SolidCylinder with Gaussian chains on its whole surface: same for d = 0

@@ -175,4 +175,10 @@ F = f.amplitude(q, p)  # scattering amplitude
 
 ## See also
 
-{ref}`ff_cylinder_opo`
+{ref}`ff_cylinder_opo`, {ref}`ff_triax_ellip_shell`, {ref}`ff_sphere`, {ref}`ff_superellipsoid_opo_random`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_ellipsoid_opo_random` (random orientation) is {ref}`ff_triax_ellip_shell` with t = 0.
+- {ref}`ff_ellipsoid_opo_random` with μ = ν = 1 is {ref}`ff_sphere`.
+- {ref}`ff_superellipsoid_opo_random` with ε₁ = ε₂ = 1 is {ref}`ff_ellipsoid_opo_random`.

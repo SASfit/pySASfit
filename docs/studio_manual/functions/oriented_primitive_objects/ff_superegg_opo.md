@@ -184,4 +184,8 @@ F = f.amplitude(q, p)  # scattering amplitude
 
 ## See also
 
-{ref}`ff_cylinder_opo`
+{ref}`ff_cylinder_opo`, {ref}`ff_sphere`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_superegg_opo_random` with ε = 1 and μ = ν = 1 is {ref}`ff_sphere`.

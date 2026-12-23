@@ -173,4 +173,8 @@ F = f.amplitude(q, p)  # scattering amplitude
 
 ## See also
 
-{ref}`ff_cylinder_opo`
+{ref}`ff_cylinder_opo`, `ff_ba_plat_icosahedron`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_icosahedra__opo_random_` is the regular icosahedron `ff_ba_plat_icosahedron` with edge a.

@@ -110,7 +110,7 @@ Left: pair potential U(r) in units of k_BT. Middle: Mayer function f(r) = exp(�
 
 | quantity | value | remark |
 |---|---:|---|
-| S(q → 0) | 1.018 | isothermal compressibility |
+| S(q → 0) | 0.1622 | isothermal compressibility |
 | main peak position q* | 0.07042 |  |
 | main peak height S(q*) | 1.362 |  |
 | second virial coefficient B₂ | -1.414e+07 | −2π ∫ f(r) r² dr |
@@ -132,7 +132,7 @@ S = f.intensity(q, p)
 - Checked against SasView two_yukawa (with K → −K) to 1e-6 and against the MatLab reference values S(q) = 0.242317, 0.869463 at q = 0.0012513, 0.0311018 Å⁻¹ (R = 50 Å, φ = 0.1, K₁ = 6, Z₁ = 10, K₂ = −2, Z₂ = 2) to 1e-8.
 - The MSA has no solution beyond its spinodal (strong attraction, high φ): the C function reports "Could not solve the equations", the port raises an error. A low-q peak of S(q) indicates clusters (Liu, Chen & Chen 2005).
 - The polynomial of degree 22 is solved with the Jenkins–Traub algorithm in C and with numpy.roots in the port; the selected coefficients agree to about 1e-8.
-- Port notes: Polynomial of degree 22 solved with numpy.roots (C: Jenkins-Traub cpoly): the coefficients a..d2 agree to ~1e-8 relative; physical root selected by g(r) < 0 inside the core as in C
+- Port notes: Polynomial of degree 22 solved with numpy.roots (C: Jenkins-Traub cpoly): the coefficients a..d2 agree to ~1e-8 relative. Since 2026-12-23 the solution of Liu's algorithm (sasmodels TwoYukawa, if installed) is a further candidate and the most physical one (smallest mean |g(r)| inside the core) is used: the C polynomial misses the physical root for some parameters (S(q) up to 2x wrong; see sasfit_bugs.md)
 
 ## History
 
@@ -148,3 +148,11 @@ S = f.intensity(q, p)
 ## See also
 
 {ref}`sq_two_yukawa_potential`, {ref}`sq_two_yukawa_gr`, {ref}`sq_one_yukawa`, {ref}`sq_RMSA`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`sq_two_yukawa` with $K_2 \to 0$ is {ref}`sq_one_yukawa` (5·10⁻³ at $|K_2| = 10^{-3}$, the smallest value the code accepts).
+
+The same model in other packages:
+
+- SasView `two_yukawa`: same with K = −k (K > 0 is repulsive there), within 10⁻⁷

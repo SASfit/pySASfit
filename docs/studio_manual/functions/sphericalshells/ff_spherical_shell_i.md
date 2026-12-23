@@ -127,3 +127,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R1 = p[0]
 ## See also
 
 {ref}`ff_sphere`, {ref}`ff_spherical_shell_ii`, {ref}`ff_spherical_shell_iii`, {ref}`ff_hollow_sphere`, {ref}`ff_sphere_with_3_shells`
+
+The same model in other packages:
+
+- SasView `core_shell_sphere`: same model

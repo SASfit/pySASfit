@@ -113,7 +113,9 @@ I = f.intensity(q, p)
 ## References
 
 1. Burchard, W. (2004). Angular dependence of scattered light from hyperbranched structures in a good solvent. A fractal approach. Macromolecules 37, 3841–3849. [doi:10.1021/ma049950l](https://doi.org/10.1021/ma049950l)
-2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+2. Burchard, W. & Schweins, R. (2015). Branched conformational properties of macromolecules in close relation to chemical synthesis. I. Unperturbed structures. The Journal of Chemical Physics 143, 114906. [doi:10.1063/1.4928962](https://doi.org/10.1063/1.4928962)
+3. Burchard, W., Schweins, R. & Werner, M. (2015). Branched conformational properties of macromolecules in close relation to chemical synthesis. II. Influence of excluded volume interactions. The Journal of Chemical Physics 143, 114907. [doi:10.1063/1.4928963](https://doi.org/10.1063/1.4928963)
+4. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 

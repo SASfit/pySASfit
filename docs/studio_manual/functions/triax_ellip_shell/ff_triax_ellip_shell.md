@@ -124,4 +124,15 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for a = p[0]
 
 ## See also
 
-{ref}`ff_ellipsoidal_shell_0`, {ref}`ff_triax_ellip_shell_syl`, {ref}`ff_carved_triax_ellip_shell`
+{ref}`ff_ellipsoidal_shell_0`, {ref}`ff_triax_ellip_shell_syl`, {ref}`ff_carved_triax_ellip_shell`, {ref}`ff_spheroid_R`, {ref}`ff_ellipsoid_opo_random`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_triax_ellip_shell` with a = b and t = 0 is {ref}`ff_spheroid_R`.
+- {ref}`ff_ellipsoidal_shell_0` is {ref}`ff_triax_ellip_shell` with a = b = $R_e$ (constant shell thickness).
+- {ref}`ff_ellipsoid_opo_random` (random orientation) is {ref}`ff_triax_ellip_shell` with t = 0.
+
+The same model in other packages:
+
+- SasView `triaxial_ellipsoid`: same with t = 0
+- pySCAtter `TriaxialEllipsoid`: same with t = 0 (a = R, b = bR, c = cR)

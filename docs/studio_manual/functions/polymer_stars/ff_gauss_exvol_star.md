@@ -128,8 +128,18 @@ I = f.intensity(q, p)
 2. Hammouda, B. (1993). SANS from homogeneous polymer mixtures: a unified overview. Adv. Polym. Sci. 106, 87–133. [doi:10.1007/BFb0025862](https://doi.org/10.1007/BFb0025862)
 3. Huber, K. & Burchard, W. (1989). Scattering behavior of wormlike star macromolecules. Macromolecules 22, 3332. [doi:10.1021/ma00198a024](https://doi.org/10.1021/ma00198a024)
 4. Svaneborg, C. & Pedersen, J. S. (2012). A formalism for scattering of complex composite structures. I. Applications to branched structures of asymmetric sub-units. J. Chem. Phys. 136, 104105.
-5. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+5. Hammouda, B. (2016). Form Factors for Branched Polymers with Excluded Volume. Journal of Research of the National Institute of Standards and Technology 121, 139. [doi:10.6028/jres.121.006](https://doi.org/10.6028/jres.121.006)
+6. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 
 {ref}`ff_benoitstar`, {ref}`ff_generalized_gaussian_coil`, {ref}`ff_dozierstar`, {ref}`ff_broken_worms_star`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_gauss_exvol_star` with ν = 1/2 is {ref}`ff_benoitstar`; the arm radius of gyration of {ref}`ff_gauss_exvol_star` is $R_g\sqrt{f/(3f-2)}$ of the star.
+
+The same model in other packages:
+
+- SasView marketplace `star_excl_vol`: same with $R_g = bn^\nu/\sqrt{(2\nu+1)(2\nu+2)}$
+- pySEBpolymers star of FloryPolymer arms: same for ν = 1/2, 3–10 % apart for ν = 0.588

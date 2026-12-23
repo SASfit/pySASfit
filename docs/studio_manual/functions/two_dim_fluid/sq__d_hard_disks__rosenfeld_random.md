@@ -89,7 +89,9 @@ S = f.intensity(q, p)
 ## References
 
 1. Rosenfeld, Y. (1990). Free-energy model for the inhomogeneous hard-sphere fluid in D dimensions: structure factors for the hard-disk (D = 2) mixtures in simple explicit form. Phys. Rev. A 42, 5978–5989. [doi:10.1103/PhysRevA.42.5978](https://doi.org/10.1103/PhysRevA.42.5978)
-2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+2. Engel, M., Stühn, B., Schneider, J. J., Cornelius, T. & Naumann, M. (2009). Small-angle X-ray scattering (SAXS) off parallel, cylindrical, well-defined nanopores: from random pore distribution to highly ordered samples. Applied Physics A 97, 99–108. [doi:10.1007/s00339-009-5346-4](https://doi.org/10.1007/s00339-009-5346-4)
+3. Guo, X. & Riebel, U. (2006). Theoretical direct correlation function for two-dimensional fluids of monodisperse hard spheres. The Journal of Chemical Physics 125, 144504. [doi:10.1063/1.2358133](https://doi.org/10.1063/1.2358133)
+4. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 

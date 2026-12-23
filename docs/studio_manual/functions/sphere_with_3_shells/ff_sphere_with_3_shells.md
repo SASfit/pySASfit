@@ -93,3 +93,8 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R_core = p[0]
 ## See also
 
 {ref}`ff_spherical_shell_iii`, {ref}`ff_linshell`
+
+The same model in other packages:
+
+- SasView `core_multi_shell`: same (n = 3)
+- pySCAtter `CoreShellSphere`: same (4 layers)

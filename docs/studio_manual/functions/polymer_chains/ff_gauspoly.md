@@ -120,3 +120,11 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_gauss`, {ref}`ff_gauss2`, {ref}`ff_gauss3`, {ref}`ff_generalized_gaussian_coil`, {ref}`ff_generalized_gaussian_coil_2`, {ref}`ff_generalized_gaussian_coil_3`, {ref}`ff_kholodenko_worm`, {ref}`ff_benoitstar`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_gauspoly` with $M_w = M_n$ is {ref}`ff_gauss`.
+
+The same model in other packages:
+
+- SasView `poly_gauss_coil`: same model

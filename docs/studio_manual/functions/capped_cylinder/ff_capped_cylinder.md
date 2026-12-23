@@ -102,3 +102,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for r = p[0]
 ## See also
 
 {ref}`ff_cylinder`, {ref}`ff_rodlike_micelle_plusprism`
+
+The same model in other packages:
+
+- SasView `capped_cylinder`: same for lens caps (h < 0), agreement 6·10⁻⁵

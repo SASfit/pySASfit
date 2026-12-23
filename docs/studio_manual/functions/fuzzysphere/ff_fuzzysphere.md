@@ -115,3 +115,11 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R = p[0]
 ## See also
 
 {ref}`ff_coreshellmicrogel`, {ref}`ff_linshell`, {ref}`ff_sphere`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_fuzzysphere` with σ = 0 is {ref}`ff_sphere`.
+
+The same model in other packages:
+
+- SasView `fuzzy_sphere`: same model

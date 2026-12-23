@@ -89,3 +89,8 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_teubner_strey`
+
+The same model in other packages:
+
+- SasView `broad_peak`: same (peak part)
+- SasView marketplace `sasfit_broad_peak`: same model

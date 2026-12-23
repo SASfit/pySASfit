@@ -92,3 +92,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R = p[0]
 ## See also
 
 {ref}`ff_pearl_necklace`
+
+The same model in other packages:
+
+- SasView `linear_pearls`: same model

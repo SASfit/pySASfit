@@ -176,4 +176,8 @@ F = f.amplitude(q, p)  # scattering amplitude
 
 ## See also
 
-{ref}`ff_cylinder_opo`
+{ref}`ff_cylinder_opo`, {ref}`ff_parallelepiped_abc`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_parallelepiped_opo_random` is {ref}`ff_parallelepiped_abc` with the half edges a, μa, νa.

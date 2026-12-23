@@ -87,3 +87,7 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_dab_2d`, {ref}`ff_boucher_planar`
+
+The same model in other packages:
+
+- SasView `dab`: same with H = 3/2

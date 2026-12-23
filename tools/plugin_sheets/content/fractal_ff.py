@@ -136,7 +136,15 @@ $$
 S_n = 1 + \frac2n\sum_{k=1}^{n-1}(n-k)\cos(kDqc)\,e^{-k(qc\sigma)^2/2},
 $$
 
-$I = \int_0^1A^2\,nS_n\,\mathrm dc$ (non-integer n interpolates).
+$$
+I(q) = \int_0^1A^2\,S_n\,\mathrm dc ,\qquad I(0) = nA(0)^2
+$$
+
+(non-integer n interpolates), i.e. the intensity of one stack of n discs; $S_n(0) = n$.
+
+**Relation to SasView.** sasmodels' `stacked_disks` is the same model per disc, i.e. n times this intensity for the
+same contrasts, and it multiplies its `sigma_d` by the spacing (its σ is relative to D despite the Å unit): with
+`sigma_d` = σ/D the two agree to $10^{-10}$.
 """,
     Plot(kind="ff", q=(1e-2, 5.0), vary=(3, [1.0, 10.0])),
     refs=[], kw=["form factor", "stack", "disc", "lamellar"],

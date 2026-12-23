@@ -142,3 +142,15 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_sphere_chains_rw__rc`, {ref}`ff_sphere_chains_rw__nagg`, {ref}`ff_ell_chains_rw_`, {ref}`ff_ell_chains_rw__rc`, {ref}`ff_ell_chains_rw__nagg`, {ref}`ff_sphere_chains_saw_`, {ref}`ff_sphere_r__a`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_sphere_chains_rw__nagg` is {ref}`ff_sphere_chains_rw_` with $N = 4\pi R^2 n_{\rm agg}$.
+- {ref}`ff_sphere_chains_rw__rc` and {ref}`ff_sphere_chains_rw_` are the same micelle in two parametrisations.
+- {ref}`ff_ell_chains_rw_` with ε = 1 is {ref}`ff_sphere_chains_rw_`.
+
+The same model in other packages:
+
+- SasView `polymer_micelle`: same (x_solv = 0)
+- SasView marketplace `spherical_micelle`: same model
+- pySEBpolymers SolidSphere with Gaussian chains on its surface: same for d = 0

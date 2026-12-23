@@ -101,3 +101,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R_c = p[0]
 ## See also
 
 {ref}`ff_rnd_multilamellar_vesicle`, {ref}`ff_mlv_frielinghaus`, {ref}`ff_bilayered_vesicle`
+
+The same model in other packages:
+
+- SasView `multilayer_vesicle`: same model

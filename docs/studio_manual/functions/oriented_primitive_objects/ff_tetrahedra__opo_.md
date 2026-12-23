@@ -193,4 +193,12 @@ F = f.amplitude(q, p)  # scattering amplitude
 
 ## See also
 
-{ref}`ff_cylinder_opo`
+{ref}`ff_cylinder_opo`, `ff_ba_plat_tetrahedron`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_tetrahedra__opo_random_` with a = E/2, tilt = atan(2√2), $H/R = 2\sqrt2/\sqrt3$ is the regular tetrahedron `ff_ba_plat_tetrahedron` of edge E.
+
+The same model in other packages:
+
+- SasView `tetrahedron` (for `ff_tetrahedra__opo_random_`): regular tetrahedron, edge = √(8/3) × circumradius; sasmodels' quadrature is 2·10⁻⁴ off at high q

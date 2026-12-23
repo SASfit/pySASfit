@@ -314,13 +314,58 @@ def load_plugin_info(path):
     make_model_from_info(...)``)."""
     from sasmodels import custom, modelinfo
 
+    from . import marketplace
+
+    with open(path, "rb") as fh:
+        if marketplace.is_html(fh.read(512)):
+            raise ValueError("the file is an HTML page (saved by the marketplace download before 2026-12-23), not "
+                             "Python: run 'pysasfit marketplace --repair' or download the model again")
+    _numpy_scipy_compat()
+    from . import sasview_compat
+
+    sasview_compat.install()  # C files of other sasmodels versions (lib/kron.c, lib/sph_j1c.c, ...), see there
     module = custom.load_custom_kernel_module(os.path.abspath(path))
     info = getattr(module, "model_info", None)
     if info is None and hasattr(module, "Model"):
         info = getattr(module.Model, "_model_info", None)
     if info is None:
         info = modelinfo.make_model_info(module)
+    if any(os.path.basename(str(f)) in sasview_compat.DLL_ONLY for f in (info.source or ())):
+        info.opencl = False  # the generated Gauss-Legendre tables are not in OpenCL constant memory
     return info
+
+
+def _numpy_scipy_compat():
+    """Aliases for functions that plugin models of older SasView versions use and that NumPy 2 / SciPy 1.14 removed
+    (``numpy.trapz``, ``scipy.integrate.trapz``, ``simps``, ``cumtrapz``); set only where missing."""
+    import numpy
+
+    if not hasattr(numpy, "trapz") and hasattr(numpy, "trapezoid"):
+        numpy.trapz = numpy.trapezoid
+    try:
+        import scipy.integrate as si
+    except ImportError:
+        return
+    for old, new in (("trapz", "trapezoid"), ("simps", "simpson"), ("cumtrapz", "cumulative_trapezoid")):
+        if not hasattr(si, old) and hasattr(si, new):
+            setattr(si, old, getattr(si, new))
+
+
+def _repair_marketplace_pages(dirs):
+    """Files of the marketplace download folder that an older download saved as HTML pages: replaced by the text
+    shown on the page (offline; ``pysasfit marketplace --repair`` fetches the raw files instead)."""
+    from . import marketplace, paths
+
+    try:
+        target = os.path.abspath(paths.sasview_download_dir())
+    except Exception:  # noqa: BLE001 -- settings unavailable
+        return
+    for d in paths.sasview_plugin_dirs() if dirs is None else dirs:
+        if os.path.abspath(d) == target and os.path.isdir(d):
+            try:
+                marketplace.repair_downloads(d, online=False)
+            except OSError:
+                pass
 
 
 def register_plugin_models(reload=False, dirs=None, errors=None):
@@ -339,6 +384,7 @@ def register_plugin_models(reload=False, dirs=None, errors=None):
     if not available():
         return []
     names = []
+    _repair_marketplace_pages(dirs)
     for fn in plugin_model_files(dirs):
         if fn in _plugin_files.values():
             continue

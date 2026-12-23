@@ -112,8 +112,23 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for nu = p[0]
 
 ## References
 
-1. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+1. Aragón, S. R. (1976). Theory of dynamic light scattering from polydisperse systems. The Journal of Chemical Physics 64, 2395. [doi:10.1063/1.432528](https://doi.org/10.1063/1.432528)
+2. Bartlett, P. & Ottewill, R. H. (1992). A neutron scattering study of the structure of a bimodal colloidal crystal. The Journal of Chemical Physics 96, 3306–3318. [doi:10.1063/1.461926](https://doi.org/10.1063/1.461926)
+3. Förster, S., Timmann, A., Konrad, M., Schellbach, C., Meyer, A., Funari, S. S. et al. (2005). Scattering Curves of Ordered Mesoscopic Materials. The Journal of Physical Chemistry B 109, 1347–1360. [doi:10.1021/jp0467494](https://doi.org/10.1021/jp0467494)
+4. Heinemann, A., Hermann, H., Wiedenmann, A., Mattern, N. & Wetzig, K. (2000). A small-angle neutron scattering model for polydisperse spherical particles with diffusion zones and application to soft magnetic metallic glass. Journal of Applied Crystallography 33, 1386–1392. [doi:10.1107/s0021889800013248](https://doi.org/10.1107/s0021889800013248)
+5. Schmidt, P. W. (1958). The small angle X-ray scattering from polydisperse solutions of ellipsoidal particles. Acta Crystallographica 11, 674–676. [doi:10.1107/s0365110x5800181x](https://doi.org/10.1107/s0365110x5800181x)
+6. Schmidt, P. W. & Kalliat, M. (1984). A simple approximation for calculating the small-angle X-ray and neutron scattering from polydisperse samples of independently scattering uniform spheres. Journal of Applied Crystallography 17, 27–32. [doi:10.1107/s0021889884010955](https://doi.org/10.1107/s0021889884010955)
+7. Wagner, J. (2004). Small-angle scattering from spherical core–shell particles: an analytical scattering function for particles with Schulz–Flory size distribution. Journal of Applied Crystallography 37, 750–756. [doi:10.1107/s002188980401581x](https://doi.org/10.1107/s002188980401581x)
+8. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 
-{ref}`ff_spheroid_R`
+{ref}`ff_spheroid_R`, {ref}`ff_spheroid_nu`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_spheroid_w__sz_distr` is {ref}`ff_spheroid_nu` averaged over a Schulz–Zimm (gamma) distribution of $R_e$ with shape k and scale $R_e/(k-1)$ (closed form against the numerical average: $3\cdot10^{-9}$).
+
+The same model in other packages:
+
+- pySCAtter Ellipsoid(R, ν, σ), weighting 'volume': same with z = (1 − σ²)/σ², k = z + 1, $R_e = zR/(z+1)$

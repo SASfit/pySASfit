@@ -72,8 +72,6 @@ Computed with the Python port for the default parameters (black) and other value
 | quantity | value | remark |
 |---|---:|---|
 | S(q → 0) | 22.77 | evaluated at q = 0 |
-| main peak position q* | 1.074e-04 |  |
-| main peak height S(q*) | 22.77 |  |
 | slope d ln(S − 1) / d ln q | -0.8726 | for q = 0.02324 … 0.1681 |
 
 ## Python

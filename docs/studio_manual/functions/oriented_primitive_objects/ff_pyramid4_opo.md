@@ -188,8 +188,13 @@ F = f.amplitude(q, p)  # scattering amplitude
 
 1. Wuttke, J. (2017/2021). Numerically stable form factor of any polygon and polyhedron. arXiv:1703.00255; J. Appl. Cryst. 54, 580–587. [doi:10.1107/S1600576721001461](https://doi.org/10.1107/S1600576721001461)
 2. Pedersen, J. S. (1997). Analysis of small-angle scattering data from colloids and polymer solutions: modeling and least-squares fitting. Adv. Colloid Interface Sci. 70, 171–210. [doi:10.1016/S0001-8686(97)00312-6](https://doi.org/10.1016/S0001-8686(97)00312-6)
-3. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+3. Renaud, G., Lazzari, R. & Leroy, F. (2009). Probing surface and interface morphology with Grazing Incidence Small Angle X-Ray Scattering. Surface Science Reports 64, 255–380. [doi:10.1016/j.surfrep.2009.07.002](https://doi.org/10.1016/j.surfrep.2009.07.002)
+4. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 
-{ref}`ff_cylinder_opo`
+{ref}`ff_cylinder_opo`, `ff_ba_pyramid4`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_pyramid4_opo_random` with a = B/2, $H/R = 2H/B$ is `ff_ba_pyramid4` (base B, height H).

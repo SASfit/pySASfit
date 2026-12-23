@@ -108,4 +108,6 @@ y = f.intensity(x, p)  # f(x)
 ## References
 
 1. Keelin, T. W. (2016). The metalog distributions. Decision Analysis 13, 243–277. [doi:10.1287/deca.2016.0338](https://doi.org/10.1287/deca.2016.0338)
-2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+2. Keelin, T. W. & Powley, B. W. (2011). Quantile-Parameterized Distributions. Decision Analysis 8, 206–219. [doi:10.1287/deca.1110.0213](https://doi.org/10.1287/deca.1110.0213)
+3. Keelin, T. W., Chrisman, L. & Savage, S. L. (2019). The Metalog Distributions and Extremely Accurate Sums of Lognormals in Closed Form. Proceedings of the Winter Simulation Conference, 3074–3085.
+4. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)

@@ -232,7 +232,19 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
   - φ was written back to p;
   - the clipping changed the sign of K;
   - the potential function lacked the factor 1/x;
-  - the g(r) grid was wrong.
+  - the g(r) grid was wrong;
+  - **not fixed in C (found 2026-12-23 by the comparison with SasView's two_yukawa):** for many parameter sets the
+    reduced degree-22 polynomial (`2Y_TwoYukawa.c`, `TY_ReduceNonlinearSystem`, `TY_SolveEquations`) has no real root at the
+    physical solution, even in 80-digit arithmetic, and the code returns an unphysical root. For φ = 0.1, K₁ = 2,
+    λ₁ = 0.3, K₂ → 0, S(0) is 8.08 instead of 4.54 (the one-Yukawa value); for φ = 0.2, K₁ = 1, λ₁ = 1/3, K₂ = −0.5,
+    λ₂ = 1, S(qσ = 0.192) is 0.101 instead of 0.147. The numerical OZ/MSA solution (`pysasfit.oz`) confirms the
+    values of sasmodels' two_yukawa (Liu, Chen & Chen's algorithm). The Python port now solves with both algorithms
+    and keeps the solution with g(r) ≈ 0 inside the core (agreement with sasmodels 10⁻⁷); without sasmodels it warns
+    when no physical solution is found.
+    Jscatter's `sf.twoYukawa` is a Python version of the same NCNR code (Liu's Matlab, Henning's C) and gives the
+    identical wrong values (S(0) = 8.32 and S(0.192) = 0.0993 for the two cases above). In 200 random parameter sets,
+    124 with a physical OZ/MSA solution, the old code and Jscatter are wrong in 15 and find no root in 7; the new port
+    agrees with OZ/MSA in all 124.
 - **Multi-lamellar structure factors:**
   - the `_sum` weights were not normalised (S scaled by 0.96 for |N| ≥ 5 and up to 8 for |N| → 1);
   - the `_sd` integral was not divided by the weight of the truncated Gaussian;
@@ -302,6 +314,9 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 - ff_triax_ellip_shell_sq_baba_ahmed_1: r_ref = c·α is passed to sq_baba_ahmed_syl, which multiplies it by α again (r_eff = c α², η_eff = φ c³ α⁶/(abc)); variant 2 scales once. Is the double scaling intended?
 - ff_generalized_form_factor: the parameter γ (p[4]) is not used by the C code. Remove it, or should it enter as q^(−γ) like in the lesser generalized form factors?
 - ff_vesicle_peg_piecew_const_thin_approx and ff_vesicle_peg_gaussian_thin_approx are copies of ff_vesicle_peg_piecew_const (no approximation implemented). Implement, or remove from the menu?
+- sq_two_yukawa (C): replace the root search of `2Y_TwoYukawa.c` by Liu, Chen & Chen's algorithm (TYSQ22, as in
+  sasmodels) or check g(r) < 0 inside the core for every root, as the Python port does? The clamp |K| ≥ 10⁻³ (sasmodels
+  10⁻⁴) also makes K₂ → 0 differ from one_yukawa by 0.5 %.
 - ff_paracryst_hex_cyl_perp/_rnd (version ≤ 0): below q₀ = 7.061e-5 a² − 0.007413 a + 0.2465 the lattice factor is evaluated at q₀ (empirical cut, unit-dependent). Keep as default?
 
 ## Errors in the SASfit manual
@@ -325,3 +340,6 @@ chapters is in preparation.
 - **Multi-lamellar size distributions:** the weights are normalised.
 - **Mass fractal with nearest neighbours:** z_A contains ∫r^{D−1}e^{−r/ξ}dr = ξ^D Γ(D, 2R/ξ), not ∫e^{−r/ξ}dr.
 - **Combs:** λ is the fraction of segments in the backbone, not a density of side chains.
+- **Sphere (sasfit.bib):** `Rayleigh1914` is "On the Theory of Long Waves and Bores" (Proc. R. Soc. A 90, 324); the
+  form factor of the sphere is Rayleigh (1911), Proc. R. Soc. Lond. A 84, 25–46, doi:10.1098/rspa.1911.0008.
+- **sasfit.bib:** `Olivero1977` has the title "Emical fits to the Voigt line width"; it is "Empirical fits …".

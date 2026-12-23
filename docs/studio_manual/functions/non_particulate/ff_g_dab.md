@@ -104,7 +104,10 @@ I = f.intensity(q, p)
 ## References
 
 1. Debye, P., Anderson, H. R. & Brumberger, H. (1957). Scattering by an inhomogeneous solid. II. The correlation function and its application. J. Appl. Phys. 28, 679–683. [doi:10.1063/1.1722830](https://doi.org/10.1063/1.1722830)
-2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+2. Andersson, R., van Heijkamp, L. F., de Schepper, I. M. & Bouwman, W. G. (2008). Analysis of spin-echo small-angle neutron scattering measurements. Journal of Applied Crystallography 41, 868–885. [doi:10.1107/s0021889808026770](https://doi.org/10.1107/s0021889808026770)
+3. Hunter, M., Backman, V., Popescu, G., Kalashnikov, M., Boone, C. W., Wax, A. et al. (2006). Tissue Self-Affinity and Polarized Light Scattering in the Born Approximation: A New Model for Precancer Detection. Physical Review Letters 97, 138102. [doi:10.1103/physrevlett.97.138102](https://doi.org/10.1103/physrevlett.97.138102)
+4. Klimeš, L. (2002). Correlation Functions of Random Media. Pure and Applied Geophysics 159, 1811–1831. [doi:10.1007/s00024-002-8710-2](https://doi.org/10.1007/s00024-002-8710-2)
+5. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 

@@ -87,7 +87,9 @@ I = f.intensity(q, p)
 ## References
 
 1. Beaucage, G. (1996). Small-angle scattering from polymeric mass fractals of arbitrary mass-fractal dimension. J. Appl. Cryst. 29, 134–146. [doi:10.1107/S0021889895011605](https://doi.org/10.1107/S0021889895011605)
-2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+2. Beaucage, G. (1995). Approximations Leading to a Unified Exponential/Power-Law Approach to Small-Angle Scattering. Journal of Applied Crystallography 28, 717–728. [doi:10.1107/s0021889895005292](https://doi.org/10.1107/s0021889895005292)
+3. Dozier, W. D., Huang, J. S. & Fetters, L. J. (1991). Colloidal nature of star polymer dilute and semidilute solutions. Macromolecules 24, 2810–2814. [doi:10.1021/ma00010a026](https://doi.org/10.1021/ma00010a026)
+4. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 

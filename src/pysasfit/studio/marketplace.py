@@ -5,7 +5,10 @@ The marketplace has no programming interface; this module reads its web pages:
 
 * ``/models/?page=N`` (and ``/models/<category>/?page=N``): a table with the columns Name (link ``/models/<id>/``),
   Description, Category, Upload Date, Author, Score, Verified;
-* ``/models/<id>/``: the model page, with links ``/uploads/<n>`` to the model's files (``.py``, ``.c``, data).
+* ``/models/<id>/``: the model page, with links ``/uploads/<n>`` to the model's files (``.py``, ``.c``, data);
+* ``/uploads/<n>``: a "View File" page that shows the file and has a Download button linking to the raw file
+  (``/uploads/uploaded_models/<name>``). :func:`download` follows that link; until 2026-12-23 it saved the HTML page
+  itself, which SasView and pySASstudio cannot load (:func:`repair_downloads` fixes such files).
 
 ::
 
@@ -19,6 +22,8 @@ say they cannot fix contributed models. The download keeps the files as they are
 
 from __future__ import annotations
 
+import glob
+import html
 import os
 import re
 import urllib.parse
@@ -26,8 +31,8 @@ import urllib.request
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
-__all__ = ["BASE_URL", "CATEGORIES", "MarketModel", "download", "list_models", "model_files", "parse_list",
-           "parse_model_page"]  # fmt: skip
+__all__ = ["BASE_URL", "CATEGORIES", "MarketModel", "code_from_view_page", "download", "is_html", "list_models",
+           "model_files", "parse_list", "parse_model_page", "raw_file_url", "repair_downloads"]  # fmt: skip
 
 BASE_URL = "https://marketplace.sasview.org"
 CATEGORIES = ("cylinder", "dls", "ellipsoid", "lamellae", "other", "paracrystal", "parallelepiped",
@@ -35,6 +40,10 @@ CATEGORIES = ("cylinder", "dls", "ellipsoid", "lamellae", "other", "paracrystal"
 TIMEOUT = 30.0
 _MODEL_LINK = re.compile(r"/models/(\d+)/?$")
 _UPLOAD_LINK = re.compile(r"/uploads/(\d+)/?$")
+# the Download button of a "View File" page: <a href="/uploads/uploaded_models/x.py" ...><span class="glyphicon
+# glyphicon-download"></span> Download</a>
+_DOWNLOAD_LINK = re.compile(r'<a\s[^>]*href="([^"]+)"[^>]*>\s*<span[^>]*glyphicon-download', re.IGNORECASE)
+_CODE_BLOCK = re.compile(r"<pre>\s*<code[^>]*>(.*?)</code>\s*</pre>", re.DOTALL | re.IGNORECASE)
 
 
 @dataclass
@@ -222,10 +231,48 @@ def model_files(model_id, opener=None):
     return parse_model_page(html)
 
 
+def is_html(data):
+    """True if ``data`` (bytes or str) is an HTML page rather than a source file."""
+    head = data[:512] if isinstance(data, (bytes, bytearray)) else data[:512].encode("utf-8", "replace")
+    head = head.lstrip().lower()
+    return head.startswith((b"<!doctype html", b"<html"))
+
+
+def raw_file_url(page, base=BASE_URL):
+    """The URL of the raw file on a marketplace "View File" page (its Download button), or None."""
+    m = _DOWNLOAD_LINK.search(page)
+    return urllib.parse.urljoin(base + "/", html.unescape(m.group(1))) if m else None
+
+
+def code_from_view_page(page):
+    """The file text shown on a marketplace "View File" page (``<pre><code>``, HTML entities decoded), or None.
+    Fallback only: the page may not show every character of the file as stored (e.g. escape sequences)."""
+    m = _CODE_BLOCK.search(page)
+    return html.unescape(m.group(1)) if m else None
+
+
+def _fetch_source(url, opener=None):
+    """The bytes of the source file behind ``url``: the raw file if ``url`` is a "View File" page."""
+    data = _get(url, opener)
+    if not is_html(data):
+        return data
+    page = data.decode("utf-8", "replace")
+    raw = raw_file_url(page)
+    if raw and raw != url:
+        data = _get(raw, opener)
+        if not is_html(data):
+            return data
+    code = code_from_view_page(page)
+    if code is None:
+        raise ValueError(f"{url}: the marketplace returned an HTML page instead of the file")
+    return code.encode("utf-8")
+
+
 def download(model_id, folder=None, opener=None, overwrite=False, kinds=(".py", ".c", ".h")):
     """Download the source files of a marketplace model into ``folder`` (default: the SasView plugin download folder
-    :func:`pysasfit.studio.paths.sasview_download_dir`). Files that exist are kept unless ``overwrite``.
-    Returns the paths written (existing ones included). Raises ValueError if the model has no ``.py`` file."""
+    :func:`pysasfit.studio.paths.sasview_download_dir`). Files that exist are kept unless ``overwrite`` (an existing
+    file that is an HTML page from an earlier download is always replaced). Returns the paths written (existing ones
+    included). Raises ValueError if the model has no ``.py`` file."""
     from . import paths
 
     files, _verified, _text = model_files(model_id, opener)
@@ -237,11 +284,56 @@ def download(model_id, folder=None, opener=None, overwrite=False, kinds=(".py", 
     out = []
     for name, url in files:
         target = os.path.join(folder, os.path.basename(name))
-        if overwrite or not os.path.exists(target):
-            data = _get(url, opener)
+        if overwrite or not os.path.exists(target) or _file_is_html(target):
+            data = _fetch_source(url, opener)
             tmp = target + ".part"
             with open(tmp, "wb") as fh:
                 fh.write(data)
             os.replace(tmp, target)
         out.append(target)
+    return out
+
+
+def _file_is_html(path):
+    try:
+        with open(path, "rb") as fh:
+            return is_html(fh.read(512))
+    except OSError:
+        return False
+
+
+def repair_downloads(folder=None, opener=None, online=True, kinds=(".py", ".c", ".h")):
+    """Repair source files that an earlier download saved as marketplace "View File" pages (HTML): with ``online``
+    the raw file is fetched through the page's Download link; otherwise, or if that fails, the text shown on the page
+    is extracted. ``folder``: default the download folder. Returns ``[(path, how)]`` with how = "downloaded",
+    "extracted" or "failed: <reason>"."""
+    from . import paths
+
+    folder = folder or paths.sasview_download_dir()
+    out = []
+    for fn in sorted(glob.glob(os.path.join(folder, "*"))):
+        if os.path.splitext(fn)[1].lower() not in kinds or not _file_is_html(fn):
+            continue
+        with open(fn, encoding="utf-8", errors="replace") as fh:
+            page = fh.read()
+        data, how = None, ""
+        raw = raw_file_url(page)
+        if online and raw:
+            try:
+                got = _get(raw, opener)
+                if not is_html(got):
+                    data, how = got, "downloaded"
+            except Exception as exc:  # noqa: BLE001 -- fall back to the text of the page
+                how = f"download failed ({exc}); "
+        if data is None:
+            code = code_from_view_page(page)
+            if code is None:
+                out.append((fn, "failed: no file text on the page"))
+                continue
+            data, how = code.encode("utf-8"), how + "extracted"
+        tmp = fn + ".part"
+        with open(tmp, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, fn)
+        out.append((fn, how))
     return out

@@ -125,3 +125,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for Nagg = p[0]
 ## See also
 
 {ref}`ff_cyl_chains_rw_`, {ref}`ff_cyl_chains_rw__rc`, {ref}`ff_sphere_chains_rw_`, {ref}`ff_cylinder`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_cyl_chains_rw__nagg` and {ref}`ff_cyl_chains_rw_` are the same micelle in two parametrisations.

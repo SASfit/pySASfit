@@ -115,7 +115,7 @@ Left: pair potential U(r) in units of k_BT. Middle: Mayer function f(r) = exp(�
 
 | quantity | value | remark |
 |---|---:|---|
-| S(q → 0) | 0.3364 | isothermal compressibility |
+| S(q → 0) | 0.1856 | isothermal compressibility |
 | main peak position q* | 0.05441 |  |
 | main peak height S(q*) | 1.077 |  |
 | second virial coefficient B₂ | 6.066e+06 | −2π ∫ f(r) r² dr |
@@ -154,3 +154,8 @@ S = f.intensity(q, p)
 ## See also
 
 {ref}`sq_RMSA`, {ref}`sq_two_yukawa`, {ref}`sq_clusteryukawa`, {ref}`sq_hard_sphere__py_`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`sq_two_yukawa` with $K_2 \to 0$ is {ref}`sq_one_yukawa` (5·10⁻³ at $|K_2| = 10^{-3}$, the smallest value the code accepts).
+- {ref}`sq_one_yukawa` with K → 0 is {ref}`sq_hard_sphere__py_` (6·10⁻⁴ at |K| = 10⁻³, the smallest value the code accepts).

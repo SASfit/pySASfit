@@ -113,3 +113,7 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_ringpolymerBMB`, {ref}`ff_ringpolymerBZ`, {ref}`ff_mmemberedtwistedring`, {ref}`ff_daisylikering`, {ref}`ff_gauss`, {ref}`ff_generalized_gaussian_coil`
+
+The same model in other packages:
+
+- pySEBpolymers `GaussianLoop`: same model

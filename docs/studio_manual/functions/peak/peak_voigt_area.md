@@ -105,4 +105,8 @@ y = f.intensity(x, p)  # f(x)
 ## References
 
 1. Johnson, N. L., Kotz, S. & Balakrishnan, N. (1994, 1995). Continuous Univariate Distributions, Vols. 1 and 2, 2nd ed. New York: Wiley.
-2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+2. David, W. I. F. (1986). Powder diffraction peak shapes. Parameterization of the pseudo-Voigt as a Voigt function. Journal of Applied Crystallography 19, 63–64. [doi:10.1107/s0021889886089999](https://doi.org/10.1107/s0021889886089999)
+3. Ida, T., Ando, M. & Toraya, H. (2000). Extended pseudo-Voigt function for approximating the Voigt profile. Journal of Applied Crystallography 33, 1311–1316. [doi:10.1107/s0021889800010219](https://doi.org/10.1107/s0021889800010219)
+4. Liu, Y., Lin, J., Huang, G., Guo, Y. & Duan, C. (2001). Simple empirical analytical approximation to the Voigt profile. Journal of the Optical Society of America B 18, 666. [doi:10.1364/josab.18.000666](https://doi.org/10.1364/josab.18.000666)
+5. Olivero, J. J. & Longbothum, R. L. (1977). Empirical fits to the Voigt line width: A brief review. Journal of Quantitative Spectroscopy and Radiative Transfer 17, 233–236. [doi:10.1016/0022-4073(77)90161-3](https://doi.org/10.1016/0022-4073(77)90161-3)
+6. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)

@@ -113,7 +113,10 @@ y = f.intensity(x, p)  # f(x)
 ## References
 
 1. Maier, W. & Saupe, A. (1959). Eine einfache molekular-statistische Theorie der nematischen kristallinflüssigen Phase. Teil I. Z. Naturforsch. A 14, 882–889.
-2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+2. Fan, S. M., Luckhurst, G. R. & Picken, S. J. (1994). A deuterium nuclear magnetic resonance investigation of orientational order and director kinetics in aramid solutions. The Journal of Chemical Physics 101, 3255–3267. [doi:10.1063/1.467573](https://doi.org/10.1063/1.467573)
+3. Makarova, V. V., Tolstykh, M. Yu., Picken, S. J., Mendes, E. & Kulichikhin, V. G. (2013). Rheology–Structure Interrelationships of Hydroxypropylcellulose Liquid Crystal Solutions and Their Nanocomposites under Flow. Macromolecules 46, 1144–1157. [doi:10.1021/ma301095t](https://doi.org/10.1021/ma301095t)
+4. Picken, S. J., Aerts, J., Visser, R. & Northolt, M. G. (1990). Structure and rheology of aramid solutions: x-ray scattering measurements. Macromolecules 23, 3849–3854. [doi:10.1021/ma00218a021](https://doi.org/10.1021/ma00218a021)
+5. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 

@@ -173,8 +173,18 @@ F = f.amplitude(q, p)  # scattering amplitude
 
 1. Wuttke, J. (2017/2021). Numerically stable form factor of any polygon and polyhedron. arXiv:1703.00255; J. Appl. Cryst. 54, 580–587. [doi:10.1107/S1600576721001461](https://doi.org/10.1107/S1600576721001461)
 2. Pedersen, J. S. (1997). Analysis of small-angle scattering data from colloids and polymer solutions: modeling and least-squares fitting. Adv. Colloid Interface Sci. 70, 171–210. [doi:10.1016/S0001-8686(97)00312-6](https://doi.org/10.1016/S0001-8686(97)00312-6)
-3. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+3. Li, X., Shew, C.-Y., He, L., Meilleur, F., Myles, D. A. A., Liu, E. et al. (2011). Scattering functions of Platonic solids. Journal of Applied Crystallography 44, 545–557. [doi:10.1107/s0021889811011691](https://doi.org/10.1107/s0021889811011691)
+4. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 
-{ref}`ff_cylinder_opo`
+{ref}`ff_cylinder_opo`, `ff_ba_plat_octahedron`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_octahedra__opo_random_` is the regular octahedron `ff_ba_plat_octahedron` with edge a.
+
+The same model in other packages:
+
+- SasView `truncated_octahedron` (for `ff_octahedra__opo_random_`): same with no truncation, a = √2 radius_a
+- SasView marketplace `octahedron_truncated` (for `ff_octahedra__opo_random_`): same with t = 1

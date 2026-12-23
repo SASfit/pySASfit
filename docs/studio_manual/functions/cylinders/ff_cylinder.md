@@ -112,4 +112,16 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R = p[0]
 
 ## See also
 
-{ref}`ff_longcylinder`, {ref}`ff_disc`, {ref}`ff_rod`, {ref}`ff_cylshell1`, {ref}`ff_cylinder_opo`
+{ref}`ff_longcylinder`, {ref}`ff_disc`, {ref}`ff_rod`, {ref}`ff_cylshell1`, {ref}`ff_cylinder_opo`, {ref}`ff_cylinder_opo_random`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_cylshell1` with t = 0 is {ref}`ff_cylinder`.
+- {ref}`ff_cylinder_opo_random` is {ref}`ff_cylinder` with R = a, L = 2νa.
+- {ref}`ff_longcylinder` is Porod's approximation of {ref}`ff_cylinder` for L ≫ R: better than $1.3\cdot10^{-4}$ for qR < 3 at L/R = 20; up to 8 % (L/R = 20), 0.8 % (50), 0.1 % (100) in the minima up to qR = 30.
+
+The same model in other packages:
+
+- SasView `cylinder`: same model
+- SasView marketplace `long_cylinder`: same (501-point quadrature)
+- pySCAtter `Cylinder`: same (L = 2νR)

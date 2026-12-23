@@ -85,4 +85,8 @@ S = f.intensity(q, p)
 
 ## References
 
-1. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+1. Burchard, W. (1977). Particle Scattering Factors of Some Branched Polymers. Macromolecules 10, 919–927. [doi:10.1021/ma60059a008](https://doi.org/10.1021/ma60059a008)
+2. Burchard, W. & Schweins, R. (2015). Branched conformational properties of macromolecules in close relation to chemical synthesis. I. Unperturbed structures. The Journal of Chemical Physics 143, 114906. [doi:10.1063/1.4928962](https://doi.org/10.1063/1.4928962)
+3. Burchard, W., Schweins, R. & Werner, M. (2015). Branched conformational properties of macromolecules in close relation to chemical synthesis. II. Influence of excluded volume interactions. The Journal of Chemical Physics 143, 114907. [doi:10.1063/1.4928963](https://doi.org/10.1063/1.4928963)
+4. Kajiwara, K., Burchard, W. & Gordon, M. (1970). Angular distribution of rayleigh scattering from randomly branched polycondensates. British Polymer Journal 2, 110–115. [doi:10.1002/pi.4980020203](https://doi.org/10.1002/pi.4980020203)
+5. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)

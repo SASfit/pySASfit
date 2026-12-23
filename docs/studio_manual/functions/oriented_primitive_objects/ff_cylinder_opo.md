@@ -195,3 +195,7 @@ F = f.amplitude(q, p)  # scattering amplitude
 ## See also
 
 {ref}`ff_cylinder`, {ref}`ff_parallelepiped_opo`, {ref}`ff_ellipsoid_opo`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_cylinder_opo_random` is {ref}`ff_cylinder` with R = a, L = 2νa.

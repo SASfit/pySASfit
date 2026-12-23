@@ -9,7 +9,7 @@ pysasfit-studio tree [ff|sq|sd]          # menu tree of the functions (groups fr
 pysasfit-studio new-plugin my_gauss [--dir DIR]
 pysasfit-studio plugin-wizard [DESCRIPTION.wizard.json]   # the plugin wizard (needs PySide6)
 pysasfit-studio plugins [--reload]                       # Python plugins and SasView plugin models found
-pysasfit-studio marketplace [--category C] [--download ID ...] [--overwrite]   # SasView marketplace
+pysasfit-studio marketplace [--category C] [--download ID ...] [--overwrite] [--repair]   # SasView marketplace
 pysasfit-studio sasview-adapter ff_sphere [--dir DIR]
 pysasfit-studio profiles OUTDIR [--source SASfitGit/src/plugins]
 pysasfit-studio install-binaries SOURCE [--dest DIR] [--frolov]
@@ -168,6 +168,12 @@ def _plugin_commands(a):
         return 1 if errors else 0
     from . import marketplace
 
+    if getattr(a, "repair", False):
+        fixed = marketplace.repair_downloads()
+        for fn, how in fixed:
+            print(f"{how:12s} {fn}")
+        print(f"{len(fixed)} file(s) saved as HTML pages repaired" if fixed else "nothing to repair")
+        return 1 if any(how.startswith("failed") for _fn, how in fixed) else 0
     if a.download:
         for mid in a.download:
             print("\n".join(marketplace.download(mid, overwrite=a.overwrite)))
@@ -246,6 +252,8 @@ def main(argv=None):
     s.add_argument("--category")
     s.add_argument("--download", nargs="+", type=int, metavar="ID")
     s.add_argument("--overwrite", action="store_true")
+    s.add_argument("--repair", action="store_true",
+                   help="replace files that an older download saved as HTML pages by the raw files")
     sub.add_parser("status")
     sub.add_parser("menu")
     a = ap.parse_args(args)

@@ -100,7 +100,9 @@ F = f.amplitude(q, p)  # scattering amplitude
 
 ## References
 
-1. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+1. Kawaguchi, T. (2001). Radii of gyration and scattering functions of a torus and its derivatives. Journal of Applied Crystallography 34, 580–584. [doi:10.1107/s0021889801009517](https://doi.org/10.1107/s0021889801009517)
+2. Förster, S., Hermsdorf, N., Leube, W., Schnablegger, H., Regenbrecht, M., Akari, S. et al. (1999). Fusion of Charged Block Copolymer Micelles into Toroid Networks. The Journal of Physical Chemistry B 103, 6657–6668. [doi:10.1021/jp990076l](https://doi.org/10.1021/jp990076l)
+3. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 

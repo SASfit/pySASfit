@@ -291,9 +291,20 @@ def write(sheet, spec, out_dir, *, rel_fig="fig"):
         L += ["## History", ""] + [f"- {t}" for t in sheet.history] + [""]
     if sheet.references:
         L += ["## References", ""] + [f"{k}. {r.markdown()}" for k, r in enumerate(sheet.references, 1)] + [""]
+    if sheet.see_also or sheet.relations or sheet.counterparts:
+        L += ["## See also", ""]
     if sheet.see_also:
-        L += ["## See also", "", ", ".join(f"{{ref}}`{s}`" if s in _KNOWN else f"`{s}`" for s in sheet.see_also),
-              ""]  # fmt: skip
+        L += [", ".join(_link(s) for s in sheet.see_also), ""]
+    if sheet.relations:
+        L += ["Cross-checked relations (regression tests of pySASfit):", ""]
+        L += [f"- {text.replace('{a}', _link(a)).replace('{b}', _link(b))}" for a, b, text in sheet.relations] + [""]
+    if sheet.counterparts:
+        L += ["The same model in other packages:", ""]
+        for fn, pkg, model, remark in sheet.counterparts:
+            who = "" if fn == name else f" (for `{fn}`)"
+            label = model if " " in model else f"`{model}`"
+            L += [f"- {pkg} {label}{who}: {remark}"]
+        L += [""]
     path = os.path.join(out_dir, f"{name}.md")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(L))
@@ -316,3 +327,8 @@ def write_variant(name, title, main, main_title, out_dir):
 
 
 _KNOWN: set = set()  # names that have a sheet in this run (filled by the generator; others are plain code)
+
+
+def _link(name):
+    """{ref} link to the sheet of a function of this run, plain code otherwise."""
+    return f"{{ref}}`{name}`" if name in _KNOWN else f"`{name}`"

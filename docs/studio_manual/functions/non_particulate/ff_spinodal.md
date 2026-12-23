@@ -110,3 +110,7 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_teubner_strey`
+
+The same model in other packages:
+
+- SasView `spinodal`: same up to the scale

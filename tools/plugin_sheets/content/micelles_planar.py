@@ -92,9 +92,12 @@ be copolymers).
 
 SEB_TEXT = r"""
 **Check against the scattering equations** (pySEBpolymers: a solid spherical shell $R \pm L_c/2$ with $N/2$ Gaussian
-polymers attached by one end on its inner and $N/2$ on its outer surface, $d = 0$). The local planar factorisation
-deviates by less than 1 % (largest in the minima, $q \approx 1$ nm⁻¹ for $L_c = 4$, $R_g = 2$ nm), independent of $R$
-between 30 and 60 nm; $I(0)$ agrees to $2\cdot10^{-6}$.
+polymers attached by one end on its inner and $N/2$ on its outer surface, $d = 0$). $I(0)$ is the same. The local
+planar factorisation puts exact zeros where $\sin(qR) = 0$ and where the bilayer amplitude vanishes; the exact
+intensity is small but finite there, so close to these minima the relative deviation is large (up to 25 % for
+$L_c = 4$, $R_g = 2$, $R = 30$–60 nm). Between the minima the two agree to 2–6 % when the corona dominates the
+contrast, but differ by up to 15 % next to the bilayer minimum when the core does ($V_{\rm core}\Delta\eta_{\rm core}$
+7 times $V_{\rm brush}\Delta\eta_{\rm brush}$).
 """
 
 NAMES = {"disc": ("ff_disc_chain_rw", {"plain": "_", "lc": "__lc", "nagg": "__nagg"}),

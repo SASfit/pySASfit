@@ -157,3 +157,11 @@ S = f.intensity(q, p)
 ## See also
 
 {ref}`sq_sticky_hard_sphere`, {ref}`sq_thin_square_well_potential`, {ref}`sq_hard_sphere_hard_shell_py`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`sq_sticky_hard_sphere_2` with Δ = 0 is {ref}`sq_sticky_hard_sphere`.
+
+The same model in other packages:
+
+- SasView `stickyhardsphere`: same with Δ = 2Rε/(1 − ε)

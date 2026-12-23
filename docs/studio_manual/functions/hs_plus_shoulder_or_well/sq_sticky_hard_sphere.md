@@ -171,3 +171,8 @@ S = f.intensity(q, p)
 ## See also
 
 {ref}`sq_sticky_hard_sphere_2`, {ref}`sq_thin_square_well_potential`, {ref}`sq_hard_sphere__py_`, {ref}`sq_square_well_potential`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`sq_sticky_hard_sphere` tends to {ref}`sq_hard_sphere__py_` for τ → ∞.
+- {ref}`sq_sticky_hard_sphere_2` with Δ = 0 is {ref}`sq_sticky_hard_sphere`.

@@ -84,3 +84,7 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_g_dab`, {ref}`ff_broad_peak`
+
+The same model in other packages:
+
+- SasView `lorentz`: same model

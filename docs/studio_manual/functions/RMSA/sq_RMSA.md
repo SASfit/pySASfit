@@ -139,3 +139,11 @@ S = f.intensity(q, p)
 ## See also
 
 {ref}`sq_one_yukawa`, {ref}`sq_two_yukawa`, {ref}`sq_hard_sphere__py_`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`sq_RMSA` for zero charge is {ref}`sq_hard_sphere__py_` (the MSA of hard spheres is PY).
+
+The same model in other packages:
+
+- SasView `hayter_msa`: same, within 10⁻⁵

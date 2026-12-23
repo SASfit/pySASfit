@@ -94,4 +94,14 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for A = p[0]
 
 ## See also
 
-{ref}`ff_parallelepiped_opo`, {ref}`ff_hexahedra__opo_random_`
+{ref}`ff_parallelepiped_opo`, {ref}`ff_hexahedra__opo_random_`, {ref}`ff_parallelepiped_opo_random`, `ff_ba_box`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_parallelepiped_opo_random` is {ref}`ff_parallelepiped_abc` with the half edges a, μa, νa.
+- `ff_ba_box` and {ref}`ff_parallelepiped_abc` are the same box.
+
+The same model in other packages:
+
+- SasView `parallelepiped`: same model
+- pySCAtter `Parallelepiped`: same (edges 2R, 2bR, 2cR)

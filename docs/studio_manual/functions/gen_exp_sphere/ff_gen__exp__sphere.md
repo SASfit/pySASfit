@@ -111,7 +111,8 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for Rg = p[0]
 
 ## References
 
-1. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+1. Hofstadter, R. (1956). Electron Scattering and Nuclear Structure. Reviews of Modern Physics 28, 214–254. [doi:10.1103/revmodphys.28.214](https://doi.org/10.1103/revmodphys.28.214)
+2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
 
 ## See also
 

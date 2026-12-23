@@ -195,4 +195,16 @@ F = f.amplitude(q, p)  # scattering amplitude
 
 ## See also
 
-{ref}`ff_cylinder_opo`
+{ref}`ff_cylinder_opo`, {ref}`ff_ellipsoid_opo_random`, {ref}`ff_superquadrics_opo_random`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_superellipsoid_opo_random` with ε₁ = ε₂ = 1 is {ref}`ff_ellipsoid_opo_random`.
+- {ref}`ff_superquadrics_opo_random` is {ref}`ff_superellipsoid_opo_random` with p = ε₂, q = ε₁.
+
+The same model in other packages:
+
+- SasView `superball` (for `ff_superellipsoid_opo_random`): ε₁ = ε₂ = 1/p, a = L/2; sasmodels' fixed orientation quadrature is 2–7·10⁻³ off at qL ≈ 20 (also for p = 1, the sphere)
+- pySCAtter `Superball` (for `ff_superellipsoid_opo_random`): ε₁ = ε₂ = 2/p (pySCAtter's p = 2 is the sphere); the default tables are 4·10⁻³ off in the minima at qR ≈ 14
+- pySCAtter `SuperEllipsoid` (for `ff_superellipsoid_opo_random`): k = 2/ε₁, ε₂ = 1, α = 0
+- pySCAtter `LensDumbbell` (for `ff_superellipsoid_opo_random`): α = 0, k = 2/ε₁, ε₂ = 1

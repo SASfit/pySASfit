@@ -294,8 +294,12 @@ $P_{\rm rod}(x) = 2\,\mathrm{Si}(x)/x - \sin^2(x/2)/(x/2)^2$ is the thin-rod for
     if kind == "chains":
         math_ += r"""
 **Check against the scattering equations** (pySEBpolymers: a solid cylinder of length $H$ with $N$ Gaussian polymers
-attached by one end on its mantle, $d = 0$). The factorisation is an approximation; for $H = 400$ nm, $R = 5$ nm,
-$R_g = 3$ nm the deviation is below 0.8 % (0.3 % for $H = 2000$ nm), largest at $qR_g \approx 2$.
+attached by one end on its mantle, $d = 0$). The factorisation is an approximation. It is good where the corona
+dominates: for $H = 400$ nm, $R = 5$ nm, $R_g = 3$ nm and $N = 300$ chains of $V_{\rm brush} = 200$ nm³ the deviation is
+below 1 % (0.5 % for $H = 2000$ nm). Close to the zeros of the cross-section amplitudes it is larger, because the
+exact orientation average fills them in by a fraction of order $1/(qH)$: with a dominant core ($N = 30$ chains of
+$V_{\rm brush} = 20$ nm³) the rod model is up to a factor 2 too low in the first minimum ($qR \approx 3.8$). The finite cylinder
+(`ff_cyl_chains_rw_`) is exact.
 
 **Forward scattering.** $I(0) = N^2(b_c + b_b)^2$.
 """
