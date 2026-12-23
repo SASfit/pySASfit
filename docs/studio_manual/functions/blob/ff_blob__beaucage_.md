@@ -24,6 +24,13 @@
 
 Internal (blob) scattering terms that add the high-q power law of polymer segments to a particle form factor: Beaucage's erf-cut power law and the excluded-volume blob terms of dendrimers and stars.
 
+## Sketch
+
+:::{image} fig/ff_blob__beaucage__sketch.svg
+:alt: sketch of Blob scattering (Beaucage, dendrimer, star)
+:width: 360px
+:::
+
 ## Mathematics
 
 **Beaucage:** $I = c_P\big(\mathrm{erf}^3(qR_g/\sqrt6)/q\big)^P$ (0 at q = 0).

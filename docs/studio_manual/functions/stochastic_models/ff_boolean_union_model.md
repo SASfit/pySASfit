@@ -24,6 +24,15 @@
 
 Two-phase media made of randomly placed, overlapping spheres with log-normal radii (Boolean model: the union of the spheres, or the intersection of two such phases), and the dead-leaves model of sequentially deposited spheres.
 
+## Sketch
+
+:::{figure} fig/sasfit_nonparticular_boolean_union_3D.png
+:alt: Boolean model
+:width: 520px
+
+Boolean model: overlapping spheres at increasing volume fraction. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $I(q) = {\rm Scale}\int_0^\infty 4\pi r^2\gamma(r)\frac{\sin qr}{qr}\mathrm dr$ with

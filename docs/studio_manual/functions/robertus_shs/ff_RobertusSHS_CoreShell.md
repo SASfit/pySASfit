@@ -24,6 +24,13 @@
 
 Intensity of polydisperse adhesive (sticky) hard spheres from the multicomponent Percus–Yevick solution (Robertus et al., Perram & Smith), with core-shell or fuzzy-sphere particles; the size distribution is discretised into classes.
 
+## Sketch
+
+:::{image} fig/ff_RobertusSHS_CoreShell_sketch.svg
+:alt: sketch of Polydisperse sticky hard spheres (Robertus)
+:width: 360px
+:::
+
 ## Mathematics
 
 The size distribution is discretised into nclass classes (number fractions $x_i$) on a log-spaced grid; the

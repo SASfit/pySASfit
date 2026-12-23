@@ -22,6 +22,22 @@
 
 Core-shell cylinder with a fixed orientation in the lab frame (2D detector pattern), e.g. rods aligned by flow or a field.
 
+## Sketch
+
+:::{figure} fig/sasfit_cylindrical_obj_cylshell2D.png
+:alt: Core-shell cylinder in section
+:width: 420px
+
+Core-shell cylinder in section: core radius R, shell thickness t, length L; left the shell on the mantle only, right also on the end caps. (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_cylindrical_obj_partly_aligned_cylinders.png
+:alt: Orientation of the cylinder axis n (polar angle θ, azimuth φ) and of q on the detector (ψ)
+:width: 440px
+
+Orientation of the cylinder axis n (polar angle θ, azimuth φ) and of q on the detector (ψ). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 The cylinder axis is $\hat{\mathbf u} = (\sin\theta\cos\varphi, \cos\theta, \sin\theta\sin\varphi)$ and

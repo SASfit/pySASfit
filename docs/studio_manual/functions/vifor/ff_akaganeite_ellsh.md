@@ -22,6 +22,15 @@
 
 Contrast-variation model for akaganeite (β-FeOOH) nanoparticles: a core-shell spheroid whose core and shell SLDs follow from their H and D values and the D₂O content of the solvent, with exchangeable solvent fractions.
 
+## Sketch
+
+:::{figure} fig/sasfit_Ellipsoid_ellipsoidalShell.png
+:alt: Core-shell spheroid in section
+:width: 360px
+
+Core-shell spheroid in section: core semi-axes R_p (polar) and R_e (equatorial), shell thickness t; rotation about the polar axis. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $\eta_{\rm solv} = (D\,\eta_{D_2O} + (100-D)\eta_{H_2O})/100$ with $\eta_{D_2O} = 6.3884\cdot10^{10}$,

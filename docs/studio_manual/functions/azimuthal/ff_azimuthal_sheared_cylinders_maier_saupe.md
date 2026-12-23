@@ -33,6 +33,22 @@
 
 The intensity of the sheared core-shell cylinders or spheroids along a ring of fixed Q as a function of the detector angle ψ, for fitting azimuthal profiles (e.g. extracted from a 2D pattern in a q band).
 
+## Sketch
+
+:::{figure} fig/sasfit_manual_shear_cuette_SANS_geometry.png
+:alt: Couette shear cell
+:width: 420px
+
+Couette shear cell: flow direction x (ψ = 0), shear gradient y along the beam, cylinder axis at the angles θ, φ. (Figure from the SASfit manual.)
+:::
+
+:::{figure} fig/sasfit_manual_sheared_cylinders_n_phi0.png
+:alt: Rods aligned in the flow of a Couette cell and the anisotropic pattern on the detector
+:width: 560px
+
+Rods aligned in the flow of a Couette cell and the anisotropic pattern on the detector. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $I(\psi) = I_{\rm sheared}(Q, \psi)$ of {ref}`ff_sheared_cylinders__maier_saupe_` (shape `cylinders`) or

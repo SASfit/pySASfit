@@ -23,6 +23,15 @@
 
 Beaucage's unified equation for a structural level (Guinier regime and power law joined by the erf cut-off), with an optional substructure level; for hierarchical structures such as aggregates of primary particles.
 
+## Sketch
+
+:::{figure} fig/sasfit_cluster_fractaldimension.png
+:alt: Power laws of smooth and rough surfaces and of mass fractals
+:width: 440px
+
+Power laws of smooth and rough surfaces and of mass fractals: the exponents P and P_s of the structural levels. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 $$

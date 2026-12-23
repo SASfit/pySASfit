@@ -22,6 +22,13 @@
 
 Empirical peak of a structure with a characteristic distance (e.g. ionomers, block copolymer melts, microphase-separated systems), a generalised Lorentzian centred at q₀.
 
+## Sketch
+
+:::{image} fig/ff_broad_peak_sketch.svg
+:alt: sketch of Broad peak
+:width: 360px
+:::
+
 ## Mathematics
 
 $$

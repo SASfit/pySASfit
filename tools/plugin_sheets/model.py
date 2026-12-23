@@ -133,6 +133,8 @@ class Sheet:
     extra_plots: list = field(default_factory=list)
     # further drawings below the sketch: [(key, caption, callable(fig, p), (width_in, height_in))]
     extra_sketches: list = field(default_factory=list)
+    # figures of the SASfit manual (files in tools/plugin_sheets/images/): [(relative path, caption, width)]
+    images: list = field(default_factory=list)
     references: list = field(default_factory=list)  # [Ref]
     notes: list = field(default_factory=list)  # [str] usage notes, limits, numerical remarks
     history: list = field(default_factory=list)  # [str] dated changes of the C code / the port

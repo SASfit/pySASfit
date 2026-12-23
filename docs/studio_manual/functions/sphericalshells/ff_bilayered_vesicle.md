@@ -22,6 +22,15 @@
 
 Unilamellar vesicle whose membrane is a symmetric bilayer of head layers (t_h) and a hydrophobic interior (t_t) around a solvent core.
 
+## Sketch
+
+:::{figure} fig/sasfit_spheres_BiLayeredVesicle.png
+:alt: Bilayered vesicle
+:width: 360px
+
+Bilayered vesicle: core radius R_c, head layers t_h and tail layer t_t with the scattering length density profile. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 Radii $R_1 = R_c$, $R_2 = R_1 + t_h$, $R_3 = R_2 + t_t$, $R_4 = R_3 + t_h$:

@@ -405,7 +405,10 @@ kernel text uses only what NVRTC and hipRTC both accept. Double precision is fas
 MI series), 1/32 to 1/64 of single precision on consumer cards (GeForce, Radeon). Large sums are split into
 launches below the Windows display-driver watchdog. A GPU failure (e.g. out of memory) switches these kernels to
 the CPU for the rest of the session, with a warning. `python -m pysasfit.core.gpu` reports whether the kernels
-compiled and passed the self-test.
+compiled and passed the self-test; `python -m pysasfit.studio.ports._ports_gpu` times the five slow functions on
+the GPU and on the CPU of the computer and prints the deviation between them. With a GPU that is slow in double
+precision (laptop and consumer cards) the CPU can be faster on a many-core computer: then set *Calculation on the
+GPU* to "CPU".
 
 Without a GPU the tests (`tests/studio/test_opo_accel.py`) compile the kernel text as C and compare it with
 NumPy (to 1e-13), and check the dispatch, the CPU fallback and the launch splitting; with a usable GPU they also

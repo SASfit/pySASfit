@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import os
 import re
+import shutil
 import sys
 
 import numpy as np
@@ -32,6 +33,8 @@ def module_of(name):
 
 
 HEADER_DIRS: list = []  # plugin header folders (generator option --headers); empty: no menu entry
+#: figures taken over from the SASfit manual (SASfitGit/doc/images, PDF converted to PNG): Sheet.images
+IMAGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "images")
 
 
 def header_info(name):
@@ -158,6 +161,16 @@ def write(sheet, spec, out_dir, *, rel_fig="fig"):
     for key, caption, fn, size in sheet.extra_sketches:
         figures.draw_extra(fn, p, fig(key), size)
         extras.append((figs[key], caption))
+    manual = []  # figures of the SASfit manual, copied next to the generated ones (one copy per collection)
+    for entry in sheet.images:
+        rel, caption = entry[0], entry[1]
+        width = entry[2] if len(entry) > 2 else "440px"
+        src = os.path.join(IMAGE_DIR, rel)
+        fn = "sasfit_" + rel.replace("/", "_")
+        dst = os.path.join(out_dir, rel_fig, fn)
+        if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
+            shutil.copyfile(src, dst)
+        manual.append((f"{rel_fig}/{fn}", caption, width))
     if sheet.plot.kind == "2d":
         figures.plot_2d(spec, sheet, p, fig("map", "png"))
         if sheet.plot.extra_1d:
@@ -201,18 +214,21 @@ def write(sheet, spec, out_dir, *, rel_fig="fig"):
 
     L += ["## Description", "", sheet.summary.strip(), ""]
 
-    if "sketch" in figs or "profile" in figs:
+    if "sketch" in figs or "profile" in figs or extras or manual:
         L += ["## Sketch", ""]
         if "sketch" in figs and "profile" in figs:
             L += ["::::::{grid} 2", ":gutter: 2", "", "::::{grid-item}",
                   *_image(figs["sketch"], f"sketch of {sheet.title}", "100%"), "::::",
                   "::::{grid-item}", *_image(figs["profile"], "scattering length density profile", "100%"), "::::",
                   "::::::", ""]  # fmt: skip
-        else:
+        elif "sketch" in figs or "profile" in figs:
             k = "sketch" if "sketch" in figs else "profile"
             L += [*_image(figs[k], f"sketch of {sheet.title}", "360px"), ""]
     for path, caption in extras:
         L += [f":::{{figure}} {path}", f":alt: {caption.split(':')[0]}", ":width: 600px", "", caption, ":::", ""]
+    for path, caption, width in manual:
+        L += [f":::{{figure}} {path}", f":alt: {caption.split(':')[0].split('.')[0]}", f":width: {width}", "",
+              f"{caption} (Figure from the SASfit manual.)", ":::", ""]
 
     L += ["## Mathematics", "", sheet.math.strip(), ""]
 

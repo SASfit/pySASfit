@@ -25,10 +25,22 @@ Cross-section term of a cylindrical bottle-brush polymer with a homogeneous core
 
 ## Sketch
 
-:::{image} fig/ff_bottlebrush_emp_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_bottlebrush_emp_sketch.svg
 :alt: sketch of Bottle-brush cross section (empirical profile)
-:width: 360px
+:width: 100%
 :::
+::::
+::::{grid-item}
+:::{image} fig/ff_bottlebrush_emp_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
 
 ## Mathematics
 

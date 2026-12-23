@@ -22,6 +22,15 @@
 
 Randomly oriented cylinder (radius R, length L) with spherical caps whose centres lie at the distance h beyond the ends (h = 0: hemispheres, h < 0: lens-shaped caps), with log-normal distributions of R and L; e.g. rod-like micelles or nanorods with rounded ends.
 
+## Sketch
+
+:::{figure} fig/sasfit_cylindrical_obj_capped_cylinder.png
+:alt: Cylinder of radius r and length L with spherical caps of radius R = √(h² + r²) whose centres lie at h beyond the ends
+:width: 440px
+
+Cylinder of radius r and length L with spherical caps of radius R = √(h² + r²) whose centres lie at h beyond the ends: h > 0 (left), h < 0 (lens-shaped caps, middle), L = 0 (right). (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 With the cap radius $R_c = \sqrt{h^2 + r^2}$ and the angle α between q and the axis (Kaya 2004),

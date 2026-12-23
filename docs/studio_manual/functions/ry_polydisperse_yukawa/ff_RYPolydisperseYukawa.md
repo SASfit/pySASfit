@@ -22,6 +22,13 @@
 
 Measurable structure factor of polydisperse charged colloids (screened Coulomb repulsion, DLVO) from the multicomponent Ornstein–Zernike equation with the Rogers–Young closure; the size distribution is discretised into classes.
 
+## Sketch
+
+:::{image} fig/ff_RYPolydisperseYukawa_sketch.svg
+:alt: sketch of Polydisperse charged spheres (Rogers–Young), measurable S(q)
+:width: 360px
+:::
+
 ## Mathematics
 
 The Schulz distribution is replaced by p classes (generalised Gauss–Laguerre nodes, moment matching). The pair

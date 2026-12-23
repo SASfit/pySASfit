@@ -25,10 +25,22 @@ Cross-section term of a cylinder with the Boucher density profile (1 − r²/R²
 
 ## Sketch
 
-:::{image} fig/ff_boucher_cyl_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_boucher_cyl_sketch.svg
 :alt: sketch of Boucher cross section of a cylinder
-:width: 360px
+:width: 100%
 :::
+::::
+::::{grid-item}
+:::{image} fig/ff_boucher_cyl_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
 
 ## Mathematics
 

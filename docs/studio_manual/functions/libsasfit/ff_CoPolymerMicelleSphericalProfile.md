@@ -22,6 +22,15 @@
 
 Spherical block-copolymer micelle (core radius R_c) with a corona whose density decays as r^(−α), and semiflexible chains with excluded volume for the self-correlation of the corona chains (libsasfit function).
 
+## Sketch
+
+:::{figure} fig/sasfit_manual_R_ma.png
+:alt: Volume fraction profile
+:width: 340px
+
+Volume fraction profile: compact core (R_core) and a corona decaying as r^(−α) up to R_core + t. (Figure from the SASfit manual.)
+:::
+
 ## Mathematics
 
 With $N_{\rm agg} = \frac{4\pi}{3}R_c^3/V_c$, $\beta_c = V_c(\rho_c-\rho_{solv})$, $\beta_{sh} = V_{sh}(\rho_{sh}-\rho_{solv})$,

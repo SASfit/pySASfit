@@ -5,6 +5,8 @@ from __future__ import annotations
 import importlib
 import pkgutil
 
+from . import _illustrations
+
 
 def all_sheets():
     """Dict name -> Sheet of every content module of this package."""
@@ -17,4 +19,4 @@ def all_sheets():
             if s.name in out:
                 raise ValueError(f"sheet {s.name} defined twice")
             out[s.name] = s
-    return out
+    return _illustrations.apply(out)  # sketches and SASfit-manual figures for sheets without one (2026-12-23)

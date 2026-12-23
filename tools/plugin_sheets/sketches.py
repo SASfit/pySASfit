@@ -1192,3 +1192,302 @@ def planar_micelle(fig, p, *, shape="sph", a=100.0, b=1.0, lc=6.0, rg=3.0, note=
     if note:
         caption(ax, 0, ax.get_ylim()[1] - 0.06 * ext, note)
     return ax
+
+
+# ============================================================================ 2026-12-23: further objects
+def _excess_rgb(v, vmax):
+    """RGB of the relative excess v / vmax in [-1, 1]: white at 0 (solvent), blue for positive, orange for negative
+    contrast."""
+    from matplotlib.colors import to_rgb
+
+    x = np.clip(np.asarray(v, float) / (vmax if vmax > 0 else 1.0), -1.0, 1.0)[..., None]
+    pos, neg = np.array(to_rgb(CORE_EDGE)), np.array(to_rgb(SHELL_EDGE))
+    white = np.ones(3)
+    return np.where(x >= 0, white + x * (pos - white) * 0.85, white - x * (neg - white) * 0.85)
+
+
+def profile_cross_section(fig, p, profile, *, kind="sphere", note=""):
+    """Cut through the object coloured by its scattering length density profile η(r) (``profile(p)`` -> r, η,
+    ...; the last value is taken as the solvent level): blue where η exceeds the solvent, orange below, white =
+    solvent. kind "sphere" or "cylinder" (circular cut, r radial) or "planar" (layer, r = distance from the
+    mid-plane, symmetric)."""
+    r, eta = (np.asarray(a, float) for a in profile(p)[:2])
+    ok = np.isfinite(eta) & np.isfinite(r)
+    r, eta = r[ok], eta[ok]
+    rmax = float(r.max())
+    eta_s = float(eta[-1])
+    ex = eta - eta_s
+    vmax = float(np.max(np.abs(ex))) or 1.0
+    n = 361
+    x = np.linspace(-1.15 * rmax, 1.15 * rmax, n)
+    X, Y = np.meshgrid(x, x)
+    dist = np.hypot(X, Y) if kind != "planar" else np.abs(Y)
+    val = np.interp(dist, r, ex, right=0.0)
+    img = _excess_rgb(val, vmax)
+    ax = _ax(fig, (-1.25 * rmax, 1.25 * rmax), (-1.45 * rmax, 1.2 * rmax))
+    ext = [x[0], x[-1], x[0], x[-1]]
+    ax.imshow(img, extent=ext, origin="lower", interpolation="bilinear", zorder=0)
+    if kind != "planar":
+        ax.add_patch(Circle((0, 0), rmax, fc="none", ec=GRID, lw=0.7, ls=(0, (3, 2))))
+        dim(ax, (0, 0), (rmax * math.cos(-0.5), rmax * math.sin(-0.5)), "r", both=False, offset=(0.0, 0.1 * rmax))
+    else:
+        dim(ax, (0.6 * rmax, 0), (0.6 * rmax, rmax), "z", both=False, offset=(0.12 * rmax, 0.0))
+        ax.axhline(0, color=GRID, lw=0.7, ls=(0, (3, 2)))
+    what = {"sphere": "cut through the sphere", "cylinder": "cross section of the cylinder",
+            "planar": "cut through the layer"}[kind]  # fmt: skip
+    caption(ax, 0, -1.3 * rmax, note or f"{what}\ncolour: η − η_solv (blue > 0, orange < 0)", linespacing=1.3)
+    return ax
+
+
+def random_structure(fig, p, *, intensity, length, length_label, clip=True, phi=0.5, dim3=True, layered=False,
+                     n=256, box=10.0, seed=7, note=""):
+    """Random two-phase structure (clip=True: level cut of a Gaussian random field at the volume fraction phi) or
+    a continuous density fluctuation (clip=False) whose power spectrum is the model intensity ``intensity(q)``
+    (2D cut of the 3D field for dim3=True, else a 2D field; layered=True: a 1D field, i.e. layers). The bar shows
+    ``length`` (box = box · length). A picture of a realisation, not a fit to it."""
+    L = box * float(length)
+    rng = np.random.default_rng(seed)
+    k = 2 * np.pi * np.fft.fftfreq(n, d=L / n)
+    if layered:
+        K = np.abs(k)
+    else:
+        KX, KY = np.meshgrid(k, k)
+        K = np.hypot(KX, KY)
+    kmin = 0.5 * (2 * np.pi / L)
+
+    def spec(q):
+        q = np.maximum(np.asarray(q, float), kmin)
+        with np.errstate(all="ignore"):
+            v = np.asarray(intensity(q.ravel()), float).reshape(q.shape)
+        return np.clip(np.nan_to_num(v, nan=0.0, posinf=0.0), 0.0, None)
+
+    if dim3 and not layered:  # spectrum of a plane cut: S2(k) = ∫ S3(sqrt(k² + kz²)) dkz
+        kk = np.linspace(0.0, K.max(), 300)
+        kz = np.linspace(0.0, 2.0 * K.max(), 400)
+        trap = getattr(np, "trapezoid", None) or np.trapz  # numpy < 2: trapz
+        s2 = trap(spec(np.hypot(kk[:, None], kz[None, :])), kz, axis=1)
+        S = np.interp(K, kk, s2)
+    else:
+        S = spec(K)
+    S.flat[0] = 0.0
+    if layered:
+        f = np.real(np.fft.ifft(np.fft.fft(rng.normal(size=n)) * np.sqrt(S)))
+        field = np.tile(f[:, None], (1, n))
+    else:
+        field = np.real(np.fft.ifft2(np.fft.fft2(rng.normal(size=(n, n))) * np.sqrt(S)))
+    from matplotlib.colors import to_rgb
+
+    if clip:
+        cut = np.quantile(field, 1.0 - float(phi))
+        img = np.where((field > cut)[..., None], np.array(to_rgb(CORE)), np.ones(3))
+    else:
+        z = (field - field.mean()) / (field.std() or 1.0)
+        img = _excess_rgb(z, 2.5)
+    ax = _ax(fig, (0, L), (-0.13 * L, 1.1 * L))
+    ax.imshow(img, extent=[0, L, 0, L], origin="lower", interpolation="nearest" if clip else "bilinear")
+    ax.add_patch(Rectangle((0, 0), L, L, fc="none", ec=GRID, lw=0.8))
+    dim(ax, (0.0, -0.05 * L), (float(length), -0.05 * L), length_label, offset=(0, -0.045 * L))
+    caption(ax, 0.5 * L, 1.03 * L, note or ("two phases, cut through the sample" if clip else
+                                            "density fluctuations, cut through the sample"))  # fmt: skip
+    return ax
+
+
+def two_spheres(fig, p, *, r1, r2, labels=("R₁", "R₂"), texts=(r"$\eta_1$", r"$\eta_2$")):
+    """Two touching spheres of radii r1, r2 (to scale)."""
+    a, b = float(r1), float(r2)
+    s = 1.0 / max(a, b)
+    a, b = a * s, b * s
+    ax = _ax(fig, (-a - 0.4, 2 * a + 2 * b - a + 0.4), (-1.3, 1.2))
+    ball(ax, (0, 0), a)
+    ball(ax, (a + b, 0), b, face="#f9c9ad", edge=SHELL_EDGE)
+    dim(ax, (0, 0), (0, a), labels[0], both=False, offset=(-0.18, 0))
+    dim(ax, (a + b, 0), (a + b, b), labels[1], both=False, offset=(0.2, 0))
+    ax.text(-0.35 * a, -0.4 * a, texts[0], fontsize=_FONT + 1, color=CORE_EDGE, ha="center", va="center")
+    ax.text(a + b + 0.3 * b, -0.4 * b, texts[1], fontsize=_FONT + 1, color=SHELL_EDGE, ha="center", va="center")
+    return ax
+
+
+_SHELL_FILLS = [(CORE, CORE_EDGE), (SHELL, SHELL_EDGE), ("#c8e6c9", "#2e7d32"), ("#e1d5f0", "#6a3d9a"),
+                ("#fff0b3", "#b08900")]
+
+
+def multi_shell(fig, p, *, radii, labels, texts):
+    """Concentric core and shells with outer radii ``radii`` (increasing; to scale), cut open; a legend lists the
+    layers with their thickness label ``labels`` and contrast ``texts``."""
+    radii = np.asarray(radii, float)
+    s = 1.0 / radii[-1]
+    r = radii * s
+    ax = _ax(fig, (-1.1, 2.9), (-1.15, 1.15))
+    for k in range(len(r) - 1, -1, -1):
+        fc, ec = _SHELL_FILLS[k % len(_SHELL_FILLS)]
+        ax.add_patch(Circle((0, 0), r[k], fc=fc, ec=ec, lw=1.1))
+    ax.plot([0], [0], "o", ms=2.5, color=INK, zorder=5)
+    for k in range(len(r)):
+        fc, ec = _SHELL_FILLS[k % len(_SHELL_FILLS)]
+        y = 0.75 - 0.45 * k
+        ax.add_patch(Rectangle((1.25, y - 0.12), 0.24, 0.24, fc=fc, ec=ec, lw=1.0))
+        name = "core" if k == 0 else f"shell {k}"
+        ax.text(1.6, y, f"{name}: {labels[k]}, {texts[k]}", fontsize=_FONT - 1, color=INK, va="center")
+    a = -0.6
+    dim(ax, (0, 0), (r[0] * math.cos(a), r[0] * math.sin(a)), labels[0], both=False, offset=(0.05, 0.12),
+        fontsize=_FONT - 1)  # fmt: skip
+    return ax
+
+
+def disc_stack(fig, p, *, R, t, h, n, D):
+    """Side view of a stack of n coated discs: core thickness t, layers h on both faces, radius R, spacing D."""
+    R, t, h, D = (float(v) for v in (R, t, h, D))
+    n = max(1, min(round(n), 7))
+    H = (n - 1) * D + t + 2 * h
+    s = 2.4 / max(2 * R, H)
+    w, tc, hl, dd = 2 * R * s, t * s, h * s, D * s
+    y0 = -((n - 1) * dd) / 2
+    ax = _ax(fig, (-w / 2 - 1.1, w / 2 + 0.7), (y0 - tc / 2 - hl - 0.55, -y0 + tc / 2 + hl + 0.85))
+    for k in range(n):
+        yc = y0 + k * dd
+        ax.add_patch(Rectangle((-w / 2, yc - tc / 2 - hl), w, hl, fc=SHELL, ec=SHELL_EDGE, lw=0.8))
+        ax.add_patch(Rectangle((-w / 2, yc + tc / 2), w, hl, fc=SHELL, ec=SHELL_EDGE, lw=0.8))
+        ax.add_patch(Rectangle((-w / 2, yc - tc / 2), w, tc, fc=CORE, ec=CORE_EDGE, lw=0.8))
+    ytop = y0 + (n - 1) * dd
+    dim(ax, (w / 2 + 0.25, y0), (w / 2 + 0.25, y0 + dd), "D", offset=(0.22, 0))
+    for yy, lab, dx in ((ytop, "t (core)", -0.15), (ytop + tc / 2 + hl / 2, "h (layer)", -0.15)):
+        ax.annotate(lab, xy=(-w / 2, yy), xytext=(-w / 2 + dx - 0.05, yy + 0.32 + (0.3 if "h" in lab else 0)),
+                    fontsize=_FONT - 1, color=INK, ha="right", va="center",
+                    arrowprops={"arrowstyle": "-|>", "lw": 0.8, "color": INK, "mutation_scale": 8})  # fmt: skip
+    dim(ax, (-w / 2, y0 - tc / 2 - hl - 0.25), (w / 2, y0 - tc / 2 - hl - 0.25), "2R", offset=(0, 0))
+    return ax
+
+
+def pearls(fig, p, *, R, sep, n, string=False, labels=("R", "l"), centre_label="", note=""):
+    """n spheres of radius R in a row with the surface-to-surface separation sep, joined by a thin string
+    (string=True, pearl necklace) or free (linear pearls)."""
+    R, sep = float(R), float(sep)
+    n = max(1, min(round(n), 8))
+    s = 1.0 / R
+    r, g = 1.0, sep * s
+    step = 2 * r + g
+    xs = (np.arange(n) - (n - 1) / 2) * step
+    half = xs[-1] + r + 0.4
+    ax = _ax(fig, (-half, half), (-max(2.4, 0.2 * half), max(2.0, 0.15 * half)))
+    if string:
+        ax.plot([xs[0], xs[-1]], [0, 0], color=SHELL_EDGE, lw=1.6, zorder=0.5)
+    for x in xs:
+        ball(ax, (x, 0), r, equator=False, lw=0.9)
+    if labels[0]:
+        dim(ax, (xs[0], 0), (xs[0], r), labels[0], both=False, offset=(-0.35, 0))
+    if n > 1 and labels[1] and g > 0.15:
+        dim(ax, (xs[0] + r, -1.35), (xs[1] - r, -1.35), labels[1], offset=(0, -0.3))
+    if n > 1 and centre_label:
+        dim(ax, (xs[0], 1.3), (xs[1], 1.3), centre_label, offset=(0, 0.8))
+    if note:
+        caption(ax, 0, ax.get_ylim()[0] + 0.15, note)
+    return ax
+
+
+def pickering(fig, p, *, Ro, Rp, n, note=""):
+    """Particles of radius Rp adsorbed on a droplet of radius Ro (2D cut; n particles on the drawn rim)."""
+    Ro, Rp = float(Ro), float(Rp)
+    s = 1.0 / (Ro + Rp)
+    ro, rp = Ro * s, Rp * s
+    ax = _ax(fig, (-1.35, 1.35), (-1.3, 1.2))
+    ax.add_patch(Circle((0, 0), ro, fc="#fdeee5", ec=SHELL_EDGE, lw=1.0))
+    m = int(max(3, min(n, math.floor(2 * math.pi * ro / (2.2 * rp)))))
+    for k in range(m):
+        a = 2 * math.pi * k / m + 0.3
+        ball(ax, (ro * math.cos(a), ro * math.sin(a)), rp, equator=False, lw=0.7)
+    dim(ax, (0, 0), (ro * math.cos(-0.4), ro * math.sin(-0.4)), "R_o", both=False, offset=(-0.1, 0.12))
+    a = 0.3
+    c = (ro * math.cos(a), ro * math.sin(a))
+    dim(ax, c, (c[0] + rp * math.cos(a), c[1] + rp * math.sin(a)), "R_p", both=False, offset=(0.25, 0.1),
+        fontsize=_FONT - 1)  # fmt: skip
+    caption(ax, 0, -1.25, note or "droplet (cut) with adsorbed particles")
+    return ax
+
+
+def magnetic_core_shell(fig, p, *, R, dR, aligned=True, seed=2):
+    """Magnetic core (radius R) with a shell dR; arrows: magnetic moments, aligned with the field B (aligned) or
+    thermally fluctuating (superparamagnetic)."""
+    ax = core_shell(fig, p, r_out=float(R) + float(dR), r_in=float(R), out_label="R + ΔR", in_label="R",
+                    core_text="", shell_text="")  # fmt: skip
+    s = 1.0 / (float(R) + float(dR))
+    ri = float(R) * s
+    rng = np.random.default_rng(seed)
+    for k in range(5):
+        c = (0.35 * ri * math.cos(1.3 * k + 0.4), 0.35 * ri * math.sin(1.3 * k + 0.4)) if k else (0.0, 0.0)
+        a = math.pi / 2 if aligned else rng.uniform(0.2, 2.9)
+        d = 0.22 * ri
+        ax.add_patch(FancyArrowPatch((c[0] - d * math.cos(a), c[1] - d * math.sin(a)),
+                                     (c[0] + d * math.cos(a), c[1] + d * math.sin(a)), arrowstyle="-|>",
+                                     mutation_scale=8, lw=1.2, color="#b3261e", zorder=6))  # fmt: skip
+    ax.add_patch(FancyArrowPatch((1.45, -0.6), (1.45, 0.6), arrowstyle="-|>", mutation_scale=12, lw=1.6,
+                                 color=INK))  # fmt: skip
+    ax.text(1.45, 0.75, "B", fontsize=_FONT + 1, ha="center", color=INK)
+    return ax
+
+
+def beads_1d(fig, p, *, R=None, D=None, sigma=0.0, n=8, eta=None, note="", seed=5):
+    """Particles on a line: hard rods of radius R at line fraction eta (eta given), or a 1D paracrystal with
+    mean distance D and spacing standard deviation sigma."""
+    rng = np.random.default_rng(seed)
+    if eta is not None:
+        R, eta = float(R), min(max(float(eta), 0.05), 0.9)
+        n = 9
+        gaps = rng.exponential(1.0, n)
+        gaps *= (2 * R * n * (1 / eta - 1)) / gaps.sum()
+        x = np.cumsum(2 * R + gaps) - R
+        r = R
+        lab, unit = "2R", 2 * R
+    else:
+        D, sigma = float(D), abs(float(sigma))
+        n = max(3, min(int(n), 9))
+        x = np.cumsum(np.r_[0.0, D + sigma * rng.normal(size=n - 1)])
+        r = 0.18 * D
+        lab, unit = "D", D
+    x = x - x.mean()
+    s = 2.8 / (x[-1] - x[0] + 2 * r)
+    x, r, unit = x * s, r * s, unit * s
+    ax = _ax(fig, (x[0] - r - 0.2, x[-1] + r + 0.2), (-0.9, 0.6))
+    ax.plot([x[0] - r - 0.1, x[-1] + r + 0.1], [0, 0], color=GRID, lw=0.8, zorder=0)
+    for xi in x:
+        ball(ax, (xi, 0), r, equator=False, lw=0.8)
+    if eta is not None:
+        dim(ax, (x[0] - r, -r - 0.18), (x[0] + r, -r - 0.18), lab, offset=(0, -0.14), fontsize=_FONT - 1)
+    else:
+        dim(ax, (x[0], -r - 0.18), (x[1], -r - 0.18), lab + " ± σ", offset=(0, -0.14), fontsize=_FONT - 1)
+    caption(ax, 0, -0.85, note or (f"line fraction η = {eta:g}" if eta is not None else
+                                   f"{n} particles, spacing D ± σ (random orientation in the sample)"))  # fmt: skip
+    return ax
+
+
+def polyhedron3d(fig, p, *, V, F, title=""):
+    """Convex polyhedron with vertices V (rows) and triangular faces F, shaded, in the lab frame of the 3D views."""
+    from matplotlib.colors import to_rgb
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+    V = np.asarray(V, float)
+    V = V / np.abs(V).max()
+    ax = fig.add_axes([-0.08, -0.08, 1.16, 1.16], projection="3d")
+    ax.set_proj_type("ortho")
+    ax.computed_zorder = False
+    ax.view_init(elev=VIEW_ELEV, azim=VIEW_AZIM, vertical_axis="y")
+    polys, normals = [], []
+    c0 = V.mean(axis=0)
+    for f in F:
+        q = V[list(f)]
+        nn = np.cross(q[1] - q[0], q[2] - q[0])
+        nn /= np.linalg.norm(nn)
+        if nn @ (q.mean(axis=0) - c0) < 0:
+            nn = -nn
+        polys.append(q)
+        normals.append(nn)
+    normals = np.array(normals)
+    col = _shade(to_rgb(CORE), normals)
+    ax.add_collection3d(Poly3DCollection(polys, facecolors=col, edgecolors=CORE_EDGE, linewidths=0.6, zorder=1))
+    _lab_axes(ax, L=1.35)
+    for setter in (ax.set_xlim, ax.set_ylim, ax.set_zlim):
+        setter(-1.25, 1.25)
+    ax.set_box_aspect((1, 1, 1))
+    ax.set_axis_off()
+    if title:
+        fig.text(0.5, 0.95, title, ha="center", fontsize=_FONT, color=INK)
+    return ax

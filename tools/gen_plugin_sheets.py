@@ -44,7 +44,7 @@ of the NAG library and the model pages of SasView):
    code.
 2. **Description** – what is modelled and when to use it.
 3. **Sketch** – the object with its parameters (to scale for the default values) and, where it applies, the
-   scattering length density profile.
+   scattering length density profile; for many functions also figures of the SASfit manual.
 4. **Mathematics** – amplitude, intensity, volume, limits (forward scattering, Guinier and Porod behaviour) and
    special cases.
 5. **Parameters** – index p[i], name, meaning, unit, default value and domain, plus the conditions between

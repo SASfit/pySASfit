@@ -230,6 +230,14 @@ def test_launch_split(monkeypatch):
     assert np.allclose(got, ref, rtol=0, atol=1e-13 * np.max(np.abs(ref)))
 
 
+def test_force_overrides_setting(monkeypatch):
+    """FORCE (used by the benchmark): False never, True only with a usable GPU, None the setting."""
+    monkeypatch.setattr(pg, "FORCE", False)
+    assert pg.use(1e15) is False
+    monkeypatch.setattr(pg, "FORCE", True)
+    assert pg.use(1.0) is pg.available()[0]
+
+
 @pytest.mark.skipif(not pg.available()[0], reason="no usable GPU (CuPy)")
 @pytest.mark.parametrize("name, params", CASES)
 def test_gpu_equals_numpy(name, params, monkeypatch):

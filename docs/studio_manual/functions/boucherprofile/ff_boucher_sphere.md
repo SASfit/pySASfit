@@ -27,10 +27,22 @@ Sphere with the radial profile Δη (1 − r²/R²)^(α/2 − 2) of Boucher et a
 
 ## Sketch
 
-:::{image} fig/ff_boucher_sphere_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_boucher_sphere_sketch.svg
 :alt: sketch of Boucher sphere
-:width: 360px
+:width: 100%
 :::
+::::
+::::{grid-item}
+:::{image} fig/ff_boucher_sphere_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
 
 ## Mathematics
 

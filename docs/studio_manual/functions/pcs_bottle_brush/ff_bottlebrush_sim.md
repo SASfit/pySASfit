@@ -25,10 +25,22 @@ Cross-section term of a cylindrical bottle-brush polymer with a radial density f
 
 ## Sketch
 
-:::{image} fig/ff_bottlebrush_sim_profile.svg
+::::::{grid} 2
+:gutter: 2
+
+::::{grid-item}
+:::{image} fig/ff_bottlebrush_sim_sketch.svg
 :alt: sketch of Bottle-brush cross section (profile from simulations)
-:width: 360px
+:width: 100%
 :::
+::::
+::::{grid-item}
+:::{image} fig/ff_bottlebrush_sim_profile.svg
+:alt: scattering length density profile
+:width: 100%
+:::
+::::
+::::::
 
 ## Mathematics
 
