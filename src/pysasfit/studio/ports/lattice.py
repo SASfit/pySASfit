@@ -371,8 +371,9 @@ def _hex_sq(q, A, da, version):
 def paracryst_hex_cyl_perp(q, p):
     """2D paracrystal of parallel cylinders, q perpendicular to the axes: <F²> + <F>² (S(q) - 1).
 
-    p = [R, dR_ratio, dummy, dummy, a, da_ratio, version(SQ)]; F = π R² J1(qR)/(qR) averaged over the Gaussian
-    distribution of R (σ = R dR_ratio, truncated at 0) on the C integration range."""
+    p = [R, dR_ratio, dummy, dummy, a, da_ratio, version(SQ)]; F = π R² 2 J1(qR)/(qR) (C and port 2026-12-24: the factor
+    2 was missing, the intensity was 1/4 of the cross section) averaged over the Gaussian distribution of R
+    (σ = R dR_ratio, truncated at 0) on the C integration range."""
     q = _q(q)
     R, dRr, A, da, ver = p[0], p[1], p[4], p[5], p[6]
     for v, nm in ((R, "R"), (dRr, "dR_ratio"), (A, "a"), (da, "da_ratio")):
@@ -382,7 +383,7 @@ def paracryst_hex_cyl_perp(q, p):
     out = np.empty(q.shape)
     for i, qi in enumerate(q):
         if dR == 0:
-            F = math.pi * R * R * float(_jinc(np.array([qi * R]))[0])
+            F = 2 * math.pi * R * R * float(_jinc(np.array([qi * R]))[0])
             F2 = F * F
         else:
             if R == 0:
@@ -393,7 +394,7 @@ def paracryst_hex_cyl_perp(q, p):
                 xs, xe = gauss_int_range(2 * nn, R, dR)
 
                 def f(r, nn=nn):
-                    return float(_gauss_pdf(np.array([r]), dR, R)[0]) * (math.pi * r * r * float(_jinc(np.array([qi * r]))[0])) ** nn
+                    return float(_gauss_pdf(np.array([r]), dR, R)[0]) * (2 * math.pi * r * r * float(_jinc(np.array([qi * r]))[0])) ** nn
 
                 pts = [t for t in (R - 8 * dR, R - 3 * dR, R, R + 3 * dR, R + 8 * dR) if xs < t < xe]
                 # absolute floor 1e-14 of the q = 0 value (π <r²>)^nn: <F> changes sign, where 1e-12 relative to the

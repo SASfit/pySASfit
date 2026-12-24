@@ -261,7 +261,10 @@ factor.
     Plot(kind="ff", q=(1e-2, 3.0), vary=(5, [0.05, 0.2]), params={6: 1.0}),
     variants={"ff_paracryst_hex_cyl_rnd": "2D hexagonal paracrystal of cylinders, random orientation"},
     notes=["The main plot uses version = 1 (no low-q clamp).",
+           "Without lattice order (Z = 1) I_⊥ is the cross-section factor ff_pcs_homogeneouscyl with unit contrast.",
            "The q₀(a) clamp of the C code is empirical (units of q in nm⁻¹ assumed by the polynomial)."],
+    history=[("2026-12-24 (C and port): the cylinder amplitude was πR²J₁(qR)/(qR), half the cross-section amplitude "
+              "πR²·2J₁(qR)/(qR), so the intensity was 4 times too small (also the SASfit manual gave this amplitude).")],
     refs=[HOSEMANN62], kw=["form factor", "paracrystal", "hexagonal", "cylinder bundle"],
     see=["ff_cylinder", "sq_paracrystal_1d_random"]))
 

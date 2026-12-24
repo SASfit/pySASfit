@@ -769,8 +769,8 @@ rel(
     lambda s: port("sq_two_yukawa", R=s["R"], K1=s["k"], lambda1=s["l"], K2=0, lambda2=0.5, phi=s["f"], molarity=0),
     lambda s: port("sq_one_yukawa", R=s["R"], K=s["k"], **{"lambda": s["l"]}, phi=s["f"], molarity=0),
     [{"R": 50, "f": 0.1, "k": 2, "l": 0.3}],
-    rtol=1e-2,
-    note="|K2| is raised to 1e-3 (the C clamp)",
+    rtol=1e-3,
+    note="|K2| is raised to 1e-4 (the C clamp; 1e-3 before 2026-12-23, then 5e-3 apart)",
 )
 rel(
     "sq_one_yukawa",
@@ -779,8 +779,8 @@ rel(
     lambda s: port("sq_one_yukawa", R=s["R"], K=0.0, **{"lambda": 0.3}, phi=s["f"], molarity=0),
     lambda s: port("sq_hard_sphere__py_", R=s["R"], eta=s["f"]),
     [{"R": 50, "f": 0.2}],
-    rtol=1e-3,
-    note="|K| is raised to 1e-3 (the C clamp)",
+    rtol=2e-4,
+    note="|K| is raised to 1e-4 (the C clamp; 1e-3 before 2026-12-23)",
 )
 rel(
     "sq_hard_sphere_hard_shell_py",
@@ -1503,6 +1503,277 @@ rel(
         "fractal", volfraction=0.05, radius=s["r0"], fractal_dim=s["D"], cor_length=s["xi"], sld_block=1, sld_solvent=0
     ),
     [{"r0": 5, "xi": 100, "D": 2.0}, {"r0": 20, "xi": 500, "D": 2.5}],
+)
+
+
+# ----------------------------------------------------------------------------------------------------
+# Lamellar stacks and paracrystals, P'(q) of thin objects, spheres with radial profiles (2026-12-23)
+rel = _section(rtol=1e-12, scale=1.0)
+for _f, _third in (("sq_paracrystalline", "Delta"), ("sq_thermaldisorder", "Delta"), ("sq_modifiedcaille", "eta")):
+    rel(
+        _f,
+        "sq_perfect_ordered",
+        "no disorder",
+        lambda s, _f=_f, _third=_third: port(_f, N=s["N"], d=s["d"], **{_third: 0.0}, Nu=s["nu"]),
+        lambda s: port("sq_perfect_ordered", N=s["N"], d=s["d"], Nu=s["nu"]),
+        [{"N": 10, "d": 50, "nu": 0.0}, {"N": 3.6, "d": 20, "nu": 0.5}],
+    )
+rel(
+    "sq_paracrystalline",
+    "sq_paracrystal_1d_aligned",
+    "N x 1D paracrystal along Q (integer N)",
+    lambda s: port("sq_paracrystalline", N=s["N"], d=s["d"], Delta=s["D"]),
+    lambda s: scaled(port("sq_paracrystal_1d_aligned", D=s["d"], sigma=s["D"], N=s["N"], theta=0.0, psi=0.0), s["N"]),
+    [{"N": 10, "d": 50, "D": 3.0}, {"N": 4, "d": 20, "D": 1.0}],
+    rtol=1e-11,
+)
+rel(
+    "sq_perfect_ordered",
+    "sq_paracrystal_orig_1d_aligned",
+    "N x 1D paracrystal with sigma = 0 along Q",
+    lambda s: port("sq_perfect_ordered", N=s["N"], d=s["d"]),
+    lambda s: scaled(port("sq_paracrystal_orig_1d_aligned", D=s["d"], sigma=0.0, N=s["N"], theta=0.0), s["N"]),
+    [{"N": 7, "d": 40}],
+    rtol=1e-10,
+)
+rel(
+    "sq_clusteryukawa",
+    "sq_one_yukawa * sq_paracrystal_1d_random",
+    "product",
+    lambda s: port("sq_clusteryukawa", R=10, K=s["K"], **{"lambda": 0.5}, phi=0.1, molarity=0, D=40, n=s["n"], Delta=5),
+    lambda s: mul(
+        port("sq_one_yukawa", R=10, K=s["K"], **{"lambda": 0.5}, phi=0.1, molarity=0),
+        port("sq_paracrystal_1d_random", D=40, sigma=5, N=s["n"]),
+    ),
+    [{"K": 1.0, "n": 4}, {"K": -2.0, "n": 2.5}],
+)
+rel(
+    "ff_paracryst_hex_cyl_perp",
+    "ff_pcs_homogeneouscyl",
+    "no lattice order (Z = 1); 1/4 before 2026-12-24 (amplitude without the factor 2)",
+    lambda s: port("ff_paracryst_hex_cyl_perp", R=s["R"], dR_ratio=0.0, a=15, da_ratio=50.0, **{"version(SQ)": 1.0}),
+    lambda s: port("ff_pcs_homogeneouscyl", R=s["R"], eta_core=1, eta_sol=0),
+    [{"R": 5}],
+    q=(1e-2, 3.0),
+    rtol=1e-6,
+    note="Z(q) = 1 to 3e-7 at q = 0.01 for da_ratio = 50",
+)
+rel(
+    "sq_p__q___thin_ellipsoidal_shell",
+    "sq_p__q___thin_spherical_shell",
+    "epsilon = 1",
+    lambda s: port("sq_p__q___thin_ellipsoidal_shell", R=50, epsilon=1.0, sigma_R=s["sig"]),
+    lambda s: port("sq_p__q___thin_spherical_shell", R=50, sigma=s["sig"]),
+    [{"sig": 0.0}, {"sig": 0.2}],
+    rtol=1e-13,
+)
+rel(
+    "sq_p__q___thin_ellipsoidal_shell",
+    "ff_ellipsoidal_shell_0 / t^2",
+    "thin limit, t = 1e-5",
+    lambda s: port("sq_p__q___thin_ellipsoidal_shell", R=50, epsilon=s["eps"], sigma_R=0),
+    lambda s: scaled(port("ff_ellipsoidal_shell_0", R_polar=50 * s["eps"], R_equatorial=50, t=1e-5, eta_core=0,
+                          eta_shell=1, eta_solv=0), 1e10),
+    [{"eps": 0.5}, {"eps": 2.0}],
+    rtol=5e-6,
+    note="the difference is proportional to t",
+)
+rel(
+    "sq_p__q___thin_spherical_shell",
+    "ff_hollow_sphere / dR^2",
+    "thin limit, dR = 1e-5",
+    lambda s: port("sq_p__q___thin_spherical_shell", R=50, sigma=0),
+    lambda s: scaled(port("ff_hollow_sphere", R=50, dR=1e-5, eta=1), 1e10),
+    [{}],
+    rtol=1e-4,
+    note="the difference is proportional to dR (3.7e-5 at dR = 1e-5 in the minima)",
+)
+rel(
+    "sq_p__q___thin_disc",
+    "ff_disc",
+    "sigma = 0",
+    lambda s: port("sq_p__q___thin_disc", R=s["R"], sigma=0),
+    lambda s: port("ff_disc", R=s["R"], eta=1),
+    [{"R": 50}, {"R": 5}],
+)
+rel(
+    "sq_p__q___rod",
+    "ff_rod",
+    "sigma = 0",
+    lambda s: port("sq_p__q___rod", L=s["L"], sigma=0),
+    lambda s: port("ff_rod", L=s["L"], eta=1),
+    [{"L": 50}, {"L": 500}],
+)
+_PLATE = lambda s: port("ff_pcs_homogeneousplate", t=4, sigma_t=s["st"], eta_L=1, eta_solv=0.2)
+rel(
+    "ff_disc_sd_homoxs",
+    "sq_p__q___thin_disc * ff_pcs_homogeneousplate",
+    "decoupling",
+    lambda s: port("ff_disc_sd_homoxs", t=4, sigma_t=s["st"], R0=50, sigma_R0=s["sr"], eta_l=1, eta_sol=0.2),
+    lambda s: mul(port("sq_p__q___thin_disc", R=50, sigma=s["sr"]), _PLATE(s)),
+    [{"st": 0.0, "sr": 0.0}, {"st": 0.2, "sr": 0.2}],
+)
+rel(
+    "ff_ellsh_sd_homoxs",
+    "sq_p__q___thin_ellipsoidal_shell * ff_pcs_homogeneousplate",
+    "decoupling",
+    lambda s: port("ff_ellsh_sd_homoxs", t=4, sigma_t=s["st"], R0=50, sigma_R0=s["sr"], epsilon=0.6, eta_l=1,
+                   eta_sol=0.2),
+    lambda s: mul(port("sq_p__q___thin_ellipsoidal_shell", R=50, epsilon=0.6, sigma_R=s["sr"]), _PLATE(s)),
+    [{"st": 0.0, "sr": 0.0}, {"st": 0.1, "sr": 0.1}],
+)
+rel(
+    "ff_cylsh_sd_homoxs",
+    "sq_p__q___thin_hollow_cylinder * ff_pcs_homogeneousplate",
+    "decoupling",
+    lambda s: port("ff_cylsh_sd_homoxs", t=4, sigma_t=s["st"], R=50, sigma_R=s["sr"], H=100, sigma_H=s["sr"], eta_l=1,
+                   eta_sol=0.2),
+    lambda s: mul(port("sq_p__q___thin_hollow_cylinder", R=50, sigma_R=s["sr"], H=100, sigma_H=s["sr"]), _PLATE(s)),
+    [{"st": 0.0, "sr": 0.0}, {"st": 0.1, "sr": 0.1}],
+)
+rel(
+    "ff_pcs_ellcylsh",
+    "ff_pcs_homogeneouscyl",
+    "epsilon = 1 and t0 = 0, or eta_shell = eta_solv",
+    lambda s: port("ff_pcs_ellcylsh", R0=5, sigma_R0=s["sr"], epsilon=1, t0=s["t"], eta_core=1, eta_shell=s["es"],
+                   eta_solv=0),
+    lambda s: port("ff_pcs_homogeneouscyl", R=5, sigma_R=s["sr"], eta_core=1, eta_sol=0),
+    [{"t": 0.0, "es": 0.5, "sr": 0.0}, {"t": 2.0, "es": 0.0, "sr": 0.0}, {"t": 0.0, "es": 0.5, "sr": 0.2}],
+)
+_PCS = lambda: port("ff_pcs_ellcylsh", R0=5, epsilon=1.5, t0=2, eta_core=1, eta_shell=0.5, eta_solv=0)
+rel(
+    "ff_rod_sd_ellcylsh",
+    "sq_p__q___rod * ff_pcs_ellcylsh",
+    "decoupling",
+    lambda s: port("ff_rod_sd_ellcylsh", R0=5, epsilon=1.5, t0=2, eta_core=1, eta_shell=0.5, eta_solv=0, L0=100,
+                   sigma_L0=s["sl"]),
+    lambda s: mul(port("sq_p__q___rod", L=100, sigma=s["sl"]), _PCS()),
+    [{"sl": 0.0}, {"sl": 0.2}],
+)
+rel(
+    "ff_worm_ps3_sd_ellcylsh",
+    "sq_p__q___worm_ps3_(exvol 0) * ff_pcs_ellcylsh",
+    "decoupling",
+    lambda s: port("ff_worm_ps3_sd_ellcylsh", R=5, epsilon=1.5, t=2, lb=20, L=500, eta_core=1, eta_shell=0.5,
+                   eta_solv=0),
+    lambda s: mul(port("sq_p__q___worm_ps3_", lb=20, L=500, exvol=0), _PCS()),
+    [{}],
+)
+rel(
+    "ff_worm_kholodenko_sd_ellcylsh",
+    "sq_p__q___kholodenko_worm * ff_pcs_ellcylsh",
+    "decoupling",
+    lambda s: port("ff_worm_kholodenko_sd_ellcylsh", R=5, epsilon=1.5, t0=2, lb=20, L=500, eta_core=1, eta_shell=0.5,
+                   eta_solv=0),
+    lambda s: mul(port("sq_p__q___kholodenko_worm", lb=20, L=500), _PCS()),
+    [{}],
+)
+for _sq, _ff, _ex in (("sq_p__q___worm_ps1_", "ff_worms_ps1_", True), ("sq_p__q___worm_ps2_", "ff_worms_ps2_", False),
+                      ("sq_p__q___worm_ps3_", "ff_worms_ps3_", True),
+                      ("sq_p__q___kholodenko_worm", "ff_kholodenko_worm", False)):  # fmt: skip
+    rel(
+        _sq,
+        _ff,
+        "L^2 x the form factor with I0 = 1",
+        lambda s, _sq=_sq, _ex=_ex: port(_sq, lb=20, L=s["L"], **({"exvol": s["ex"]} if _ex else {})),
+        lambda s, _ff=_ff, _ex=_ex: scaled(port(_ff, lb=20, L=s["L"], I0=1, **({"exvol": s["ex"]} if _ex else {})),
+                                           s["L"] ** 2),
+        [{"L": 1000, "ex": 1}, {"L": 300, "ex": 0}],
+    )
+rel(
+    "ff_boucher_sphere",
+    "ff_sphere",
+    "alpha = 4",
+    lambda s: port(s["f"], R=10, alpha=4.0, Delta_eta=1.0),
+    lambda s: port("ff_sphere", R=10, eta=1.0),
+    [{"f": "ff_boucher_sphere"}, {"f": "ff_boucher_sphere2"}],
+    q=(1e-3, 2.0),
+    rtol=1e-12,
+)
+_SH = {"R_core": 20, "dR": 10, "eta_core": 1, "eta_sh": 0.8, "eta_solv": 0.1}
+rel(
+    "ff_expshell",
+    "ff_linshell",
+    "alpha = 0",
+    lambda s: port("ff_expshell", **_SH, x_in_solv=s["xi"], x_out_solv=s["xo"], alpha=0.0),
+    lambda s: port("ff_linshell", **_SH, x_in_solv=s["xi"], x_out_solv=s["xo"]),
+    [{"xi": 0.1, "xo": 0.9}, {"xi": 0.8, "xo": 0.2}],
+    q=(1e-3, 2.0),
+    rtol=1e-10,
+)
+_ONE = lambda x: port("ff_sphere_with_3_shells", R_core=20, t_sh1=10, t_sh2=0, t_sh3=0, eta_core=1,
+                      eta_sh1=(1 - x) * 0.8 + x * 0.1, eta_sh2=0, eta_sh3=0, eta_sol=0.1)
+rel(
+    "ff_linshell, ff_expshell",
+    "ff_sphere_with_3_shells",
+    "constant solvent fraction in the shell",
+    lambda s: port(s["f"], **_SH, x_in_solv=0.3, x_out_solv=0.3, **({"alpha": 2.0} if s["f"] == "ff_expshell" else {})),
+    lambda s: _ONE(0.3),
+    [{"f": "ff_linshell"}, {"f": "ff_expshell"}],
+    q=(1e-3, 2.0),
+    rtol=1e-11,
+)
+rel(
+    "ff_coreshellmicrogel",
+    "ff_sphere_with_3_shells",
+    "sharp interfaces",
+    lambda s: port("ff_coreshellmicrogel", W_core=15, sigma_core=0, W_sh=10, **{"sigma_sh,in": 0.0}, D=s["D"],
+                   sigma_out=0, eta_core=1, eta_shell=0.5, eta_sol=0.1),
+    lambda s: port("ff_sphere_with_3_shells", R_core=15, t_sh1=s["D"], t_sh2=10, t_sh3=0, eta_core=1, eta_sh1=0.1,
+                   eta_sh2=0.5, eta_sh3=0, eta_sol=0.1),
+    [{"D": 0.0}, {"D": 5.0}],
+    q=(1e-3, 2.0),
+)
+rel(
+    "ff_bilayered_vesicle",
+    "ff_sphere_with_3_shells",
+    "solvent core, shells head/tail/head",
+    lambda s: port("ff_bilayered_vesicle", R_c=50, t_h=1, t_t=3, eta_sol=6, eta_h=2, eta_t=0),
+    lambda s: port("ff_sphere_with_3_shells", R_core=50, t_sh1=1, t_sh2=3, t_sh3=1, eta_core=6, eta_sh1=2, eta_sh2=0,
+                   eta_sh3=2, eta_sol=6),
+    [{}],
+    q=(1e-3, 2.0),
+    rtol=1e-11,
+)
+rel(
+    "ff_multilamellar_vesicle",
+    "ff_sphere_with_3_shells",
+    "n = 1",
+    lambda s: port("ff_multilamellar_vesicle", R_c=10, t_sh=2, t_sol=1, eta_shell=1, eta_sol=1.2, n=1),
+    lambda s: port("ff_sphere_with_3_shells", R_core=10, t_sh1=2, t_sh2=0, t_sh3=0, eta_core=1.2, eta_sh1=1,
+                   eta_sh2=1.2, eta_sh3=1.2, eta_sol=1.2),
+    [{}],
+    q=(1e-3, 2.0),
+)
+rel(
+    "ff_spherical_shell_iii, ff_hollow_sphere",
+    "ff_sphere_with_3_shells",
+    "one shell",
+    lambda s: (port("ff_spherical_shell_iii", R=10, dR=2, eta1=s["e1"], eta2=s["e2"]) if s["e1"] else
+               port("ff_hollow_sphere", R=10, dR=2, eta=s["e2"])),
+    lambda s: port("ff_sphere_with_3_shells", R_core=10, t_sh1=2, t_sh2=0, t_sh3=0, eta_core=s["e1"], eta_sh1=s["e2"],
+                   eta_sh2=0, eta_sh3=0, eta_sol=0),
+    [{"e1": 1.0, "e2": -0.5}, {"e1": 0.0, "e2": 1.0}],
+    q=(1e-3, 2.0),
+)
+rel(
+    "ff_sphere_with_3_shells",
+    "ff_sphere",
+    "equal scattering length densities",
+    lambda s: port("ff_sphere_with_3_shells", R_core=5, t_sh1=2, t_sh2=2, t_sh3=2, eta_core=1, eta_sh1=1, eta_sh2=1,
+                   eta_sh3=1, eta_sol=0),
+    lambda s: port("ff_sphere", R=11, eta=1),
+    [{}],
+    q=(1e-3, 2.0),
+)
+rel(
+    "ff_gen__gauss__sphere",
+    "ff_extended_guinier_law",
+    "alpha = 0",
+    lambda s: port("ff_gen__gauss__sphere", Rg=s["Rg"], alpha=0.0, **{"Delta eta": 1.0}),
+    lambda s: port("ff_extended_guinier_law", I0=(4 * np.pi * s["Rg"] ** 3) ** 2, a=0.0, Ra=s["Rg"]),
+    [{"Rg": 10}, {"Rg": 3}],
+    q=(1e-3, 2.0),
 )
 
 

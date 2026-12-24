@@ -1035,13 +1035,40 @@ def _y_solve(Z, K, phi):
     n = 1 << 14
     dq = 1000.0 / (n - 1)
     qq = dq * np.arange(n)
-    best, sel = 1e99, 0
-    for j, s in enumerate(sols):
-        dr, gr = _pair_correlation(phi, dq, sq_one_yukawa_coeffs(qq, Z, K, phi, *s))
-        tot = np.sum(np.abs(gr[: int(math.floor(1.0 / dr))]))
-        if tot < best:
-            best, sel = tot, j
-    return sols[sel]
+
+    def core(sq):  # sum |g(r)| for 0 <= r < sigma
+        dr, gr = _pair_correlation(phi, dq, sq)
+        return float(np.sum(np.abs(gr[: int(math.floor(1.0 / dr))])))
+
+    crit = [core(sq_one_yukawa_coeffs(qq, Z, K, phi, *s)) for s in sols]
+    return sols[_select_root(crit, core(_sq_hs_py_reduced(qq, phi)), [abs(s[3]) for s in sols])]
+
+
+_Y_TIE = 1.5  # g(r) criteria below 1.5 x that of the hard-sphere S(q) cannot be told apart (transform noise)
+
+
+def _sq_hs_py_reduced(x, phi):
+    """Percus-Yevick hard-sphere S(x), x = q sigma, with the J_n of the MSA S(q) (TY_SqHardSpherePY in 2Y_utility.c):
+    the reference for the truncation noise of the g(r) criterion of the root selection."""
+    alpha = (1 + 2 * phi) ** 2 / (1 - phi) ** 4
+    beta = -6 * phi * (1 + phi / 2) ** 2 / (1 - phi) ** 4
+    j2, j3, j5 = _sinc_moments(x)
+    return 1.0 / (1.0 + 24 * phi * (alpha * j2 + beta * j3 + alpha * phi / 2 * j5))
+
+
+def _select_root(crit, noise, size):
+    """Index of the physical MSA root (C and port, 2026-12-23): the candidate with the smallest g(r) criterion
+    (|g| inside the core, zero for the exact g(r)), except that among the candidates whose criterion is below
+    _Y_TIE x that of the hard-sphere S(q) (noise of the transformed S(q), the same for all candidates near the
+    hard-sphere solution) the one with the smallest size |d| (one Yukawa) or |d1| + |d2| (two Yukawa) is taken:
+    the branch that ends in the hard-sphere solution (d = 0) for K -> 0. For small K the plain minimum picked a
+    spurious root with large d about as often as not (e.g. phi = 0.3, lambda = 0.1, K = 1e-4: S(q) 4.5e-3 off the
+    numerical OZ/MSA solution instead of < 1e-6); see sasfit_bugs.md."""
+    best = int(np.argmin(crit))
+    tied = [j for j, c in enumerate(crit) if c <= _Y_TIE * noise]
+    if not tied:
+        return best
+    return min(tied, key=lambda j: size[j])
 
 
 def one_yukawa_solve(Z, K, phi):
@@ -1069,6 +1096,8 @@ def _yukawa_phi(R, phi, molarity):
 
 
 _Y1_CACHE = {}
+_K_MIN = 1e-4  # |K| < K_MIN is set to +-K_MIN (C 2026-12-23, was 1e-3: two Yukawa with K2 -> 0 then differed from
+# one Yukawa by 2 %, now 0.2 %; sasmodels uses 1e-4 too)
 
 
 def _sq_one_yukawa(q, p, psi=None):
@@ -1084,8 +1113,8 @@ def _sq_one_yukawa(q, p, psi=None):
     Z = 1.0 / lam
     if abs(Z) < 0.001:
         Z = 0.001
-    if abs(K) < 0.001:
-        K = math.copysign(0.001, K)  # C 2026-12-13: keeps the sign (was +0.001)
+    if abs(K) < _K_MIN:
+        K = math.copysign(_K_MIN, K)  # C 2026-12-13: keeps the sign (was +0.001)
     key = (Z, K, phi)
     if key not in _Y1_CACHE:
         if len(_Y1_CACHE) > 64:
@@ -1104,8 +1133,8 @@ def _sq_two_yukawa_potential(r, p, psi=None):
     Z1, Z2 = 1.0 / l1, 1.0 / l2
     Z1 = 0.001 if abs(Z1) < 0.001 else Z1
     Z2 = 0.001 if abs(Z2) < 0.001 else Z2
-    K1 = math.copysign(0.001, K1) if abs(K1) < 0.001 else K1
-    K2 = math.copysign(0.001, K2) if abs(K2) < 0.001 else K2
+    K1 = math.copysign(_K_MIN, K1) if abs(K1) < _K_MIN else K1
+    K2 = math.copysign(_K_MIN, K2) if abs(K2) < _K_MIN else K2
     x = np.abs(np.asarray(r, float)) / (2 * R)
     xs = np.where(x < 1, 1.0, x)
     return np.where(x < 1, 1e42, (-K1 * np.exp(-Z1 * (xs - 1)) - K2 * np.exp(-Z2 * (xs - 1))) / xs)
@@ -1116,7 +1145,9 @@ _add("sq_one_yukawa", _sq_one_yukawa, ["R", "K", "lambda", "dummy", "dummy", "ph
      {0: (5.0, 50.0, "log"), 1: (-2.0, 3.0, "lin"), 2: (0.2, 2.0, "log"), 5: (0.01, 0.3, "lin")}, rtol=1e-8,
      source=_TY + "one_yukawa.c", reentrant=True,
      notes="Like the C code: p[5] is the volume fraction, p[6] the molarity (used if > 0; the header listed only 6 "
-           "parameters with p[5] = molarity). Roots of the quartic with numpy (C: cpoly), root selection by g(r)")
+           "parameters with p[5] = molarity). Roots of the quartic with numpy (C: cpoly), root selection by g(r) in the "
+           "core; candidates within the transform noise of the hard-sphere S(q) are decided by the smallest |d| (the "
+           "branch that ends in hard spheres for K -> 0; C and port 2026-12-23). |K| < 1e-4 is set to +-1e-4")
 _add("sq_two_yukawa_potential", _sq_two_yukawa_potential, ["R", "K1", "lambda1", "K2", "lambda2", "phi", "molarity"],
      {0: (5.0, 50.0, "log"), 1: (-3.0, 6.0, "lin"), 2: (0.2, 2.0, "log"), 3: (-3.0, 3.0, "lin"), 4: (0.2, 2.0, "log")},
      source=_TY + "two_yukawa_potential.c", notes="argument: r (same length unit as R)")
@@ -1386,11 +1417,9 @@ def _ty_solve(Z1, Z2, K1, K2, phi):
         raise ValueError("two Yukawa: could not solve the equations for this set of parameters")
     if len(sols) == 1 and liu is None:
         return sols[0]
-    best, sel = 1e99, 0
-    for j, s in enumerate(sols):
-        g = _ty_core_g(Z1, Z2, K1, K2, phi, s)
-        if g < best:
-            best, sel = g, j
+    g = [_ty_core_g(Z1, Z2, K1, K2, phi, s) for s in sols]
+    sel = _select_root(g, _ty_core_mean(phi, _sq_hs_py_reduced), [abs(s[4]) + abs(s[5]) for s in sols])
+    best = g[sel]
     if best > _TY_UNPHYSICAL:
         warnings.warn(f"two Yukawa: no physical MSA solution found (mean |g(r)| = {best:.2f} inside the hard core); "
                       "S(q) is unreliable",
@@ -1404,9 +1433,14 @@ _TY_UNPHYSICAL = 0.05  # mean |g(r)| inside the core above which a solution is n
 def _ty_core_g(Z1, Z2, K1, K2, phi, s):
     """Mean |g(r)| for 0 < r < sigma of the MSA solution s (zero for the exact g(r)); the selection criterion of the
     C code (sum |g| over the core) normalised by the number of points."""
+    return _ty_core_mean(phi, lambda x, phi_: sq_two_yukawa_coeffs(x, Z1, Z2, K1, K2, phi_, *s))
+
+
+def _ty_core_mean(phi, sq):
+    """Mean |g(r)| for 0 < r < sigma of the S(x) given as function sq(x, phi), x = q sigma (grid of TY_SolveEquations)."""
     n = 1 << 14
     dq = 16 * 10 * 2 * math.pi / (n - 1)
-    dr, gr = _pair_correlation(phi, dq, sq_two_yukawa_coeffs(dq * np.arange(n), Z1, Z2, K1, K2, phi, *s))
+    dr, gr = _pair_correlation(phi, dq, sq(dq * np.arange(n), phi))
     m = int(math.floor(1.0 / dr))
     return float(np.mean(np.abs(gr[1:m])))
 
@@ -1444,8 +1478,8 @@ def _ty_params(p):
     Z1, Z2 = 1.0 / l1, 1.0 / l2
     Z1 = 0.001 if abs(Z1) < 0.001 else Z1
     Z2 = 0.001 if abs(Z2) < 0.001 else Z2
-    K1 = math.copysign(0.001, K1) if abs(K1) < 0.001 else K1  # C 2026-12-13: keeps the sign
-    K2 = math.copysign(0.001, K2) if abs(K2) < 0.001 else K2
+    K1 = math.copysign(_K_MIN, K1) if abs(K1) < _K_MIN else K1  # C 2026-12-13: keeps the sign; 2026-12-23: 1e-4
+    K2 = math.copysign(_K_MIN, K2) if abs(K2) < _K_MIN else K2
     if Z2 > Z1:
         Z1, Z2, K1, K2 = Z2, Z1, K2, K1
     if abs(Z1 - Z2) < 0.001:
@@ -1476,7 +1510,8 @@ _add("sq_two_yukawa", _sq_two_yukawa, ["R", "K1", "lambda1", "K2", "lambda2", "p
      notes="Polynomial of degree 22 solved with numpy.roots (C: Jenkins-Traub cpoly), roots polished by Newton "
            "iteration on the two nonlinear equations (C and port, 2026-12-23): the coefficients a..d2 agree to "
            "~1e-10. All real roots with a > 0 are candidates, the most physical one (smallest mean |g(r)| inside the "
-           "core) is used; Liu's algorithm (sasmodels TwoYukawa, if installed) adds a candidate. Until 2026-12-23 a "
+           "core; within the transform noise of the hard-sphere S(q) the smallest |d1| + |d2|, C and port "
+           "2026-12-23) is used; |K| < 1e-4 is set to +-1e-4 (was 1e-3); Liu's algorithm (sasmodels TwoYukawa, if installed) adds a candidate. Until 2026-12-23 a "
            "wrong coefficient (TY_A22) made C and port miss the physical root for some parameters (see sasfit_bugs.md)")
 
 

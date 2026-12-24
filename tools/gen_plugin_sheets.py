@@ -185,6 +185,9 @@ def write_index(out, sheets, ports):
     if menu:
         lines += ["The sheets are grouped like the menus of pySASstudio (and SASfit); each group has its own page.", ""]
     written = []
+    # each sheet in one group toctree only, the first group in menu order; further groups link it from their table
+    # (Sphinx: "document is referenced in multiple toctrees", and the PDF put the sheet under the last group)
+    placed = set()
     for t in ORDER:
         if t not in groups:
             continue
@@ -222,8 +225,10 @@ def write_index(out, sheets, ports):
                 if path:
                     g += [f"## {' / '.join(path)}", ""]
                 g += _table(srows) + [""]
-            pages = list(dict.fromkeys(f"{coll}/{pg}" for _, coll, n, _t, pg in rows))
-            g += [":::{toctree}", ":hidden:", ":maxdepth: 1", "", *pages, ":::", ""]
+            pages = [d for d in dict.fromkeys(f"{coll}/{pg}" for _, coll, n, _t, pg in rows) if d not in placed]
+            placed.update(pages)
+            if pages:
+                g += [":::{toctree}", ":hidden:", ":maxdepth: 1", "", *pages, ":::", ""]
             with open(os.path.join(out, doc + ".md"), "w", encoding="utf-8", newline="\n") as fh:
                 fh.write("\n".join(g))
             written.append(doc)

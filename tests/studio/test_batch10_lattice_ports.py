@@ -199,7 +199,7 @@ def test_paracryst_monodisperse_direct():
     q = np.array([0.05, 0.3, 0.7])
     from scipy import special
 
-    F = math.pi * R * R * special.j1(q * R) / (q * R)
+    F = math.pi * R * R * 2 * special.j1(q * R) / (q * R)  # 2026-12-24: factor 2 (cross-section amplitude)
 
     def S(qi):
         def zz(t):
@@ -214,12 +214,14 @@ def test_paracryst_monodisperse_direct():
 
 
 def test_paracryst_disorder_limit():
-    """da_ratio -> large: S -> 1, I = <F²>."""
+    """da_ratio -> large: S -> 1, I = <F²> = P_cs of ff_pcs_homogeneouscyl (unit contrast)."""
     s = get("ff_paracryst_hex_cyl_perp")
     p = np.array([5.0, 0.0, 0, 0, 20.0, 50.0, 1.0])
     q = np.array([0.3, 0.6])
-    F = math.pi * 25.0 * np.array([lattice._jinc(np.array([x * 5.0]))[0] for x in q])
+    F = 2 * math.pi * 25.0 * np.array([lattice._jinc(np.array([x * 5.0]))[0] for x in q])
     assert np.allclose(s.intensity(q, p), F ** 2, rtol=1e-10)
+    pcs = get("ff_pcs_homogeneouscyl").intensity(q, np.array([5.0, 0, 0, 0, 0, 0, 0, 1.0, 0, 0.0]))
+    assert np.allclose(s.intensity(q, p), pcs, rtol=1e-10)
 
 
 def test_paracryst_rnd_is_perp_times_rod():

@@ -25,7 +25,6 @@ Functions of the menu group **user plugins 1** that have a sheet so far (10).
 
 robertus_shs/ff_RobertusSHS_CoreShell
 ry_polydisperse_yukawa/ff_RYPolydisperseYukawa
-non_particulate/ff_g_dab
 triax_ellip_shell/ff_triax_ellip_shell_syl
 vifor/ff_akaganeite_ellsh
 :::

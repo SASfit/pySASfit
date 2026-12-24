@@ -36,7 +36,8 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 | 15z8 – 15z10 | 2026-12-18 | branched polymers, confined chains, Hammouda branched, deformed polymers, networks, reptating chain |
 | 15z11 | 2026-12-19 | shear flow (shearflow, shearflow_polymers_lin), randomly oriented stretched gGc |
 | 15z12 | 2026-12-19 | shearflow_lin_g2 normalised; R_g convention of the ring shear-flow functions in the headers |
-| (edited in place, no patch) | 2026-12-23 | two Yukawa root search; fixes of the Python ports carried over to C (generalized distributions `_ampl_`, guwelop, vesicle_peg_laplace, Frielinghaus th36 in double precision incl. `libsasfit`; precision items in {doc}`sasfit_numerics`); `libsasfit` DISC+Chains(RW)_Lc/_nagg factor 2; thin spheroidal shells (`libsasfit`, thin_objects, EllULV of local_planar_micelles) as the thin limit of `ff_ellipsoidal_shell_0` |
+| (edited in place, no patch) | 2026-12-23 | two Yukawa root search; fixes of the Python ports carried over to C (generalized distributions `_ampl_`, guwelop, vesicle_peg_laplace, Frielinghaus th36 in double precision incl. `libsasfit`; precision items in {doc}`sasfit_numerics`); `libsasfit` DISC+Chains(RW)_Lc/_nagg factor 2; thin spheroidal shells (`libsasfit`, thin_objects, EllULV of local_planar_micelles) as the thin limit of `ff_ellipsoidal_shell_0`; `libsasfit` ELL+Chains(RW) surface and _Nagg 4/3; one and two Yukawa: K clamped at ±10⁻⁴, root selection for small K (`2Y_utility.c`, `2Y_OneYukawa.c`, `2Y_TwoYukawa.c`, the three wrappers) |
+| (edited in place, no patch) | 2026-12-24 | paracryst_hex_cyl: factor 2 in the cylinder amplitude (`sasfit_ff_paracryst_hex_cyl_perp.c`) |
 
 ## Errors that affect many functions
 
@@ -47,7 +48,8 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
   - Fixed by working on a local copy (`sasfit_init_param` + `memcpy`) in: hard sphere GH, two Yukawa, fractal structure
     factors (exp^α and overlap-sphere cut-offs, nn, DLCA, RLCA, random flight), multi-lamellar `_sd`, rings
     BMB/BZ, broken worm star, worm-like chains (all six wrappers), f-functional polycondensate, Dolgushev–Krutyeva,
-    deformed polymers, deformed networks and the reptating chain.
+    deformed polymers, deformed networks, the reptating chain and (2026-12-23) the `libsasfit` ELL+Chains(RW), _Rc
+    and _Nagg (they wrote R_core … q into p[10..15] of the caller).
   - The thin_objects worm functions themselves still use scratch slots. Their callers now pass a copy.
 - **Stale ψ checks.** The WE networks, the reptating chain and the deformed rings checked `psi < 0` on the scratch value
   before it was set, that is on the ψ of the previous call, and they rejected θ₀ < 0. Now any angle is accepted (only
@@ -149,6 +151,12 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
   (up to 30 % at 0.05–0.5 nm⁻¹). Checked with pySEBpolymers (SolidCylinder with Gaussian chains on both faces,
   d = 0): after the fix all three agree with the scattering equations, I(0) exactly
   (`tests/studio/test_disc_chains_seb.py`).
+- **Paracrystalline hexagonal cylinders, ff_paracryst_hex_cyl_perp/_rnd (fixed 2026-12-24 in C and port):** the
+  cylinder amplitude was πR²J₁(qR)/(qR) (`sasfit_jinc` = J₁(x)/x), half the cross-section amplitude
+  2π∫₀^R ρJ₀(qρ)dρ = πR²·2J₁(qR)/(qR), so the intensity was 4 times too small. Found by the cross-checks
+  (2026-12-23): without lattice order (Z = 1) the function was ¼ of ff_pcs_homogeneouscyl with unit contrast; now
+  they agree to rounding. The SASfit manual gave the same half amplitude (corrected, see below). C and port agree
+  to 10⁻¹¹.
 
 ## Oriented primitive objects, lattices, anisotropic
 
@@ -229,6 +237,11 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 
 - **spherical_ellipsoidal_micelles:**
   - the spheroid surface used ε instead of ε² (oblate) and ae/tan instead of ae/sin (prolate);
+  - the same two errors were in the `libsasfit` functions ELL+Chains(RW) (`sasfit_ff/ellip_rwbrush`), whose _Nagg variant
+    (also used by CopolymerMicelleEll) computed R_core with 4/3 = 1 as well. Fixed on 2026-12-23: the old functions were up
+    to 70 % (ELL+Chains(RW)) and 140 % (_Nagg) off; now they equal the plugin to 10⁻¹⁰
+    (`tests/studio/test_ellip_rwbrush_libsasfit.py`). _Rc was not affected. They also keep their intermediate values in
+    a local copy of the parameters now (see "Scratch values" above);
   - the SAW R_core/n_agg variant used V/(1 − xsolv) instead of V(1 − xsolv);
   - sphere+R^-a with n_agg = 0 returned Φ² without volume and contrast;
   - xsolv_core ≥ 1 was not checked (V infinite).
@@ -284,6 +297,28 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
     Jscatter's `sf.twoYukawa` is a Python version of the same NCNR code (Liu's Matlab, Henning's C) and gives the
     identical wrong values (S(0) = 8.32 and S(0.192) = 0.0993 for the two cases above). In 200 random parameter sets,
     124 with a physical OZ/MSA solution, the old code and Jscatter were wrong in 15 and found no root in 7.
+  - **fixed 2026-12-23 in C and port, one and two Yukawa:**
+    - the clamp |K| ≥ 10⁻³ is now |K| ≥ 10⁻⁴ (as in sasmodels; `sasfit_sq_one_yukawa.c`, `sasfit_sq_two_yukawa.c`
+      incl. g(r), `sasfit_sq_two_yukawa_potential.c`). Two Yukawa with K₂ → 0 differed from one Yukawa by up to 1 %
+      (median 9·10⁻⁴ in 115 random sets), now by up to 0.1 % (median 9·10⁻⁵); the deviation is proportional to the
+      clamp.
+    - **root selection for small K.** Of the real roots, the one with the smallest Σ|g(r)| inside the core was taken.
+      The truncated transform leaves a noise of its own in this sum (the same for every candidate near the
+      hard-sphere solution), and for small K a spurious root with a large d (one Yukawa: d ≈ 10³…10⁴; two Yukawa:
+      d₁ ≈ 10²…10⁶), whose g(r) differs from the physical one by less than this noise, often had the smaller sum.
+      Then S(q) − S_HS(q) was more than 100 times too large: φ = 0.3, λ = 0.1, K = 10⁻⁴ gave S(q) 4.5·10⁻³ off the
+      numerical OZ/MSA solution instead of < 10⁻⁶ (at K = 10⁻³ the right root was taken). The physical root
+      is the branch that ends in the hard-sphere solution, d → 0 for K → 0 (checked against OZ/MSA by Picard iteration
+      on 2¹⁵ points).
+      **Fix:** the noise level is measured with the hard-sphere (Percus–Yevick) S(q) through the same transform
+      (`TY_SqHardSpherePY`), and candidates within 1.5 times this level are decided by the smallest |d|
+      (|d₁| + |d₂|) (`TY_SelectRoot` in `2Y_utility.c`). In 298 random one-Yukawa sets the root changed in 61, all
+      but one with |K| ≤ 10⁻³ (the other K = 0.27), and none of them agrees worse with OZ/MSA (beyond its accuracy of
+      about 10⁻⁶); of
+      180 sets with |K| up to 6 and several candidates, the 8 ambiguous ones had the smaller criterion at the smaller
+      |d| anyway. In random two-Yukawa sets the changed roots agree better with OZ/MSA, or equally well within its
+      accuracy. C and port agree to 10⁻¹¹ (two Yukawa: except where no physical solution exists and the port also tries
+      Liu's root).
 - **Multi-lamellar structure factors:**
   - the `_sum` weights were not normalised (S scaled by 0.96 for |N| ≥ 5 and up to 8 for |N| → 1);
   - the `_sd` integral was not divided by the weight of the truncated Gaussian;
@@ -366,14 +401,13 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 - ff_triax_ellip_shell_sq_baba_ahmed_1: r_ref = c·α is passed to sq_baba_ahmed_syl, which multiplies it by α again (r_eff = c α², η_eff = φ c³ α⁶/(abc)); variant 2 scales once. Is the double scaling intended?
 - ff_generalized_form_factor: the parameter γ (p[4]) is not used by the C code. Remove it, or should it enter as q^(−γ) like in the lesser generalized form factors?
 - ff_vesicle_peg_piecew_const_thin_approx and ff_vesicle_peg_gaussian_thin_approx are copies of ff_vesicle_peg_piecew_const (no approximation implemented). Implement, or remove from the menu?
-- sq_two_yukawa (C): the clamp |K| ≥ 10⁻³ (sasmodels 10⁻⁴) makes K₂ → 0 differ from one_yukawa by 0.5 %. Lower it to
-  10⁻⁴? (The root search itself was fixed on 2026-12-23.)
 - ff_paracryst_hex_cyl_perp/_rnd (version ≤ 0): below q₀ = 7.061e-5 a² − 0.007413 a + 0.2465 the lattice factor is evaluated at q₀ (empirical cut, unit-dependent). Keep as default?
 
 ## Errors in the SASfit manual
 
-Found while comparing the manual (`doc/manual`) with the code. A corrected version of the polymer and structure-factor
-chapters is in preparation.
+Found while comparing the manual (`doc/manual`) with the code, or while correcting the code. **All entries below are
+corrected in the manual since 2026-12-23** (14 files in `SASfitGit/doc/manual`, history entry in `SASfit_history.tex`).
+Where a fix changed a formula, the manual now gives the corrected formula and says what was used before.
 
 - **Benoit star:** R_G is the radius of gyration of the whole star, not of one arm.
 - **Star of rigid rods:** P_sb contains j₀²(qL/2), not j₀(qL/2).
@@ -392,5 +426,36 @@ chapters is in preparation.
 - **Mass fractal with nearest neighbours:** z_A contains ∫r^{D−1}e^{−r/ξ}dr = ξ^D Γ(D, 2R/ξ), not ∫e^{−r/ξ}dr.
 - **Combs:** λ is the fraction of segments in the backbone, not a density of side chains.
 - **Sphere (sasfit.bib):** `Rayleigh1914` is "On the Theory of Long Waves and Bores" (Proc. R. Soc. A 90, 324); the
-  form factor of the sphere is Rayleigh (1911), Proc. R. Soc. Lond. A 84, 25–46, doi:10.1098/rspa.1911.0008.
+  form factor of the sphere is Rayleigh (1910), Proc. R. Soc. Lond. A 84, 25–46, doi:10.1098/rspa.1910.0054 (new key
+  `Rayleigh1910`).
 - **sasfit.bib:** `Olivero1977` has the title "Emical fits to the Voigt line width"; it is "Empirical fits …".
+- **Thin ellipsoidal shell (P'(Q), EllSh+SD+\*):** the amplitude S j₀(qr(α)) and the spheroid surface (ε instead of
+  ε², tan instead of sin) are replaced by the thin limit of the ellipsoidal shell (fix of 2026-12-23); the shape factor
+  is normalised to V'² instead of S².
+- **Ellipsoidal micelles (ELL+Chains(RW)):** spheroid surface with ε² and ae/sin; the plugin spherical_ellipsoidal_micelles
+  and the core-library functions `sasfit_ff/ellip_rwbrush` are both fixed (the latter on 2026-12-23, including the
+  4/3 = 1 of _Nagg, which the manual now mentions).
+- **Rod micelles with r^−α corona:** the self term of the plugin local_cyl_micelle is normalised to 1 at q = 0; the core
+  library version keeps Γ(μ)/(qt)… (both described).
+- **Sphere with r^−α corona:** F_brush had 2πr² in the integrand but 4π in C_norm (F_brush(0) = ½).
+- **Cross-section of the elliptical cylindrical shell (Pcs):** the φ average lacked 2/π.
+- **Worm-like chains PS3 with excluded volume:** R_G² = α² L l_B/6 for L > 4l_B; Kholodenko large-q asymptote.
+- **Shear flow:** sector and ψ averages are means (1/Δφ, 1/2π); Legendre weights normalised by their mean; the closed
+  form of the two-stage form factor P_lin,2 did not equal its integral; the semi-empirical MSD of
+  polymer_under_shearflow1 had a wrong sign and an extra q²; I₀ and the ring variant are described.
+- **Partly aligned spheroids:** s = (R_p² cos²γ + R_e² sin²γ)^{1/2} (squares missing).
+- **Long elliptical cylindrical shell:** the rod shape factor contains sinc²(qL/2).
+- **Spheroid with Gamma distribution:** prefactor 8π²ν² (π² missing).
+- **Clipped random fields, two-cut model:** ρ needs Θ(S + α)Θ(α − S); C'₁₁ has the difference of the two exponentials;
+  γ of the intersection model given.
+- **RNDMultiLamellarVesicle:** F_i used t_sol as the shell thickness; displacement average and parameter Dt_sol of the
+  plugin described.
+- **Peaks:** Kumaraswamy x + x_min → x − x_min; Pearson VII FWHM form 4(2^{1/m} − 1), not 4√(2^{1/m} − 1); the
+  log-logistic amplitude version is normalised by its value at the mode.
+- **Yukawa potentials:** a missing line break in the RMSA definitions.
+- **sasfit.bib:** `Hammouda1992` added (cited by the dendrimer section).
+- **Paracrystalline hexagonal cylinders** (`SASfit_pluginsFF_cylindrical_obj.tex`): the cross-section amplitude
+  F_cs = ∫η(ρ)ρJ₀(Qρ)dρ = πR²J₁(QR)/(QR) was wrong on both sides. The integral is R²J₁(QR)/(QR), and the code used
+  πR²J₁(QR)/(QR), half the cross-section amplitude 2π∫ρJ₀dρ = πR²·2J₁(QR)/(QR). Also the Hankel form of P_cs lacked
+  the factor 2π, "=" and dρ, and the ψ average ran to ∞ instead of 2π. The manual now gives
+  F_cs = 2π∫₀^R ρJ₀(Qρ)dρ = πR²·2J₁(QR)/(QR), which the code uses since 2026-12-24, and says what was used before.

@@ -166,6 +166,11 @@ were replaced by convergent series with a tail estimate or by uniformly accurate
 - **Two Yukawa, roots (C and port, 2026-12-23):** the coefficients of the degree-22 polynomial span up to 40 decades,
   so its roots are good to about 10⁻⁶. Each root is now polished by Newton iteration on the two nonlinear equations in
   (d₁, d₂), with a, b, c₁, c₂ from the linear system; C and port then agree to 10⁻⁹ instead of 10⁻⁴.
+- **One and two Yukawa, root selection (C and port, 2026-12-23):** the criterion Σ|g(r)| inside the core comes from a
+  transform of S(q) truncated at qσ ≈ 1000 and carries a noise of its own (Gibbs ringing at the contact
+  discontinuity, Σ|g| ≈ 0.17 … 0.55 for the one-Yukawa grid, the same for all candidates near the hard-sphere
+  solution). For small K a spurious root could undercut it; the level is now measured with the Percus–Yevick S(q) and
+  candidates within 1.5 times it are decided by the smallest |d| (see {doc}`sasfit_bugs`).
 
 ## Lattices and multilayers
 

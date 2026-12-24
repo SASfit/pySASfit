@@ -25,7 +25,9 @@ Further preamble lines (:data:`PREAMBLE_EXTRA`, inserted the same way) remove mo
 number column of the table of contents (four-digit pages), ``\\emergencystretch`` for paragraphs, no reports of
 underfull boxes, of overfull boxes below 1 pt (lines) and below 3 pt (pages: a code block split across two pages
 can end up to 3 pt too low), Unicode ε in formulas as ``\\varepsilon``, the characters ⟨ ⟩ ⟂
-from the math font (missing in some versions of FreeSans / FreeSerif Italic), and small caps in italics replaced
+from the math font (missing in some versions of FreeSans / FreeSerif Italic), subscript letters such as ₙ as
+``\\textsubscript`` where the font has no glyph for them (tectonic's FreeSerif Italic and FreeSans Bold lack ₙ,
+"Alternating (AB)ₙ block copolymer"), and small caps in italics replaced
 by upright small caps (FreeSerif has no italic small caps). Overfull lines: table columns are not squeezed below
 5em (Sphinx squeezes long-text tables down to the width of three digits, so names, units and headers ran over),
 and long names may break after an underscore, in text and in inline literals (``ff_deformed_ring_polymer__bz_``),
@@ -69,6 +71,25 @@ PREAMBLE_EXTRA = r"""% --- added by tools/build_pdf.py: fewer LaTeX warnings ---
 \newunicodechar{⟨}{\texorpdfstring{\ensuremath{\langle}}{<}}
 \newunicodechar{⟩}{\texorpdfstring{\ensuremath{\rangle}}{>}}
 \newunicodechar{⟂}{\texorpdfstring{\ensuremath{\perp}}{_|_}}
+\protected\def\pysasfitsubchar#1#2{\ifmmode_{\mathrm{#2}}\else\iffontchar\font#1\relax\char#1\relax
+  \else\textsubscript{#2}\fi\fi}% subscript letter: the glyph of the font, or \textsubscript if the font lacks it
+\newunicodechar{ₐ}{\texorpdfstring{\pysasfitsubchar{"2090}{a}}{a}}
+\newunicodechar{ₑ}{\texorpdfstring{\pysasfitsubchar{"2091}{e}}{e}}
+\newunicodechar{ₒ}{\texorpdfstring{\pysasfitsubchar{"2092}{o}}{o}}
+\newunicodechar{ₓ}{\texorpdfstring{\pysasfitsubchar{"2093}{x}}{x}}
+\newunicodechar{ₕ}{\texorpdfstring{\pysasfitsubchar{"2095}{h}}{h}}
+\newunicodechar{ₖ}{\texorpdfstring{\pysasfitsubchar{"2096}{k}}{k}}
+\newunicodechar{ₗ}{\texorpdfstring{\pysasfitsubchar{"2097}{l}}{l}}
+\newunicodechar{ₘ}{\texorpdfstring{\pysasfitsubchar{"2098}{m}}{m}}
+\newunicodechar{ₙ}{\texorpdfstring{\pysasfitsubchar{"2099}{n}}{n}}
+\newunicodechar{ₚ}{\texorpdfstring{\pysasfitsubchar{"209A}{p}}{p}}
+\newunicodechar{ₛ}{\texorpdfstring{\pysasfitsubchar{"209B}{s}}{s}}
+\newunicodechar{ₜ}{\texorpdfstring{\pysasfitsubchar{"209C}{t}}{t}}
+\newunicodechar{ᵢ}{\texorpdfstring{\pysasfitsubchar{"1D62}{i}}{i}}
+\newunicodechar{ᵣ}{\texorpdfstring{\pysasfitsubchar{"1D63}{r}}{r}}
+\newunicodechar{ᵤ}{\texorpdfstring{\pysasfitsubchar{"1D64}{u}}{u}}
+\newunicodechar{ᵥ}{\texorpdfstring{\pysasfitsubchar{"1D65}{v}}{v}}
+\newunicodechar{ⱼ}{\texorpdfstring{\pysasfitsubchar{"2C7C}{j}}{j}}
 \DeclareFontShape{TU}{FreeSerif(0)}{m}{scit}{<->ssub * FreeSerif(0)/m/sc}{}
 \DeclareFontShape{TU}{FreeSerif(0)}{b}{scit}{<->ssub * FreeSerif(0)/b/sc}{}
 \setlength{\tymin}{7em}% tables: no column squeezed below 7em (Sphinx: three digits), so names and units fit

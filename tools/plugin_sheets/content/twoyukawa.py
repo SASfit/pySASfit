@@ -24,7 +24,7 @@ SASVIEW_2Y = Ref("SasView model two_yukawa (sasmodels 1.0.8 and later), with the
 _R = P("radius of the hard core; contact distance σ = 2R", "nm")
 _PHI = P("volume fraction of the particles (used if molarity = 0)", "–", "[0, 1)")
 _MOL = P("particle concentration; if > 0 it replaces φ = (4π/3) R³ N_A·molarity·10⁻²⁴ (R in nm)", "mol/l", "[0, ∞)")
-_K = P("strength K in k_BT, U(σ⁺)/k_BT = −K: K > 0 attraction, K < 0 repulsion", "k_BT", "ℝ, |K| ≥ 0.001")
+_K = P("strength K in k_BT, U(σ⁺)/k_BT = −K: K > 0 attraction, K < 0 repulsion", "k_BT", "ℝ, |K| ≥ 10⁻⁴")
 _L = P("range λ in units of σ = 2R; Z = 1/λ is the reduced inverse screening length", "σ", "(0, ∞)")
 
 PARAMS_2Y = {0: _R,
@@ -98,11 +98,14 @@ Here $b_0 = -12\phi\big[\tfrac12(a+b)^2 + a\sum_j c_j e^{-Z_j}\big]$ and $v_j = 
 the Laplace transform of $r\,g(r)$. The coefficients $a, b, c_j, d_j$ follow from a set of linear equations and one
 nonlinear equation per Yukawa term (the MSA closure at the Yukawa decay rates). For one Yukawa term this is a quartic
 in $d$; for two terms the system reduces to a polynomial of degree 22 in $d_2$ (code of M. Hennig, after Liu, Chen &
-Chen 2005). For one term, the real roots with $a > 0$ and $g(Z) > 0$ are kept. For two terms, every real root with
-$a > 0$ is a candidate after Newton iteration on the two nonlinear equations (since 2026-12-23; the condition
-$g(Z_j) > 0$ is not used, because for repulsive short-ranged terms $g(Z_j)$ of the physical root is about zero and came
-out slightly negative). If several candidates remain, the one whose $g(r)$ is closest to zero inside the core is
-chosen.
+Chen 2005). For one term, every real root is a candidate. For two terms, every real root with $a > 0$ is a candidate
+after Newton iteration on the two nonlinear equations (since 2026-12-23; the condition $g(Z_j) > 0$ is not used,
+because for repulsive short-ranged terms $g(Z_j)$ of the physical root is about zero and came out slightly negative).
+If several candidates remain, the one whose $g(r)$ is closest to zero inside the core is chosen ($\sum |g|$ over the
+core of a transform of $S$ on $2^{14}$ points). The truncated transform leaves a noise of its own in this sum; it is
+measured with the hard-sphere (Percus–Yevick) $S(q)$, and candidates within 1.5 times this level are decided by the
+smallest $|d|$ (two terms: $|d_1| + |d_2|$), i.e. the branch that ends in the hard-sphere solution ($d = 0$) for
+$K \to 0$ (since 2026-12-23).
 
 **Forward value.** $S(0) = 1/(1 - C(0))$ with $f_2(0) = \tfrac13$, $f_3(0) = \tfrac14$, $f_5(0) = \tfrac16$; it is the
 isothermal compressibility in units of the ideal gas, from the compressibility route of the MSA.
@@ -147,13 +150,20 @@ contact potential) the result is identical to the unrescaled Hayter–Penfold MS
             "the port raises an error.",
             "For strongly repulsive, dilute systems the MSA gives g(r) < 0 near contact; use sq_RMSA, which rescales "
             "the diameter (Hansen–Hayter) so that g(σ⁺) = 0.",
-            "|K| < 0.001 is set to ±0.001 and Z < 0.001 to 0.001 (numerically degenerate equations).",
+            ("|K| < 10⁻⁴ is set to ±10⁻⁴ (until 2026-12-23: ±0.001) and Z < 0.001 to 0.001 (numerically degenerate "
+             "equations)."),
             "p[3] and p[4] are not used (the parameter list is shared with the two-Yukawa functions).",
         ],
         history=[
             "2026-12-13 (C): the parameters are no longer written back (φ and the molarity went into p[5], p[6], so that "
             "after the first call φ followed R³; a small negative K became +0.001); the cache of solutions is "
             "per thread, the work arrays of the root finder cpoly are thread-local.",
+            ("2026-12-23 (C and port): for small K (about |K| < 10⁻³, short and long range) the selection by the "
+             "smallest g(r) inside the core often took a spurious root with a large d, whose g(r) differs from the "
+             "physical one by less than the noise of the transform: S(q) was off by more than 100 times the effect of the "
+             "attraction (φ = 0.3, λ = 0.1, K = 10⁻⁴: 4.5·10⁻³ from the numerical OZ/MSA solution instead of < 10⁻⁶). "
+             "Candidates within the noise level are now decided by the smallest |d|. The clamp of |K| was lowered "
+             "from 0.001 to 10⁻⁴."),
         ],
         see_also=["sq_RMSA", "sq_two_yukawa", "sq_clusteryukawa", "sq_hard_sphere__py_"],
         keywords=["Yukawa", "mean spherical approximation", "MSA", "screened Coulomb", "structure factor"],
@@ -209,6 +219,11 @@ For $|Z_1 - Z_2| < 0.001$ the two terms are merged into one with $K = K_1 + K_2$
              "8.08 instead of 4.54 for φ = 0.1, K₁ = 2, λ₁ = 0.3, K₂ → 0, or \"Could not solve the equations\". The "
              "filter g(Z_j) > 0 rejected the physical root of repulsive short-ranged terms. Now Newton polishing of the "
              "roots, selection by g(r) inside the core, and series for the hard-sphere moments at qσ < 0.5."),
+            ("2026-12-23 (C and port): |K| < 10⁻⁴ is set to ±10⁻⁴ (was ±0.001: K₂ → 0 differed from sq_one_yukawa by "
+             "up to 1 %, now 0.1 %; sasmodels uses 10⁻⁴ too). For small K the root with the smallest g(r) inside the "
+             "core was often a spurious one with large d₁ (10²…10⁶), off by up to 10⁻² from the numerical OZ/MSA "
+             "solution; candidates within the noise level of the transform are now decided by the smallest "
+             "|d₁| + |d₂|."),
         ],
         see_also=["sq_two_yukawa_potential", "sq_two_yukawa_gr", "sq_one_yukawa", "sq_RMSA"],
         keywords=["two-Yukawa", "SALR", "cluster", "mean spherical approximation", "structure factor"],
@@ -243,6 +258,7 @@ coefficient $B_2 = -2\pi\int_0^\infty f(r)\,r^2\,dr$ (below; the hard core contr
             "2026-12-13 (C and port): the factor 1/x was missing, i.e. the function was not the potential of the MSA "
             "solution of sq_two_yukawa (it gave −K₁e^{−Z₁(x−1)} − K₂e^{−Z₂(x−1)}). Z₁, Z₂ are no longer written into "
             "p[MAXPAR−1], p[MAXPAR−2], and a small K is clipped to ±0.001 with its sign.",
+            "2026-12-23 (C and port): a small K is clipped to ±10⁻⁴ (as in sq_two_yukawa).",
         ],
         see_also=["sq_two_yukawa", "sq_two_yukawa_gr"],
         keywords=["two-Yukawa", "pair potential", "SALR"],
@@ -284,6 +300,7 @@ oscillations); the contact value $g(\sigma^+)$ is large for a strong short-range
             "2026-12-13 (C): parameters no longer written back (K₁/K₂ swapped in place for λ₁ > λ₂, φ and molarity, "
             "Z₁/Z₂ into p[MAXPAR−1/−2]); cache and spline per thread; the three work arrays of 65 536 doubles "
             "(1.5 MB) are allocated on the heap instead of the stack.",
+            "2026-12-23 (C): clamp |K| ≥ 10⁻⁴ and root selection for small K as in sq_two_yukawa.",
         ],
         see_also=["sq_two_yukawa", "sq_two_yukawa_potential"],
         keywords=["two-Yukawa", "pair correlation function", "radial distribution function", "g(r)"],

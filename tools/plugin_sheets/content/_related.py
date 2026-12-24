@@ -77,10 +77,79 @@ LINKS = [
      "(same in sasmodels' squarewell).")),
     ("sq_RMSA", "sq_hard_sphere__py_", "{a} for zero charge is {b} (the MSA of hard spheres is PY)."),
     ("sq_two_yukawa", "sq_one_yukawa",
-     "{a} with $K_2 \\to 0$ is {b} (5·10⁻³ at $|K_2| = 10^{-3}$, the smallest value the code accepts)."),
+     ("{a} with $K_2 \\to 0$ is {b}: up to $10^{-3}$ at $|K_2| = 10^{-4}$, the smallest value the code accepts "
+      "(since 2026-12-23; before $10^{-3}$, with up to 1 %).")),
     ("sq_one_yukawa", "sq_hard_sphere__py_",
-     "{a} with K → 0 is {b} (6·10⁻⁴ at |K| = 10⁻³, the smallest value the code accepts)."),
+     "{a} with K → 0 is {b}: up to 5·10⁻⁴ (median 7·10⁻⁵) at |K| = 10⁻⁴, the smallest value the code accepts."),
     ("sq_hard_sphere_hard_shell_py", "sq_hard_sphere__py_", "{a} with ΔR = 0 is {b}."),
+]
+
+# paracrystals and lamellar stacks, P'(q) of thin objects vs form factors, spheres with radial profiles (2026-12-23;
+# checked in tests/studio/test_model_crosschecks.py)
+LINKS += [
+    # lamellar stacks and 1D paracrystals
+    ("sq_paracrystalline", "sq_perfect_ordered", "{a} with Δ = 0 is {b}."),
+    ("sq_thermaldisorder", "sq_perfect_ordered", "{a} with Δ = 0 is {b}."),
+    ("sq_modifiedcaille", "sq_perfect_ordered", "{a} with η = 0 is {b}."),
+    ("sq_paracrystalline", "sq_paracrystal_1d_aligned",
+     ("For integer N and ν = 0, {a} is N × {b} with D = d, σ = Δ and the stack axis along Q (θ = ψ = 0) "
+      "(agreement $10^{-13}$). Non-integer N is interpolated differently: {a} interpolates $S_N$, {b} $S_N/N$.")),
+    ("sq_perfect_ordered", "sq_paracrystal_orig_1d_aligned",
+     "For integer N and ν = 0, {a} is N × {b} with D = d, σ = 0 and θ = ψ = 0."),
+    ("sq_clusteryukawa", "sq_one_yukawa",
+     "{a} is {b} (R, K, λ, φ, molarity) times the 1D paracrystal `sq_paracrystal_1d_random` (D, σ = Δ, N = n)."),
+    ("sq_clusteryukawa", "sq_paracrystal_1d_random",
+     "{a} is `sq_one_yukawa` times {b} with σ = Δ and N = n."),
+    ("ff_paracryst_hex_cyl_perp", "ff_pcs_homogeneouscyl",
+     ("{a} with ΔR = 0 and no lattice order (Δa/a ≫ 1, lattice factor Z = 1) is {b} with η_core − η_sol = 1 "
+      "(before 2026-12-24 it was {b}/4: the code used the amplitude $\\pi R^2 J_1(qR)/(qR)$).")),
+    # P'(q) of thin objects, cross sections and form factors
+    ("sq_p__q___thin_ellipsoidal_shell", "sq_p__q___thin_spherical_shell",
+     "{a} with ε = 1 is {b}, also with the log-normal distribution of R."),
+    ("sq_p__q___thin_ellipsoidal_shell", "ff_ellipsoidal_shell_0",
+     ("{a} is the limit t → 0 of {b}/t² with $R_e = R$, $R_p = \\varepsilon R$, η_core = η_solv and η_shell − η_solv = 1; the "
+      "difference decreases ∝ t ($8\\cdot10^{-6}$ at $t = 2\\cdot10^{-6}R$).")),
+    ("sq_p__q___thin_spherical_shell", "ff_hollow_sphere",
+     "{a} is the limit ΔR → 0 of {b}/(η ΔR)² (inner radius R); the difference decreases ∝ ΔR."),
+    ("sq_p__q___thin_disc", "ff_disc", "{a} with σ = 0 is {b} with η = 1."),
+    ("sq_p__q___rod", "ff_rod", "{a} with σ = 0 is {b} with η = 1."),
+    ("ff_disc_sd_homoxs", "sq_p__q___thin_disc",
+     ("{a} is {b} (R₀, σ_R₀) times the plate cross section `ff_pcs_homogeneousplate` (t, σ_t, contrast), as coded "
+      "(decoupling approximation).")),
+    ("ff_ellsh_sd_homoxs", "sq_p__q___thin_ellipsoidal_shell",
+     "{a} is {b} (R₀, ε, σ_R₀) times the plate cross section `ff_pcs_homogeneousplate` (t, σ_t, contrast)."),
+    ("ff_cylsh_sd_homoxs", "sq_p__q___thin_hollow_cylinder",
+     "{a} is {b} (R, H and their widths) times the plate cross section `ff_pcs_homogeneousplate` (t, σ_t, contrast)."),
+    ("ff_pcs_ellcylsh", "ff_pcs_homogeneouscyl", "{a} with ε = 1 and t₀ = 0 (or η_shell = η_solv) is {b}."),
+    ("ff_rod_sd_ellcylsh", "sq_p__q___rod", "{a} is {b} (L₀, σ_L₀) times the cross section `ff_pcs_ellcylsh`."),
+    ("ff_worm_ps3_sd_ellcylsh", "sq_p__q___worm_ps3_",
+     "{a} is {b} without excluded volume (exvol = 0) times the cross section `ff_pcs_ellcylsh`."),
+    ("ff_worm_kholodenko_sd_ellcylsh", "sq_p__q___kholodenko_worm",
+     "{a} is {b} times the cross section `ff_pcs_ellcylsh`."),
+    ("sq_p__q___worm_ps1_", "ff_worms_ps1_", "{a} is L² × {b}/I₀ (same $l_b$, L and exvol)."),
+    ("sq_p__q___worm_ps2_", "ff_worms_ps2_", "{a} is L² × {b}/I₀ (same $l_b$, L)."),
+    ("sq_p__q___worm_ps3_", "ff_worms_ps3_", "{a} is L² × {b}/I₀ (same $l_b$, L and exvol)."),
+    ("sq_p__q___kholodenko_worm", "ff_kholodenko_worm", "{a} is L² × {b}/I₀ (same $l_b$, L)."),
+    # spheres with radial profiles and shells
+    ("ff_boucher_sphere", "ff_sphere", "{a} with α = 4 is {b} (also `ff_boucher_sphere2`)."),
+    ("ff_expshell", "ff_linshell", "{a} with α = 0 is {b}."),
+    ("ff_linshell", "ff_sphere_with_3_shells",
+     ("{a} with $x_{in} = x_{out} = x$ is {b} with one shell: $t_1 = \\Delta R$, $t_2 = t_3 = 0$, "
+      "$\\eta_{sh1} = (1-x)\\eta_{sh} + x\\eta_{solv}$; the same holds for `ff_expshell` with any α.")),
+    ("ff_coreshellmicrogel", "ff_sphere_with_3_shells",
+     ("{a} with $\\sigma_{core} = \\sigma_{sh,in} = \\sigma_{out} = 0$ is {b} with $R_{core} = W_{core}$, $t_1 = D$ "
+      "($\\eta_{sh1} = \\eta_{sol}$), $t_2 = W_{sh}$ ($\\eta_{sh2} = \\eta_{shell}$), $t_3 = 0$.")),
+    ("ff_bilayered_vesicle", "ff_sphere_with_3_shells",
+     "{a} is {b} with core and solvent η_sol and the shells head, tail, head ($t_h$, $t_t$, $t_h$)."),
+    ("ff_multilamellar_vesicle", "ff_sphere_with_3_shells",
+     "{a} with n = 1 is {b} with a solvent core and one shell ($t_1 = t_{sh}$)."),
+    ("ff_spherical_shell_iii", "ff_sphere_with_3_shells",
+     "{a} is {b} with one shell: $R_{core} = R$, $t_1 = \\Delta R$, η_core = η₁, η_sh1 = η₂, η_sol = 0."),
+    ("ff_hollow_sphere", "ff_spherical_shell_iii", "{a} is {b} with η₁ = 0 and η₂ = η (inner radius R)."),
+    ("ff_sphere_with_3_shells", "ff_sphere",
+     "{a} with equal scattering length densities of core and shells is {b} with $R = R_{core} + t_1 + t_2 + t_3$."),
+    ("ff_gen__gauss__sphere", "ff_extended_guinier_law",
+     "{a} with α = 0 is {b} with a = 0, $R_a = R_g$ and $I_0 = (4\\pi R_g^3 \\Delta \\eta)^2$."),
 ]
 
 # Jscatter models (Python only, 2026-12-23): checked in tests/studio/test_jscatter_models.py
