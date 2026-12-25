@@ -2,7 +2,7 @@
 \clearpage
 ```
 
-(peaks_ribbon_w_sd)=
+(ff_ribbon_w_sd)=
 (ff_ribbon_mono)=
 # Ribbon (thin rectangular strip)
 
@@ -10,7 +10,7 @@
 
 | | |
 |---|---|
-| **Function** | `sasfit_ff_ribbon_mono`, `sasfit_peaks_ribbon_w_sd`, `_v` (volume) |
+| **Function** | `sasfit_ff_ribbon_mono`, `sasfit_ff_ribbon_w_sd`, `_v` (volume) |
 | **Type** | form factor |
 | **Plugin** | `ribbon` |
 | **SASfit menu** | ribbon_mono (group `ff_plugins_polyhedra`, header `sasfit_ribbon.h`) |
@@ -21,7 +21,7 @@
 
 ## Description
 
-Long ribbon of thickness A, width B and length C (A ≪ B ≪ C) in the decoupling approximation; the peaks_ribbon_w_sd version averages over Schulz distributions of A and B.
+Long ribbon of thickness A, width B and length C (A ≪ B ≪ C) in the decoupling approximation; the ff_ribbon_w_sd version averages over Schulz distributions of A and B.
 
 ## Sketch
 
@@ -49,7 +49,7 @@ $$
 $P_{\rm rod}(x) = 2\mathrm{Si}(x)/x - \mathrm{sinc}^2(x/2)$; F is the in-plane orientation average of
 $\mathrm{sinc}^2(x\cos\varphi)$ (Miller recurrence for the Bessel sum). $I(0) = (\eta ABC)^2$.
 
-**With size distributions** (`peaks_ribbon_w_sd`: Schulz distributions of A and B with standard deviations σ_A,
+**With size distributions** (`ff_ribbon_w_sd`: Schulz distributions of A and B with standard deviations σ_A,
 σ_B): $\langle a^2j_0^2(qa/2)\rangle$ in closed form and $\langle b^2F(qb/2)\rangle$ by a non-oscillating integral;
 $I(0) = \eta^2C^2(A^2+\sigma_A^2)(B^2+\sigma_B^2)$.
 
@@ -105,6 +105,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for A = p[0]
 ## History
 
 - 2026-11-18: the C code used ₁F₂ for qB/2 ≤ 3 and the asymptote 2/(qB) above (errors up to 2.3 %).
+- 2026-12-24 (C and Python): peaks_ribbon_w_sd renamed to ff_ribbon_w_sd; the prefix had filed this form factor among the peaks. Old projects with the old name still load.
 
 ## References
 

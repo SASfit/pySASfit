@@ -1,4 +1,4 @@
-"""Python ports of the SASfit plugin ribbon (ff_ribbon_mono, peaks_ribbon_w_sd).
+"""Python ports of the SASfit plugin ribbon (ff_ribbon_mono, ff_ribbon_w_sd).
 
 A thin rod of length C times the cross section of a ribbon (thickness A, width B, thin-ribbon approximation A << B):
     I(q) = η² C² P_rod(qC) · (A B)² j0²(qA/2) · F(qB/2),
@@ -8,7 +8,7 @@ the in-plane orientation average of sinc²(x cos φ). The odd-order Bessel sum i
 recurrence (normalised with J0 + 2 Σ J_2k = 1): exact to rounding for all x. The C code used sasfit_pfq for
 qB/2 <= 3 and the asymptote 2/(qB) above (errors up to 2.3 %, still 0.15 % at qB/2 = 30).
 
-peaks_ribbon_w_sd: Schulz (gamma) distributions of A and B (mean A, B; standard deviations σ_A, σ_B), averaged
+ff_ribbon_w_sd (called peaks_ribbon_w_sd until 2026-12-24): Schulz (gamma) distributions of A and B (mean A, B; standard deviations σ_A, σ_B), averaged
 separately. <a² j0²(qa/2)> = 2(1 - Re(1 - i q σ_A²/A)^(-A²/σ_A²))/q² (closed form, as in C). For B the C code uses
 3F2(1/2, 1+k/2, 3/2+k/2; 3/2, 2; -(qσ_B²/B)²) (k = B²/σ_B²) through sasfit_pfq, with the asymptote 2B/q beyond
 qRg_B = 100 or on failure. The port uses
@@ -202,9 +202,10 @@ SPECS = [
               {0: (1.0, 5.0, "log"), 2: (5.0, 50.0, "log"), 4: (50.0, 500.0, "log"), 6: (0.5, 2.0, "lin")},
               volume=ribbon_mono_v, source="plugins/ribbon/sasfit_ff_ribbon_mono.c", rtol=1e-12,
               notes="C rewritten 2026-11-18 (was sasfit_pfq and the asymptote 2/(qB) for qB/2 > 3); checked with mpmath"),
-    make_spec("peaks_ribbon_w_sd", ribbon_w_sd, ["A", "sigma_a", "B", "sigma_B", "C", "dummy", "eta"],
+    make_spec("ff_ribbon_w_sd", ribbon_w_sd, ["A", "sigma_a", "B", "sigma_B", "C", "dummy", "eta"],
               {0: (1.0, 5.0, "log"), 1: (0.1, 1.0, "lin"), 2: (5.0, 50.0, "log"), 3: (0.5, 10.0, "lin"),
                4: (50.0, 500.0, "log"), 6: (0.5, 2.0, "lin")},
-              source="plugins/ribbon/sasfit_peaks_ribbon_w_sd.c", rtol=1e-12,
-              notes="C rewritten 2026-11-18 (was sasfit_pfq for the 3F2 and the asymptote 2B/q); checked with mpmath"),
+              source="plugins/ribbon/sasfit_ff_ribbon_w_sd.c", rtol=1e-12,
+              notes="C rewritten 2026-11-18 (was sasfit_pfq for the 3F2 and the asymptote 2B/q); checked with mpmath. "
+                    "Called peaks_ribbon_w_sd until 2026-12-24"),
 ]  # fmt: skip

@@ -19,6 +19,7 @@ Needs ``periodictable`` (neutron table, Henke X-ray table, formula grammar) and,
 table and the absorption edges, ``xraydb``:  ``pip install pysasfit[sld]``.
 """
 from .core import (
+    XRAY_ATTENUATION,
     Exchange,
     Material,
     Probe,
@@ -31,8 +32,10 @@ from .core import (
     water,
     xray_edges,
     xray_factors,
+    xray_scattering,
     xray_source_energy,
 )
 
 __all__ = ["Material", "Probe", "Exchange", "Properties", "water", "contrast", "match_point", "d2o_scan",
-           "energy_scan", "xray_factors", "xray_edges", "xray_source_energy", "have_xraydb"]
+           "energy_scan", "xray_factors", "xray_scattering", "xray_edges", "xray_source_energy", "have_xraydb",
+           "XRAY_ATTENUATION"]

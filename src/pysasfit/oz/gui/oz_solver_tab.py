@@ -1038,6 +1038,6 @@ class OZSolverTab(QtWidgets.QWidget):
                 ax.set_xscale("asinh", linear_width=threshold)
             else:
                 ax.set_xscale(xScale)
-            if self.runs:
+            if ax.get_legend_handles_labels()[0]:                  # not for a curve that no run provides
                 ax.legend(fontsize=8)
             self.canvases[key].draw_idle()

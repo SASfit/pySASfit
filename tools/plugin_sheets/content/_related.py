@@ -186,6 +186,9 @@ MP = "SasView marketplace"
 SC = "pySCAtter"
 SEB = "pySEBpolymers"
 JS = "Jscatter"
+MX = "mixscatter"
+OZ = "pyOZsolver"
+CAD = "pyCADsas"
 
 ELSEWHERE = {
     # spheres, shells, ellipsoids
@@ -279,12 +282,18 @@ ELSEWHERE = {
                                    "took a wrong one (φ = 0.39, γ = 2.0, k = 2.43: S(0) = 0.15 instead of 0.041)")),
                 (JS, "sf.RMSA", ("same algorithm (all four roots, the physical one by g(r < σ) = 0), within 10⁻⁶ for "
                                 "qσ ≥ 0.05; its S(q) loses precision below qσ ≈ 3·10⁻³; `rescale='useHP'` is the "
-                                "original Hayter–Penfold search"))],
+                                "original Hayter–Penfold search; for κσ > 15 Jscatter 1.9 still has the w56 typo that "
+                                "SASfit removed in 2026-12 (1.2 % off at κσ = 16.9; this function equals the "
+                                "one-Yukawa MSA there to 5·10⁻⁵)"))],
     "sq_two_yukawa": [(SV, "two_yukawa", "same with K = −k (K > 0 is repulsive there), within 10⁻⁷"),
                       (JS, "sf.twoYukawa", ("Python version of the NCNR code that 2Y_TwoYukawa.c also comes from: the same "
                                            "results where that code finds the physical root, and the same wrong roots "
                                            "where it does not (22 of 124 random sets; SASfit fixed the cause, a wrong "
-                                           "coefficient TY_A22, on 2026-12-23); scl = 1/Z for R = 0.5"))],
+                                           "coefficient TY_A22, on 2026-12-23: with −12φ instead of −2φ in its A22 "
+                                           "Jscatter equals this function to 10⁻¹⁰); scl = λ = 1/Z in units of σ for "
+                                           "any R (its docstring says nm)")),
+                      (OZ, "HardSphereDoubleYukawa, MSA closure",
+                       "the numerical MSA solution agrees within 2·10⁻⁴ (grid), also where Jscatter is 2.5·10⁻³ off")],
 }
 
 # the Jscatter models: the same model in Jscatter 1.9, with the differences found in the regression tests
@@ -297,7 +306,11 @@ ELSEWHERE.update({
     "ff_js_polymer_cor_length": [(JS, "ff.polymerCorLength", _JSS)],
     "ff_js_weak_polyelectrolyte": [(JS, "sf.weakPolyelectrolyte", _JSS)],
     "ff_js_core_shell_gaussian_corona": [(JS, "ff.sphereCoreShellGaussianCorona", "mode 1; Jscatter's chain volume is N_agg V_mon (typo)")],
-    "ff_js_flowerlike_micelle": [(JS, "ff.flowerlikeMicelle", "mode 1, same for ν = 1/2")],
+    "ff_js_flowerlike_micelle": [(JS, "ff.flowerlikeMicelle",
+                                  ("mode 1, same for ν = 1/2; for ν ≠ 1/2 Jscatter takes its ringPolymer (Hammouda's "
+                                   "⟨r²(s)⟩ ∝ s^(2ν)(1 − s^(2ν)), not symmetric in s ↔ 1 − s, and its R_g), this "
+                                   "function the symmetric [s(1 − s)]^(2ν): 21 % apart at ν = 0.6; with Jscatter's "
+                                   "ring the two formulas agree to 10⁻¹⁵"))],
     "ff_js_multishell_sphere": [(JS, "ff.multiShellSphere", _JSS)],
     "ff_js_multishell_ellipsoid": [(JS, "ff.multiShellEllipsoid", _JSS)],
     "ff_js_multishell_cylinder": [(JS, "ff.multiShellCylinder", "same for flat ends and h = 0; wrong cap radius for h ≠ 0")],
@@ -312,6 +325,79 @@ ELSEWHERE.update({
     "ff_js_ideal_helix": [(JS, "ff.idealHelix", "point beads, normalised at the first q")],
     "ff_js_polygon_beads": [(JS, "ff.polygon", "Jscatter adds the first bead twice")],
 })
+
+
+def _add(name, *items):
+    ELSEWHERE.setdefault(name, []).extend(items)
+
+
+# cross-tool check of 2026-12-24 (tests/studio/test_tool_crosschecks.py, docs/studio_manual/tool_crosschecks.md):
+# mixscatter, Jscatter's own functions, pyOZsolver and pyCADsas against the SASfit functions
+_add("sq_hard_sphere__py_",
+     (MX, "PercusYevick", "same (10⁻⁶)"),
+     (JS, "sf.PercusYevick", "same; Jscatter loses digits at small q (10⁻⁴ at qσ ≈ 0.2, more below qσ ≈ 3·10⁻³)"),
+     (OZ, "HardSphere, Percus-Yevick closure", "the numerical solution agrees within 5·10⁻⁴ (grid)"))
+_add("sq_hard_sphere__gh_",
+     (MX, "VerletWeis", ("the PY part only: PY at φ(1 − φ/16) with R(1 − φ/16)^(1/3), without the Henderson–Grundke "
+                         "tail of this function (5 % apart at φ = 0.45)")))
+_add("sq_one_d_hard_spheres_aligned", (JS, "sf.PercusYevick1D", "same (q along the line, θ = 0)"))
+_add("sq__d_hard_disks__rosenfeld_aligned", (JS, "sf.PercusYevick2D", "same (q in the plane, θ = 0)"))
+_add("sq_sticky_hard_sphere",
+     (JS, "sf.adhesiveHardSphere", "the limit of zero well width δ (difference ∝ δ, 10⁻⁵ at δ = 10⁻⁴)"))
+_add("sq_sticky_hard_sphere_2",
+     (JS, "sf.stickyHardSphere", ("not the same: 20–50 % apart. Jscatter 1.9 uses η = φ(1 − ε)³ instead of φ/(1 − ε)³ "
+                                  "and a λ that is not the root of Menon's quadratic (its formula, re-coded, "
+                                  "reproduces it to 10⁻¹⁶); this function equals sasmodels' stickyhardsphere")))
+_add("sq_mass_fractal__exp_cut_off_", (JS, "sf.fractal", "same (the R_g formula in its docstring lacks the square)"))
+_add("ff_ornstein_zernike", (JS, "ff.ornsteinZernike, sf.criticalSystem", _SAME))
+_add("sq_one_yukawa",
+     (JS, "sf.RMSA with rescale='no'", "same with γ = −K exp(1/λ) and the screening length 2Rλ (10⁻⁸)"),
+     (OZ, "Yukawa, MSA closure", ("the numerical MSA solution agrees within 3·10⁻⁵ (repulsive) and 5·10⁻⁴ "
+                                  "(attractive); the attractive state K = 1, λ = 0.5, φ = 0.2 needs MDIIS, Picard or "
+                                  "Biggs–Andrews: 'scipy Anderson' does not converge")))
+_add("ff_sphere", (JS, "ff.sphere", _SAME), (CAD, "icosphere mesh", "10⁻⁶ with 5120 triangles (mesh error ∝ h²)"))
+_add("ff_sphere_with_3_shells", (MX, "ParticleBuilder with ConstantProfile layers", _SAME),
+     (JS, "ff.multiShellSphere", _SAME))
+_add("ff_linshell",
+     (MX, "ConstantProfile core and LinearProfile shell", "same (contrasts relative to the solvent)"),
+     (SV, "onion", ("same shape for a small exponent (A = 10⁻⁵: 7·10⁻⁵); onion's A = 0 is a constant shell "
+                    "(ρ_in), not the linear limit")))
+_add("ff_hollow_sphere", (MX, "EmptyProfile core and ConstantProfile shell", _SAME))
+_add("ff_spheroid_R", (JS, "ff.ellipsoid", _SAME))
+_add("ff_triax_ellip_shell", (JS, "ff.triaxialEllipsoid", "same with t = 0"))
+_add("ff_cylinder", (JS, "ff.cylinder", "same up to its orientation quadrature (3·10⁻⁵ with nalpha = 200)"))
+_add("ff_parallelepiped_abc", (JS, "ff.cuboid", _SAME), (CAD, "box mesh", "same (10⁻¹³)"))
+_add("ff_fuzzysphere", (JS, "ff.sphereFuzzySurface", _SAME))
+_add("ff_fuzzy_cyl",
+     (JS, "ff.fuzzyCylinder", ("damps the amplitude with exp(−σ²q²), twice the exponent of this function and of its "
+                               "own sphereFuzzySurface: the same interface is σ/√2 there")))
+_add("ff_superellipsoid_opo_random",
+     (JS, "ff.superball", ("converges with nGrid to sasmodels' superball (7·10⁻³ at nGrid = 48); the default "
+                           "nGrid = 12 is up to 320 % off at qR ≈ 15")))
+_add("ff_gauss", (JS, "ff.gaussianChain", _SAME))
+_add("ff_generalized_gaussian_coil", (JS, "ff.gaussianChain with ν", _SAME))
+_add("ff_ringpolymerCasassa", (JS, "ff.ringPolymer", _SAME))
+_add("ff_ringpolymerBMB",
+     (JS, "ff.ringPolymer with ν", ("same for ν = 1/2 only: Jscatter follows Hammouda (2016), ⟨r²(s)⟩ ∝ "
+                                    "s^(2ν) (1 − s^(2ν)), which is not symmetric in s ↔ 1 − s; 20 % apart at ν = 0.6")))
+_add("ff_kholodenko_worm", (JS, "ff.wormlikeChain", "same with N = L and a = l_b/2 (persistence length), 3·10⁻⁴"))
+_add("ff_linear_pearls",
+     (JS, "ff.linearPearls", ("same with cr = 0, smooth = 0 and a fine orientation grid (relError ≈ 1500); its "
+                              "default smooth = 7 averages I(q) over 7 neighbouring points")))
+_add("ff_teubner_strey", (JS, "ff.teubnerStrey", _SAME))
+_add("ff_debye_anderson_brumberger", (JS, "ff.DAB", "same up to the scale"))
+_add("ff_beaucage_exppowlaw",
+     (JS, "ff.beaucage", "same with Gs = Bs = 0, Rsub = 0 and B from Hammouda's relation to G, R_g and P"))
+_add("ff_extended_guinier_law", (JS, "ff.genGuinier", "same (α = a)"))
+_add("ff_generalized_guinier_porod_law", (JS, "ff.guinierPorod", "same with one Guinier regime"))
+_add("sq_modifiedcaille",
+     (JS, "sf.diffuseLamellarStack, kind='caille'", "same for dN = 0 (with dN > 0 Jscatter averages over a Poisson "
+                                                    "distribution of N)"))
+_add("sq_thermaldisorder", (JS, "sf.diffuseLamellarStack, kind='diffuse'", "same with Δ = dc·d, dN = 0"))
+_add("sq_paracrystalline",
+     (JS, "sf.diffuseLamellarStack, kind='para'", ("not the same: Jscatter damps the k-th neighbour with "
+                                                   "exp(−k²q²Δ²/2) (correlated spacings), the paracrystal of the 2nd "
+                                                   "kind has exp(−kq²Δ²/2)")))
 
 
 def _owner(sheets):

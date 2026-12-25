@@ -62,12 +62,19 @@ def test_auto_falls_back_to_python_without_libraries(fresh_libs, tmp_path):
 
 
 def test_library_dir_from_environment(fresh_libs, tmp_path):
+    """A broken library gives an error message (on Windows without the loader's "Bad Image" box); a library of
+    another system (a .so on Windows, a .dll elsewhere) is not tried."""
     fresh_libs.setenv(_clib.ENV_LIB_DIR, str(tmp_path))
     assert _clib.library_dirs()[0] == str(tmp_path)
-    (tmp_path / "librmsa.so").write_bytes(b"not a library")
-    assert _clib.find_library("rmsa") == str(tmp_path / "librmsa.so")
+    name = "librmsa" + _clib._EXTENSIONS[0]                    # .dll on Windows, .dylib on macOS, .so on Linux
+    (tmp_path / name).write_bytes(b"not a library")
+    assert _clib.find_library("rmsa") == str(tmp_path / name)
     lib, err = _clib.load_library("rmsa")
-    assert lib is None and "librmsa.so" in err
+    assert lib is None and name in err
+    fresh_libs.setattr(_clib, "_HERE", str(tmp_path / "nothing"))
+    other = ".dll" if _clib._EXTENSIONS[0] != ".dll" else ".so"
+    (tmp_path / f"liborpa{other}").write_bytes(b"not a library")
+    assert _clib.find_library("orpa") is None
 
 
 # ---- Python backend ---------------------------------------------------------------------------------------------

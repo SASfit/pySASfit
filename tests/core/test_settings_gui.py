@@ -76,7 +76,7 @@ def test_launcher_has_one_settings_menu(app):
     from pysasfit.gui.launcher import Launcher
 
     w = Launcher()
-    assert [a.text() for a in w.menuBar().actions()] == ["&File", "&View", "&Settings"]   # one of each
+    assert [a.text() for a in w.menuBar().actions()] == ["&File", "&View", "&Settings", "&Plugins", "&Help"]  # one each
     for win in w.windows.values():
         if isinstance(win, QtWidgets.QMainWindow):
             assert not win.menuBar().isVisible()
@@ -115,3 +115,33 @@ def test_file_setting_shows_the_default_location(tmp_path, monkeypatch):
     row.w.setText(str(tmp_path / "other.h5"))
     assert row.value() == str(tmp_path / "other.h5")
     d.close()
+
+
+def test_saved_listeners_of_deleted_widgets_are_dropped(app):
+    """A listener whose widget was deleted is skipped and removed: with an explicit owner, or for a bound method of
+    a QObject, whose object is the owner (the OZ solver tab registers self._syncMannAlpha; a deleted tab raised
+    'Internal C++ object already deleted' in tests/sasred/test_gui.py, 2026-12-25)."""
+    import shiboken6
+    from pysasfit.core import settings_dialog as sd
+
+    calls = []
+
+    class W(QtWidgets.QWidget):
+        def sync(self):
+            calls.append("method")
+
+    a, b = W(), W()
+    n0 = len(sd._listeners)
+    sd.on_saved(a.sync)
+    sd.on_saved(lambda: calls.append("lambda"), owner=b)
+    sd.on_saved(lambda: calls.append("plain"))
+    for cb in list(sd._listeners)[n0:]:
+        cb()
+    assert calls == ["method", "lambda", "plain"]
+    shiboken6.delete(a)
+    shiboken6.delete(b)
+    calls.clear()
+    for cb in list(sd._listeners)[n0:]:
+        cb()
+    assert calls == ["plain"] and len(sd._listeners) == n0 + 1
+    sd._listeners.pop()

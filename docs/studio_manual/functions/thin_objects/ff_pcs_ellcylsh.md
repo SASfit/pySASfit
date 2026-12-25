@@ -134,4 +134,11 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_pcs_homogeneouscyl`, {ref}`sq_p__q___rod`, {ref}`ff_worms_ps3_`
+{ref}`ff_pcs_homogeneouscyl`, {ref}`sq_p__q___rod`, {ref}`ff_worms_ps3_`, {ref}`sq_p__q___worm_ps3_`, {ref}`sq_p__q___kholodenko_worm`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_pcs_ellcylsh` with ε = 1 and t₀ = 0 (or η_shell = η_solv) is {ref}`ff_pcs_homogeneouscyl`.
+- {ref}`ff_rod_sd_ellcylsh` is {ref}`sq_p__q___rod` (L₀, σ_L₀) times the cross section `ff_pcs_ellcylsh`.
+- {ref}`ff_worm_ps3_sd_ellcylsh` is {ref}`sq_p__q___worm_ps3_` without excluded volume (exvol = 0) times the cross section `ff_pcs_ellcylsh`.
+- {ref}`ff_worm_kholodenko_sd_ellcylsh` is {ref}`sq_p__q___kholodenko_worm` times the cross section `ff_pcs_ellcylsh`.

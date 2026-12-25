@@ -86,3 +86,64 @@ def test_search_dialog(win, monkeypatch):
     assert len(win.entries) == n + 1 and win.entries[-1]["text"] == "C7D8" and win.entries[-1]["size"] == 0.943
     assert win.state()["search_sources"] == ["builtin", "orso"]
     dlg.close()
+
+
+def test_residue_volumes_choice(win):
+    """Each sequence has its own residue table (editor); new sequences get the one of the preferences (factory:
+    MULCh); sequences of sessions from before 2026-12-24 keep the NIST volumes."""
+    from pysasfit.core import settings as prefs
+    from pysasfit.sld import entries as E
+    try:
+        win.add_material(E.new_entry("lys", "KVFGRCELAAAMKR", "aa", "residues", 0.0))
+        k = len(win.entries) - 1
+        assert win.entries[k]["volumes"] == "mulch" and win.volumes.isEnabled()
+        mulch = E.material(win.entries[k]).volume
+        win.list.setCurrentCell(k, 0)
+        win.volumes.setCurrentIndex(win.volumes.findData("nist"))
+        assert win.entries[k]["volumes"] == "nist" and E.material(win.entries[k]).volume > mulch + 50
+        win.list.setCurrentCell(0, 0)
+        assert not win.volumes.isEnabled()                      # silica is a formula
+        prefs.set_value("sld.bio.volumes", "nist")
+        win.add_material()                                      # 'Add': water, turned into a sequence below
+        win.kind.setCurrentIndex(win.kind.findData("aa"))
+        win.text.setPlainText("GGGG")
+        win._editor_changed()
+        assert win.entries[-1]["kind"] == "aa" and win.entries[-1]["volumes"] == "nist"
+        assert win.volumes.currentData() == "nist"
+        prefs.reset("sld")
+        win._preferences_changed()
+        assert win.res_table.currentData() == "mulch"
+        win._fill_residues()
+        assert win.residues.rowCount() > 20
+        import copy
+        st = copy.deepcopy(win.state())
+        for e in st["entries"]:
+            e.pop("volumes", None)                              # a session saved before 2026-12-24
+        assert win.apply_state(st) is not False
+        assert {e["volumes"] for e in win.entries} == {"nist"}
+    finally:
+        prefs.reset("sld")
+
+
+def test_attenuation_preference(win):
+    """Settings → Preferences → pySLDcalculator: μ with or without Compton and Rayleigh scattering."""
+    from pysasfit.core import settings as prefs
+    from pysasfit.core import settings_dialog as D
+    from pysasfit.sld import XRAY_ATTENUATION, have_xraydb
+    row = lambda q: dict(((g, q_), v) for g, q_, u, v in win._rows)[("X-rays", q)]  # noqa: E731
+    try:
+        assert win.attenuation() == "total"
+        mu_total = row("linear attenuation μ")[1]
+        prefs.set_value("sld.xray.attenuation", "photo")
+        for cb in list(D._listeners):                           # as after Save in the dialog
+            try:
+                cb()
+            except RuntimeError:                                # windows of earlier tests, already deleted
+                pass
+        assert row("attenuation μ contains")[0] == XRAY_ATTENUATION["photo"]
+        if have_xraydb():
+            assert row("linear attenuation μ")[1] < mu_total
+        assert "xray_attenuation='photo'" in win.python_code()
+    finally:
+        prefs.reset("sld")
+        win._preferences_changed()

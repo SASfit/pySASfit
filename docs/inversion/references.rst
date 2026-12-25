@@ -317,6 +317,9 @@ Error estimation and goodness of fit
 Numerical optimization
 ----------------------
 
+* D. P. Bertsekas (1982). Projected Newton methods for optimization problems
+  with simple constraints. *SIAM J. Control Optim.* **20**, 221–246. --
+  Projected Newton polish of ``hansen_maxent``.
 * R. P. Brent (1973). *Algorithms for Minimization without Derivatives*.
   Prentice-Hall, Englewood Cliffs. -- Root bracketing and Brent's method
   in the discrepancy-principle searches.

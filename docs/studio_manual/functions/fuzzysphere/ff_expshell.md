@@ -116,3 +116,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R_core = p[0]
 ## See also
 
 {ref}`ff_linshell`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_expshell` with α = 0 is {ref}`ff_linshell`.

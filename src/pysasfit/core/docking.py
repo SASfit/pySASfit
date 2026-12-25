@@ -389,7 +389,7 @@ class DockMixin:
             import weakref
             from .settings_dialog import on_saved
             ref = weakref.ref(self)
-            on_saved(lambda: ref() is not None and ref().refresh_title_bars())
+            on_saved(lambda: ref() is not None and ref().refresh_title_bars(), owner=self)
         except Exception:
             pass
 

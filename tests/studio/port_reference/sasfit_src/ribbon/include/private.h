@@ -7,9 +7,9 @@ scalar ribbon_f1f2(scalar x);
 scalar sasfit_ff_ribbon_mono(scalar q, sasfit_param * param);
 scalar sasfit_ff_ribbon_mono_f(scalar q, sasfit_param * param);
 scalar sasfit_ff_ribbon_mono_v(scalar q, sasfit_param * param, int dist);
-scalar sasfit_peaks_ribbon_w_sd(scalar q, sasfit_param * param);
-scalar sasfit_peaks_ribbon_w_sd_f(scalar q, sasfit_param * param);
-scalar sasfit_peaks_ribbon_w_sd_v(scalar q, sasfit_param * param, int dist);
+scalar sasfit_ff_ribbon_w_sd(scalar q, sasfit_param * param);
+scalar sasfit_ff_ribbon_w_sd_f(scalar q, sasfit_param * param);
+scalar sasfit_ff_ribbon_w_sd_v(scalar q, sasfit_param * param, int dist);
 scalar sasfit_ff_rod(scalar, sasfit_param *);
 
 //

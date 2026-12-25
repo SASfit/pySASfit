@@ -1,5 +1,7 @@
 """Deflation in the polydisperse model, the RY solver fallback, the transform
 type of ozLib.solve, and the shared numerics of the preferences."""
+import re
+
 import numpy as np
 import pytest
 
@@ -32,7 +34,11 @@ def test_polydisperse_deflation_actually_runs():
     finally:
         deflation.DEFAULTS.update(old)
     msg = str(e1.value)
-    assert "Deflation tried: initial: min S = -18.31, 1: min S = -20.24" in msg   # a DISTINCT root
+    # attempt 1 ran: a DISTINCT root (Linux: min S = -20.24) or, with another BLAS/libm (Windows, 2026-12-24),
+    # a failed solve reported by its exception name (e.g. NoConvergence); never the initial root again
+    m = re.search(r"Deflation tried: initial: min S = -18\.31, 1: (min S = (\S+?)(?:,|$)|[A-Za-z_]\w*)", msg)
+    assert m, msg
+    assert m.group(2) is None or m.group(2) != "-18.31", msg
 
 
 def test_polydisperse_fixed_point_solver_needs_no_deflation():
@@ -231,6 +237,8 @@ def test_oz_tab_warns_when_not_converged(monkeypatch):
     run.curves = {"gr": r, "Sq": r}
     tab._onCalculateDone(run)
     assert shown and "last iterate" in shown[0] and "damping a" in shown[0]
+    # a legend only on the tabs whose curve the run provides (an empty one warned on all others until 2026-12-25)
+    assert tab.axes["gr"].get_legend() is not None and tab.axes["cr"].get_legend() is None
 
 
 def test_mann_iteration_limit_scales_with_one_over_a():
@@ -293,7 +301,8 @@ def test_oz_tab_calculate_end_to_end(monkeypatch):
     r = run("Biggs-Andrews", 0.3)
     assert r.converged and "NOT CONVERGED" not in r.label and not warns
     r = run("Biggs-Andrews", 0.53)          # stops at its limit of 600
-    assert not r.converged and r.label.endswith("[NOT CONVERGED]") and warns
+    # "in", not endswith: the last iterate depends on the platform and may also be marked " [S(Q)<0]" (Linux)
+    assert not r.converged and "[NOT CONVERGED]" in r.label and warns
     warns.clear()
     tab.verifyVar.set(True)
     tab.mannAlphaVar.set("0.5")

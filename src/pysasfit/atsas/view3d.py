@@ -125,14 +125,24 @@ def scale_guides(vertices, bar=True, box=False, box_axes="xyz", unit="auto", vie
     return (np.array(segs) if segs else np.zeros((0, 3))), labels, ", ".join(info)
 
 
+#: the Qt classes made at run time (they need pyqtgraph.opengl), made once per process, as in morph/view3d_gl.py.
+#: Before 2026-12-24 every panel made new ones (PySide6 registers each QObject subclass and its signals by name).
+#: This was suspected, but is not, the cause of the access violation in the clean-up of the launcher test (that was
+#: tests/conftest.py deleting Qt's own popups): with and without the change 1 of 5 runs crashed.
+_CLASSES: dict = {}
+
+
 def _overlay_bar_class():
     """GL item that paints a scale bar flat in the lower left corner of the view (like a micrograph).  Its length is
     a round value (1, 2 or 5 × 10ⁿ) of about 20 % of the view width, measured across the line of sight at the
     depth of ``anchor`` (the centre of the objects), and is recomputed at every repaint, so it stays right while the
     view is rotated or zoomed.  None for pyqtgraph without ``mvpMatrix`` (< 0.13): the 3D bar is used then."""
+    if "overlay" in _CLASSES:
+        return _CLASSES["overlay"]
     from pyqtgraph.opengl.GLGraphicsItem import GLGraphicsItem
 
     if not hasattr(GLGraphicsItem, "mvpMatrix"):
+        _CLASSES["overlay"] = None
         return None
 
     class _OverlayBar(GLGraphicsItem):
@@ -184,6 +194,7 @@ def _overlay_bar_class():
             painter.drawText(QtCore.QPointF(x0 + 0.5 * px - 0.5 * fm.horizontalAdvance(text), y0 - 9), text)
             painter.end()
 
+    _CLASSES["overlay"] = _OverlayBar
     return _OverlayBar
 
 
@@ -214,7 +225,9 @@ def _view_class():
     """GLViewWidget that survives a new OpenGL context: Qt creates one when the widget moves to another window
     (a detached panel); pyqtgraph keeps compiled shader programs in a global cache that would then be invalid
     ("GLError 1281 in glGetAttribLocation").  On every new context the cache is cleared and ``contextReset``
-    asks the owner to rebuild its items."""
+    asks the owner to rebuild its items.  Made once (see ``_CLASSES``)."""
+    if "view" in _CLASSES:
+        return _CLASSES["view"]
     import pyqtgraph.opengl as gl
     from pyqtgraph.opengl import shaders
 
@@ -242,6 +255,7 @@ def _view_class():
             super().wheelEvent(ev)
             self.cameraMoved.emit()
 
+    _CLASSES["view"] = _View
     return _View
 
 

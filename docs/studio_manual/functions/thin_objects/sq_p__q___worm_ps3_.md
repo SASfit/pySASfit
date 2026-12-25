@@ -114,4 +114,13 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_worms_ps3_`, {ref}`ff_kholodenko_worm`, {ref}`ff_koyama_worm`, {ref}`ff_freely_joined_chain_of_rods`
+{ref}`ff_worms_ps3_`, {ref}`ff_kholodenko_worm`, {ref}`ff_koyama_worm`, {ref}`ff_freely_joined_chain_of_rods`, {ref}`ff_worm_ps3_sd_ellcylsh`, {ref}`ff_worm_kholodenko_sd_ellcylsh`, {ref}`ff_worms_ps1_`, {ref}`ff_worms_ps2_`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_worm_ps3_sd_ellcylsh` is {ref}`sq_p__q___worm_ps3_` without excluded volume (exvol = 0) times the cross section `ff_pcs_ellcylsh`.
+- {ref}`ff_worm_kholodenko_sd_ellcylsh` is {ref}`sq_p__q___kholodenko_worm` times the cross section `ff_pcs_ellcylsh`.
+- {ref}`sq_p__q___worm_ps1_` is L² × {ref}`ff_worms_ps1_`/I₀ (same $l_b$, L and exvol).
+- {ref}`sq_p__q___worm_ps2_` is L² × {ref}`ff_worms_ps2_`/I₀ (same $l_b$, L).
+- {ref}`sq_p__q___worm_ps3_` is L² × {ref}`ff_worms_ps3_`/I₀ (same $l_b$, L and exvol).
+- {ref}`sq_p__q___kholodenko_worm` is L² × {ref}`ff_kholodenko_worm`/I₀ (same $l_b$, L).

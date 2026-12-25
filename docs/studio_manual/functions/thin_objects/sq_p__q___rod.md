@@ -87,3 +87,12 @@ I = f.intensity(q, p)
 
 1. Pedersen, J. S. (1997). Analysis of small-angle scattering data from colloids and polymer solutions: modeling and least-squares fitting. Adv. Colloid Interface Sci. 70, 171–210. [doi:10.1016/S0001-8686(97)00312-6](https://doi.org/10.1016/S0001-8686(97)00312-6)
 2. Breßler, I., Kohlbrecher, J. & Thünemann, A. F. (2015). SASfit: a tool for small-angle scattering data analysis using a library of analytical expressions. J. Appl. Cryst. 48, 1587–1598. [doi:10.1107/S1600576715016544](https://doi.org/10.1107/S1600576715016544)
+
+## See also
+
+{ref}`ff_rod`, {ref}`ff_rod_sd_ellcylsh`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`sq_p__q___rod` with σ = 0 is {ref}`ff_rod` with η = 1.
+- {ref}`ff_rod_sd_ellcylsh` is {ref}`sq_p__q___rod` (L₀, σ_L₀) times the cross section `ff_pcs_ellcylsh`.

@@ -175,7 +175,7 @@ the interpolating spline through them and 0 outside $[x_{\min}, x_{\max}]$:
 
 SHEETS.append(mk(
     "ff_ribbon_mono", "Ribbon (thin rectangular strip)",
-    "Long ribbon of thickness A, width B and length C (A ≪ B ≪ C) in the decoupling approximation; the peaks_ribbon_w_sd "
+    "Long ribbon of thickness A, width B and length C (A ≪ B ≪ C) in the decoupling approximation; the ff_ribbon_w_sd "
     "version averages over Schulz distributions of A and B.",
     {0: ("A: thickness", "nm", "[0, ∞)"), 1: ("unused (w_sd: σ_A)", "nm", "[0, ∞)"),
      2: ("B: width", "nm", "[0, ∞)"), 3: ("unused (w_sd: σ_B)", "nm", "[0, ∞)"),
@@ -189,13 +189,15 @@ $$
 $P_{\rm rod}(x) = 2\mathrm{Si}(x)/x - \mathrm{sinc}^2(x/2)$; F is the in-plane orientation average of
 $\mathrm{sinc}^2(x\cos\varphi)$ (Miller recurrence for the Bessel sum). $I(0) = (\eta ABC)^2$.
 
-**With size distributions** (`peaks_ribbon_w_sd`: Schulz distributions of A and B with standard deviations σ_A,
+**With size distributions** (`ff_ribbon_w_sd`: Schulz distributions of A and B with standard deviations σ_A,
 σ_B): $\langle a^2j_0^2(qa/2)\rangle$ in closed form and $\langle b^2F(qb/2)\rangle$ by a non-oscillating integral;
 $I(0) = \eta^2C^2(A^2+\sigma_A^2)(B^2+\sigma_B^2)$.
 """,
     Plot(kind="ff", q=(1e-3, 5.0), vary=(2, [5.0, 50.0])),
-    variants={"peaks_ribbon_w_sd": "Ribbon with Schulz distributions of thickness and width"},
-    history=["2026-11-18: the C code used ₁F₂ for qB/2 ≤ 3 and the asymptote 2/(qB) above (errors up to 2.3 %)."],
+    variants={"ff_ribbon_w_sd": "Ribbon with Schulz distributions of thickness and width"},
+    history=["2026-11-18: the C code used ₁F₂ for qB/2 ≤ 3 and the asymptote 2/(qB) above (errors up to 2.3 %).",
+             ("2026-12-24 (C and Python): peaks_ribbon_w_sd renamed to ff_ribbon_w_sd; the prefix had filed this form "
+              "factor among the peaks. Old projects with the old name still load.")],
     refs=[PEDERSEN], kw=["form factor", "ribbon", "thin objects"], see=["ff_parallelepiped_abc", "ff_pcs_homogeneousplate"]))
 
 _MAGP = {0: ("R: core radius", "nm", "[0, ∞)"), 1: ("ΔR: shell thickness", "nm", "[0, ∞)"),

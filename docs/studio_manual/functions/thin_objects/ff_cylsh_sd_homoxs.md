@@ -108,3 +108,7 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`sq_p__q___thin_hollow_cylinder`, {ref}`ff_ellsh_sd_homoxs`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_cylsh_sd_homoxs` is {ref}`sq_p__q___thin_hollow_cylinder` (R, H and their widths) times the plate cross section `ff_pcs_homogeneousplate` (t, σ_t, contrast).

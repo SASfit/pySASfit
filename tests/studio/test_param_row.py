@@ -117,14 +117,22 @@ def test_sliders_can_be_shown_and_hidden(app):
     row.close()
 
 
-def test_the_fit_box_shows_the_bounds_and_emits(app):
+def test_the_fit_box_emits_and_shows_the_bounds_only_on_request(app, monkeypatch):
+    """Since 2026-12-22 the bounds are edited in the table of the Fit panel: the min / max line beneath a ticked
+    row stays hidden unless param_row.SHOW_BOUNDS is True (the layout before)."""
+    from pysasfit.studio import param_row
+
     row = ParameterRow("R", 1.0)
     row.show()
     got = []
     row.fitToggled.connect(got.append)
     assert not row.is_fit() and not row.bounds_box.isVisible()
     row.fit.setChecked(True)
-    assert got == [True] and row.is_fit() and row.bounds_box.isVisible()
+    assert got == [True] and row.is_fit() and not row.bounds_box.isVisible()
+    row.fit.setChecked(False)
+    monkeypatch.setattr(param_row, "SHOW_BOUNDS", True)
+    row.fit.setChecked(True)
+    assert got == [True, False, True] and row.bounds_box.isVisible()
     row.close()
 
 

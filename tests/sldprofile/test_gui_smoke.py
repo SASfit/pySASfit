@@ -207,8 +207,9 @@ def test_gui_panel_borders_and_wrapped_title():
     from pysasfit.sldprofile.gui import _wrap_to_width
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     w = MainWindow()
-    assert DEFAULT_PANEL_BORDER == "sunken" and w.border_actions["sunken"].isChecked()
+    assert w.border_actions[DEFAULT_PANEL_BORDER].isChecked()  # "raised" (was "sunken")
     assert set(w.panel_frames) == set(w.docks)
+    w.border_actions["sunken"].trigger()
     assert all(f.frameShape() == W.QFrame.Shape.Panel and f.frameShadow() == W.QFrame.Shadow.Sunken
                for f in w.panel_frames.values())
     w.border_actions["line"].trigger()

@@ -382,4 +382,8 @@ measured and fitted **total** intensities :math:`I_i`, :math:`F_i`
   scale.
 
 All four statistics are shown in the GUI's result panel. The EM solvers
-also store SASfit's G-test in ``diagnostics["g_test_final"]``.
+also store SASfit's G-test in ``diagnostics["g_test_final"]``. It is taken
+from the background-subtracted curves and is ``nan`` where it is not
+defined: when the data or the fit do not have a positive sum, or when the
+fit is not positive at a point with positive data, as can happen with a
+signed kernel such as :math:`\sin(qr)/(qr)`.

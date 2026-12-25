@@ -85,4 +85,8 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_generalized_guinier_porod_law`
+{ref}`ff_generalized_guinier_porod_law`, {ref}`ff_gen__gauss__sphere`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_gen__gauss__sphere` with α = 0 is {ref}`ff_extended_guinier_law` with a = 0, $R_a = R_g$ and $I_0 = (4\pi R_g^3 \Delta \eta)^2$.

@@ -120,4 +120,10 @@ S = f.intensity(q, p)
 
 ## See also
 
-{ref}`sq_clusteryukawa`, {ref}`sq_cluster__linear_chain_`
+{ref}`sq_clusteryukawa`, {ref}`sq_cluster__linear_chain_`, {ref}`sq_paracrystalline`, {ref}`sq_perfect_ordered`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- For integer N and ν = 0, {ref}`sq_paracrystalline` is N × {ref}`sq_paracrystal_1d_aligned` with D = d, σ = Δ and the stack axis along Q (θ = ψ = 0) (agreement $10^{-13}$). Non-integer N is interpolated differently: {ref}`sq_paracrystalline` interpolates $S_N$, {ref}`sq_paracrystal_1d_aligned` $S_N/N$.
+- For integer N and ν = 0, {ref}`sq_perfect_ordered` is N × {ref}`sq_paracrystal_orig_1d_aligned` with D = d, σ = 0 and θ = ψ = 0.
+- {ref}`sq_clusteryukawa` is `sq_one_yukawa` times {ref}`sq_paracrystal_1d_random` with σ = Δ and N = n.

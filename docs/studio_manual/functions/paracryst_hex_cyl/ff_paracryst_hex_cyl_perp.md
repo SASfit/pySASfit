@@ -80,7 +80,7 @@ Computed with the Python port for the default parameters (black) and other value
 
 | quantity | value | remark |
 |---|---:|---|
-| I(q → 0) | 4.196e+05 | evaluated at q = 1.000e-05 |
+| I(q → 0) | 1.678e+06 | evaluated at q = 1.000e-05 |
 | R_g (Guinier, from I(q) at small q) | 5.544e+12 | R_g² = −3 d ln I / d(q²) at q → 0 |
 | high-q slope d ln I / d ln q | -2.622 | fit over the last decade of the plot |
 
@@ -100,8 +100,13 @@ I = f.intensity(q, p)
 ## Notes
 
 - The main plot uses version = 1 (no low-q clamp).
+- Without lattice order (Z = 1) I_⊥ is the cross-section factor ff_pcs_homogeneouscyl with unit contrast.
 - The q₀(a) clamp of the C code is empirical (units of q in nm⁻¹ assumed by the polynomial).
 - Port notes: Z of the paracrystal in the cancellation-free form (C changed 2026-11-28; before: ~1e-7 at small q)
+
+## History
+
+- 2026-12-24 (C and port): the cylinder amplitude was πR²J₁(qR)/(qR), half the cross-section amplitude πR²·2J₁(qR)/(qR), so the intensity was 4 times too small (also the SASfit manual gave this amplitude).
 
 ## References
 
@@ -110,4 +115,8 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_cylinder`, {ref}`sq_paracrystal_1d_random`
+{ref}`ff_cylinder`, {ref}`sq_paracrystal_1d_random`, {ref}`ff_pcs_homogeneouscyl`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_paracryst_hex_cyl_perp` with ΔR = 0 and no lattice order (Δa/a ≫ 1, lattice factor Z = 1) is {ref}`ff_pcs_homogeneouscyl` with η_core − η_sol = 1 (before 2026-12-24 it was {ref}`ff_pcs_homogeneouscyl`/4: the code used the amplitude $\pi R^2 J_1(qR)/(qR)$).

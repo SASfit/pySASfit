@@ -56,11 +56,20 @@ def main():
     assert np.all(res.x > 0)
 
     # Monotonic chi2_r(lambda^2) at fixed default model (was not before the
-    # Newton polish on the ill-conditioned j0 kernel).
-    lam2s = np.geomspace(1e-3, 1e2, 8) * 1.0
+    # Newton polish on the ill-conditioned j0 kernel). 41 points since 2026-12-25: with the
+    # fraction-to-boundary polish, 8 points failed on Windows and 41 points on Linux as well.
+    lam2s = np.geomspace(1e-3, 1e2, 41)
     m = hansen_maxent.flat_prior_level(A, b, db)
     c2 = [hansen_maxent.solve_lbfgsb(A, b, db, l2, m).chi2_r_history[-1] for l2 in lam2s]
     assert np.all(np.diff(c2) > -1e-6 * np.max(c2)), c2
+    # ... and converged: no free component that matters keeps a large gradient
+    for l2 in lam2s[::5]:
+        x = hansen_maxent.solve_lbfgsb(A, b, db, l2, m).x
+        w = 1.0 / db
+        g = 2 * (A * w[:, None]).T @ ((A @ x - b) * w) + l2 * (1 + np.log(x / m))
+        held = (x <= 1e3 * m * 1e-30) & (g > 0)
+        big = ~held & (x > 1e-6 * x.max())
+        assert np.abs(g[big]).max() < 1e-3 * np.abs(g).max() + 1e-6, (l2, np.abs(g[big]).max())
     print("OK")
 
 

@@ -1,6 +1,6 @@
 # Form factors: thin obj.
 
-Functions of the menu group **thin obj.** that have a sheet so far (35).
+Functions of the menu group **thin obj.** that have a sheet so far (36).
 
 ## local planar obj.
 
@@ -80,6 +80,7 @@ Functions of the menu group **thin obj.** that have a sheet so far (35).
 | `ff_parallelepiped_abc2` | [Parallelepiped (rectangular box)](parallel_epiped/ff_parallelepiped_abc.md) | `parallel_epiped` |
 | `ff_parallelepiped_abc3` | [Parallelepiped (rectangular box)](parallel_epiped/ff_parallelepiped_abc.md) | `parallel_epiped` |
 | `ff_ribbon_mono` | [Ribbon (thin rectangular strip)](ribbon/ff_ribbon_mono.md) | `ribbon` |
+| `ff_ribbon_w_sd` | [Ribbon (thin rectangular strip)](ribbon/ff_ribbon_mono.md) | `ribbon` |
 :::
 
 :::{toctree}

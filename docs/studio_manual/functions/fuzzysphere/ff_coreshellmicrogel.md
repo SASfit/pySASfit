@@ -116,7 +116,11 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for W_core = p[0]
 
 ## See also
 
-{ref}`ff_fuzzysphere`
+{ref}`ff_fuzzysphere`, {ref}`ff_sphere_with_3_shells`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_coreshellmicrogel` with $\sigma_{core} = \sigma_{sh,in} = \sigma_{out} = 0$ is {ref}`ff_sphere_with_3_shells` with $R_{core} = W_{core}$, $t_1 = D$ ($\eta_{sh1} = \eta_{sol}$), $t_2 = W_{sh}$ ($\eta_{sh2} = \eta_{shell}$), $t_3 = 0$.
 
 The same model in other packages:
 

@@ -86,8 +86,8 @@ def _item(text, editable=True, align_right=False):
     it = QtWidgets.QTableWidgetItem(str(text))
     if not editable:
         it.setFlags(it.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
-    if align_right:
-        it.setTextAlignment(int(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter))
+    if align_right:                                   # the flags, not int(...): that overload is deprecated
+        it.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
     return it
 
 

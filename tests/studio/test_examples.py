@@ -56,12 +56,20 @@ def test_the_manual_has_includes():
 
 
 def test_screenshots_in_the_manual_are_made_by_the_script():
+    """Every screenshot of the studio manual is made by tools/studio_screenshots.py (NAMES) or is listed there as
+    taken by hand, with what it shows (BY_HAND; since 2026-12-24 for the background, subtract and wizard pictures)."""
     tree = ast.parse((ROOT / "tools" / "studio_screenshots.py").read_text(encoding="utf-8"))
-    names = next(
-        ast.literal_eval(node.value)
-        for node in tree.body
-        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "NAMES" for t in node.targets)
-    )
+
+    def constant(name):
+        return next(
+            ast.literal_eval(node.value)
+            for node in tree.body
+            if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == name for t in node.targets)
+        )
+
+    by_hand = constant("BY_HAND")
+    assert all(str(v).strip() for v in by_hand.values()), "BY_HAND: say what the picture shows"
+    names = list(constant("NAMES")) + list(by_hand)
     used = set()
     for page in MANUAL.glob("*.md"):
         used |= set(re.findall(r"_static/studio/(\w+)\.png", page.read_text(encoding="utf-8")))

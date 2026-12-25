@@ -100,11 +100,14 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R = p[0]
 
 ## See also
 
-{ref}`ff_spherical_shell_i`, {ref}`ff_sphere_with_3_shells`
+{ref}`ff_spherical_shell_i`, {ref}`ff_sphere_with_3_shells`, {ref}`sq_p__q___thin_spherical_shell`
 
 Cross-checked relations (regression tests of pySASfit):
 
 - {ref}`ff_spherical_shell_ii` and {ref}`ff_spherical_shell_iii` are the same shell in two parametrisations.
+- {ref}`sq_p__q___thin_spherical_shell` is the limit ΔR → 0 of {ref}`ff_hollow_sphere`/(η ΔR)² (inner radius R); the difference decreases ∝ ΔR.
+- {ref}`ff_spherical_shell_iii` is {ref}`ff_sphere_with_3_shells` with one shell: $R_{core} = R$, $t_1 = \Delta R$, η_core = η₁, η_sh1 = η₂, η_sol = 0.
+- {ref}`ff_hollow_sphere` is {ref}`ff_spherical_shell_iii` with η₁ = 0 and η₂ = η (inner radius R).
 
 The same model in other packages:
 

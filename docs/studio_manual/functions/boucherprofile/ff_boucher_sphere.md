@@ -111,4 +111,8 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R = p[0]
 
 ## See also
 
-{ref}`ff_gen__exp__sphere`, {ref}`ff_power_law`
+{ref}`ff_gen__exp__sphere`, {ref}`ff_power_law`, {ref}`ff_sphere`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_boucher_sphere` with α = 4 is {ref}`ff_sphere` (also `ff_boucher_sphere2`).

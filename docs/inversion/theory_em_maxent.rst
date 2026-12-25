@@ -163,10 +163,16 @@ statistical weights and a flat default model :math:`m`:
 * Minimization: bound-constrained L-BFGS-B
   (:math:`x_j\ge10^{-30}m`) in variables scaled by
   :math:`s_j=\sqrt{(\nabla^2F)_{jj}}` at :math:`\mathbf x=m`, followed by a
-  Newton polish on the free components (fraction-to-boundary 0.99,
-  Armijo backtracking). Without the polish L-BFGS-B stops in the flat
-  valley of the ill-conditioned :math:`j_0` problem with :math:`\chi^2_r`
-  off by several percent and non-monotonic in :math:`\lambda`.
+  projected Newton polish (Bertsekas 1982): components at the lower bound
+  whose gradient points outwards stay fixed, the others take the exact
+  Newton step, projected onto :math:`x_j\ge10^{-30}m`, with Armijo
+  backtracking along the projected path. Without the polish L-BFGS-B stops
+  in the flat valley of the ill-conditioned :math:`j_0` problem with
+  :math:`\chi^2_r` off by several percent and non-monotonic in
+  :math:`\lambda`. Until 2026-12-25 the Newton step was shortened by a
+  fraction-to-boundary rule (0.99) instead of being projected; a single
+  component near the bound could then cut the step to almost nothing and
+  end the polish early, again with :math:`\chi^2_r(\lambda)` not monotonic.
 * :math:`\lambda^2` by the bidirectional discrepancy principle, warm-
   starting each trial from the previous solution.
 

@@ -4,7 +4,11 @@ can be compared. The names of the lattices and peak shapes are those of pySCAtte
 :data:`PEAK_NAMES`).
 
 S(q) = 1 + (Z(q) - 1) G(q)  with the lattice factor Z (average 1 over reciprocal space) and the Debye-Waller factor
-G(q) = exp(-sigma_DW^2 q^2 / 3): the decoupling form I = <P> [1 + beta (Z - 1) G] of pySCAtter, with beta supplied by
+G(q) = exp(-(sigma_DW abar q)^2) with the relative root-mean-square displacement sigma_DW of the particles from
+their lattice points, in units of the nearest-neighbour distance abar (SASfit / Foerster et al. 2005, the
+convention of pySCAtter since 2026-12-13; before 2026-12-24 this module documented exp(-sigma_DW^2 q^2 / 3) with
+sigma_DW in nm, while the engine already read it as relative: sigma_rel = sigma_nm / (sqrt(3) abar)): the
+decoupling form I = <P> [1 + beta (Z - 1) G] of pySCAtter, with beta supplied by
 the studio ("decoupling approximation").
 
 Orientation (:data:`ORIENTATIONS`):
@@ -27,8 +31,10 @@ in degrees.
 
 Lamellae (code ``Lamellae``): the layer normal is the cell axis a, the repeat distance is a. Zone axis [001] puts the
 normal in the detector plane; in the fibre texture [100] puts the normal along the field axis and [001] perpendicular
-to it. The powder average of the layers gives Bragg orders at q = 2 pi n / a with the 1/q^2 powder weighting (Z = 0 in
-between before the Debye-Waller factor and peak broadening).
+to it. The powder average of the layers gives Bragg orders at q = 2 pi n / a of equal weight (Z = 0 in between before
+the Debye-Waller factor and peak broadening): the powder factor is (2 pi/q)^(d-1) of Foerster et al. 2005 (eq. 23)
+with d = 1, as in SASfit and pySCAtter since 2026-12-13; the 1/q^2 Lorentz factor of a lamellar powder belongs to
+the form factor of the layers.
 """
 
 from __future__ import annotations
@@ -54,13 +60,13 @@ LATTICE_NAMES = [n for _i, n in _LAT]
 ORIENTATIONS = ["isotropic (powder)", "oriented: zone axis along the beam",
                 "fibre texture (rotation about the field axis)",
                 "fiber pattern (rotation about the beam)"]
-BROADENING = ["Debye-Scherrer: delta = 4/D", "paracrystal: delta = 4/D + (sigma_DW/d)^2 d q^2"]
+BROADENING = ["Debye-Scherrer: delta = 4/D", "paracrystal: delta = 4/D + sigma_DW^2 abar q^2"]
 
 _CACHE = OrderedDict()
 
 
 def make_params(lattice=5, a=30.0, b=30.0, c=30.0, alpha=90.0, beta=90.0, gamma=90.0, D=400.0, peak_shape=1,
-                peak_par=0.0, broadening=0, sigma_DW=2.0, hkl_max=3, orientation=0, u=0.0, v=0.0, w=1.0,
+                peak_par=0.0, broadening=0, sigma_DW=0.05, hkl_max=3, orientation=0, u=0.0, v=0.0, w=1.0,
                 psi_zone=0.0, D_psi=180.0):
     """The pySCAtter parameter dict (:func:`pysasfit.scatter.params.defaults`) for these plugin parameters."""
     from pysasfit.scatter import params as sp
@@ -137,7 +143,7 @@ def _fibre_gaussian(cr, q, dpsi):
 
 
 def lattice_sq(q, lattice=5, a=30.0, b=30.0, c=30.0, alpha=90.0, beta=90.0, gamma=90.0, D=400.0, peak_shape=1,
-               peak_par=0.0, broadening=0, sigma_DW=2.0, hkl_max=3, orientation=0, u=0.0, v=0.0, w=1.0,
+               peak_par=0.0, broadening=0, sigma_DW=0.05, hkl_max=3, orientation=0, u=0.0, v=0.0, w=1.0,
                psi_zone=0.0, D_psi=180.0, psi_H=0.0, psi=0.0, npsi=90):
     """S(q) = 1 + (Z - 1) G of the lattice; see the module docstring. ``lattice``, ``peak_shape``, ``broadening`` and
     ``orientation`` are indices into :data:`LATTICE_NAMES`, :data:`PEAK_NAMES`, :data:`BROADENING`, :data:`ORIENTATIONS`."""

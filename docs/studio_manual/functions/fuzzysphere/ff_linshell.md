@@ -128,4 +128,9 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R_core = p[0]
 
 ## See also
 
-{ref}`ff_expshell`, {ref}`ff_fuzzysphere`
+{ref}`ff_expshell`, {ref}`ff_fuzzysphere`, {ref}`ff_sphere_with_3_shells`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_expshell` with α = 0 is {ref}`ff_linshell`.
+- {ref}`ff_linshell` with $x_{in} = x_{out} = x$ is {ref}`ff_sphere_with_3_shells` with one shell: $t_1 = \Delta R$, $t_2 = t_3 = 0$, $\eta_{sh1} = (1-x)\eta_{sh} + x\eta_{solv}$; the same holds for `ff_expshell` with any α.

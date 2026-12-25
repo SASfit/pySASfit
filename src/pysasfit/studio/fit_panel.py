@@ -262,8 +262,9 @@ class _LiveView(QtWidgets.QWidget):
             self.ax = self.fig.add_subplot(gs[0])
             self.ax_chi = self.fig.add_subplot(gs[1])
             self.canvas = FigureCanvasQTAgg(self.fig)
+            from ..core.docking import plot_panel
+            split.addWidget(plot_panel(self.canvas, self))  # with the matplotlib toolbar, like every plot
             self.canvas.setMinimumHeight(180)
-            split.addWidget(self.canvas)
         except Exception:  # noqa: BLE001, S110 -- no matplotlib: the table alone
             pass
         self.table = QtWidgets.QTableWidget(0, 3)

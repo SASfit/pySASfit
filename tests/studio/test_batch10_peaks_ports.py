@@ -54,7 +54,9 @@ def _params(name, n=6, seed=0):
 
 
 # power-law tails: scipy's closed-form variance is the reference, quadrature of the tails is not precise enough
-_HEAVY = ("lorentzian", "f_variance", "loglogistic", "student_t", "pearsonVII", "pearsonIV", "inverted_gamma")
+# power-law tails; the Voigt profile has the Lorentzian 1/x^2 tails (added 2026-12-24 after a failure on Windows)
+_HEAVY = ("lorentzian", "f_variance", "loglogistic", "student_t", "pearsonVII", "pearsonIV", "inverted_gamma",
+          "voigt")
 
 
 def test_count():

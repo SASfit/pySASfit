@@ -128,3 +128,8 @@ S = f.intensity(q, p)
 ## See also
 
 {ref}`sq_one_yukawa`, {ref}`sq_paracrystal_1d_random`, {ref}`sq_two_yukawa`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`sq_clusteryukawa` is {ref}`sq_one_yukawa` (R, K, λ, φ, molarity) times the 1D paracrystal `sq_paracrystal_1d_random` (D, σ = Δ, N = n).
+- {ref}`sq_clusteryukawa` is `sq_one_yukawa` times {ref}`sq_paracrystal_1d_random` with σ = Δ and N = n.

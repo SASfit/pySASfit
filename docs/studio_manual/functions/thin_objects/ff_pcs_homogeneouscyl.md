@@ -101,4 +101,9 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_pcs_ellcylsh`, {ref}`ff_pcs_homogeneousplate`
+{ref}`ff_pcs_ellcylsh`, {ref}`ff_pcs_homogeneousplate`, {ref}`ff_paracryst_hex_cyl_perp`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_paracryst_hex_cyl_perp` with ΔR = 0 and no lattice order (Δa/a ≫ 1, lattice factor Z = 1) is {ref}`ff_pcs_homogeneouscyl` with η_core − η_sol = 1 (before 2026-12-24 it was {ref}`ff_pcs_homogeneouscyl`/4: the code used the amplitude $\pi R^2 J_1(qR)/(qR)$).
+- {ref}`ff_pcs_ellcylsh` with ε = 1 and t₀ = 0 (or η_shell = η_solv) is {ref}`ff_pcs_homogeneouscyl`.

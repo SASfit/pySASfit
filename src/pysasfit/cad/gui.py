@@ -731,7 +731,7 @@ class SlicePanel(QtWidgets.QWidget):
             cm, norm = ListedColormap([base(0.6)]), Normalize(lo - 1, hi + 1)
         else:
             cm, norm = ListedColormap(base(np.linspace(0.12, 0.88, 256))), Normalize(lo, hi)
-        cm.set_bad((1, 1, 1, 0))
+        cm = cm.with_extremes(bad=(1, 1, 1, 0))
         im = ax.imshow(np.ma.masked_invalid(sl["rho"]), origin="lower", extent=sl["extent"], cmap=cm, norm=norm,
                        interpolation="nearest")
         self.fig.colorbar(im, ax=ax, label="SLD / 10⁻⁶ Å⁻²", fraction=0.046)

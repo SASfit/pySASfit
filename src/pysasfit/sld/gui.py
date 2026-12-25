@@ -10,13 +10,16 @@ Search…  (Ctrl+F) looks a material up by name in the built-in library, the xra
 Left     the list of materials (formula or protein / DNA / RNA sequence, with mass density or volume of the
          formula unit), the editor of the selected one, the radiation (neutron wavelength; X-ray energy,
          wavelength or K-alpha source; Chantler or Henke table) and the matrix: vacuum, an H2O/D2O mixture
-         or one of the materials
+         or one of the materials. Sequences use the residue table chosen in the editor (MULCh / Tsai et al.
+         or NIST / periodictable); Settings → Preferences → pySLDcalculator sets the table of new sequences
+         (factory: MULCh) and what the X-ray attenuation contains (factory: photoabsorption + Compton +
+         Rayleigh scattering)
 Right    Properties      every quantity of every material side by side, and the contrast to the matrix:
                          Δρ, (Δρ)², excess scattering length, I(0)/c, match point
          Elements        the atoms of the selected material: b_c, cross sections, f1, f2
          D2O contrast    neutron SLD of the materials and of the solvent against the D2O fraction, match points
          X-ray energy    SLD (real, imaginary) or f1, f2 of the selected material across absorption edges
-         Residues        the residue table used for sequences
+         Residues        the residue tables used for sequences
 
 The values follow the inputs at once; nothing has to be started.
 """
@@ -37,7 +40,8 @@ from ..core import settings as prefs  # noqa: E402
 from ..resources import tool_icon  # noqa: E402
 from . import entries as E  # noqa: E402
 from .core import HC_KEV_A, XRAY_SOURCES, Exchange, Probe, d2o_scan, energy_scan, have_xraydb  # noqa: E402
-from .core import match_point, water, xray_source_energy  # noqa: E402
+from .bio import VOLUME_TABLES  # noqa: E402
+from .core import XRAY_ATTENUATION, match_point, water, xray_source_energy  # noqa: E402
 from .library import LIBRARY  # noqa: E402
 
 __all__ = ["MainWindow", "main"]
@@ -79,16 +83,20 @@ def _spin(lo, hi, value, step=0.05, decimals=3):
 
 
 class _Plot(QtWidgets.QWidget):
+    """A plot: the matplotlib toolbar on top (as in every pySASfit plot; it was below the plot until 2026-12-25),
+    a row ``top`` for controls, the canvas."""
+
     def __init__(self, parent=None):
         super().__init__(parent)
+        from ..core.docking import small_toolbar
         self.fig = Figure(constrained_layout=True)
         self.canvas = FigureCanvasQTAgg(self.fig)
         lay = QtWidgets.QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(small_toolbar(NavigationToolbar2QT(self.canvas, self)))
         self.top = QtWidgets.QHBoxLayout()
         lay.addLayout(self.top)
         lay.addWidget(self.canvas, 1)
-        lay.addWidget(NavigationToolbar2QT(self.canvas, self))
 
 
 class MainWindow(QtWidgets.QMainWindow):
@@ -127,8 +135,12 @@ class MainWindow(QtWidgets.QMainWindow):
         m.addAction("&Export table (CSV)…", self.export_table)
         from ..core import pycode
         pycode.install(self, self.python_code, menu=m)
-        from ..core.settings_dialog import add_preferences_menu
-        add_preferences_menu(self, None)
+        from ..core.settings_dialog import add_preferences_menu, on_saved
+        add_preferences_menu(self, "sld")
+        # also when the preferences are saved from the pySASfit window (the tool is one of its tabs)
+        import weakref
+        ref = weakref.ref(self)
+        on_saved(lambda: ref() is not None and ref()._preferences_changed(), owner=self)
         self.resize(1400, 900)
         self._fill_list()
         self.list.setCurrentCell(0, 0)
@@ -198,6 +210,16 @@ class MainWindow(QtWidgets.QMainWindow):
         self.deut = _spin(0, 1, 0)
         self.deut.setToolTip("Fraction of the non-exchangeable hydrogen (written H) that is deuterium, e.g. a "
                              "protein expressed in D₂O medium.\nThe volume of the formula unit is kept.")
+        self.volumes = QtWidgets.QComboBox()
+        for key, text in VOLUME_TABLES.items():
+            self.volumes.addItem(text, key)
+        self.volumes.setToolTip(
+            "Residue table of the sequence: formulas, labile hydrogen and volumes of the residues.\n"
+            "MULCh: volumes of Tsai et al. (1999) and Voss & Gerstein (2005), neutral His, Cys with S-H "
+            "(lysozyme v̄ = 0.723 cm³/g).\n"
+            "NIST / periodictable: crystal volumes of Jacrot (1976), as in the NIST calculator and SasView "
+            "(lysozyme v̄ = 0.758).\n"
+            "The table of new sequences (factory: MULCh) is set in Settings → Preferences → pySLDcalculator.")
         self.moment = QtWidgets.QLineEdit("0")
         self.moment.setToolTip("Magnetic moment per formula unit in Bohr magnetons (for the magnetic SLD; 0: none)")
         hs = QtWidgets.QHBoxLayout()
@@ -214,6 +236,7 @@ class MainWindow(QtWidgets.QMainWindow):
         f.addRow("formula", self.text)
         f.addRow("size", hs)
         f.addRow("", self.natural)
+        f.addRow("residue volumes", self.volumes)
         f.addRow("deuteration", self.deut)
         f.addRow("moment (μ_B)", self.moment)
         self.error = QtWidgets.QLabel()
@@ -228,6 +251,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.size_mode.currentIndexChanged.connect(self._editor_changed)
         self.deut.valueChanged.connect(self._editor_changed)
         self.natural.toggled.connect(self._editor_changed)
+        self.volumes.currentIndexChanged.connect(self._editor_changed)
         lay.addWidget(box)
 
         # radiation
@@ -345,8 +369,15 @@ class MainWindow(QtWidgets.QMainWindow):
             self.res_kind.addItem(text, key)
         self.res_kind.currentIndexChanged.connect(self._fill_residues)
         h.addWidget(self.res_kind)
-        lab = QtWidgets.QLabel("residue in a chain; SLD with all labile H exchanged; volumes and formulas of "
-                               "periodictable (Perkins 1988, Jacrot 1976; nucleotides Buckin 1989)")
+        self.res_table = QtWidgets.QComboBox()
+        for key, text in VOLUME_TABLES.items():
+            self.res_table.addItem(text, key)
+        self.res_table.setCurrentIndex(max(self.res_table.findData(self.default_volumes()), 0))
+        self.res_table.currentIndexChanged.connect(self._fill_residues)
+        h.addWidget(self.res_table)
+        lab = QtWidgets.QLabel("residue in a chain; SLD with all labile H exchanged. MULCh: Tsai et al. 1999; "
+                               "nucleotides Voss & Gerstein 2005. NIST: periodictable (Perkins 1988, Jacrot 1976; "
+                               "nucleotides Buckin 1989)")
         lab.setWordWrap(True)
         h.addWidget(lab, 1)
         v.addLayout(h)
@@ -361,7 +392,30 @@ class MainWindow(QtWidgets.QMainWindow):
 
     # ------------------------------------------------------------------ settings
     def probe(self):
-        return Probe(self.n_wavelength.value(), self._energy, self.x_table.currentData())
+        return Probe(self.n_wavelength.value(), self._energy, self.x_table.currentData(), self.attenuation())
+
+    @staticmethod
+    def attenuation():
+        """What the X-ray attenuation contains (Settings → Preferences → pySLDcalculator)."""
+        v = prefs.get("sld.xray.attenuation")
+        return v if v in XRAY_ATTENUATION else "total"
+
+    @staticmethod
+    def default_volumes():
+        """Residue table of new sequences (Settings → Preferences → pySLDcalculator)."""
+        v = prefs.get("sld.bio.volumes")
+        return v if v in VOLUME_TABLES else "mulch"
+
+    def _preferences_changed(self, *args):
+        """After saved preferences: the attenuation of μ may have changed (the residue volumes apply to
+        sequences added afterwards)."""
+        self.res_table.blockSignals(True)
+        self.res_table.setCurrentIndex(max(self.res_table.findData(self.default_volumes()), 0))
+        self.res_table.blockSignals(False)
+        self.residues.setRowCount(0)
+        self.recalc()
+        if self.tabs.currentWidget() is self.residues.parentWidget():
+            self._fill_residues()
 
     def exchange(self):
         return Exchange(self.ex_backbone.value(), self.ex_side.value())
@@ -442,6 +496,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.deut.setValue(_num(e.get("deuteration"), 0.0))
         self.moment.setText(f"{_num(e.get('moment'), 0):g}")
         self.natural.setChecked(bool(e.get("natural_density")))
+        self.volumes.setCurrentIndex(max(self.volumes.findData(e.get("volumes") or "nist"), 0))
         self._loading = False
         self._enable_editor()
         self._fill_elements()
@@ -453,15 +508,20 @@ class MainWindow(QtWidgets.QMainWindow):
         item = self.size_mode.model().item(self.size_mode.findData("residues"))
         item.setEnabled(seq)
         self.moment.setEnabled(not seq)
+        self.volumes.setEnabled(seq)
         self.natural.setEnabled(not seq and self.size_mode.currentData() == "density")
 
     def _kind_changed(self):
         if self._loading:
             return
         seq = self.kind.currentData() != "formula"
+        i = self.current()
+        was_formula = i is None or self.entries[i].get("kind", "formula") == "formula"
         self._loading = True
         if seq:
             self.size_mode.setCurrentIndex(self.size_mode.findData("residues"))
+            if was_formula:                     # a new sequence: residue table of the preferences
+                self.volumes.setCurrentIndex(max(self.volumes.findData(self.default_volumes()), 0))
         elif self.size_mode.currentData() == "residues":
             self.size_mode.setCurrentIndex(self.size_mode.findData("density"))
         self._loading = False
@@ -477,7 +537,7 @@ class MainWindow(QtWidgets.QMainWindow):
         new = {"name": self.name.text().strip() or f"material {i + 1}", "kind": self.kind.currentData(),
                "text": self.text.toPlainText().strip(), "size_mode": self.size_mode.currentData(),
                "size": _num(self.size.text(), 0.0), "deuteration": self.deut.value(),
-               "moment": _num(self.moment.text(), 0.0)}
+               "moment": _num(self.moment.text(), 0.0), "volumes": self.volumes.currentData()}
         self._enable_editor()
         new["natural_density"] = self.natural.isChecked() and self.natural.isEnabled()
         if new == e:
@@ -489,7 +549,10 @@ class MainWindow(QtWidgets.QMainWindow):
     def add_material(self, entry=None):
         if not isinstance(entry, dict):
             entry = E.new_entry(f"material {len(self.entries) + 1}", "H2O", size=1.0)
-        self.entries.append(dict(entry))
+        entry = dict(entry)
+        if entry.get("kind", "formula") == "formula" or not entry.get("volumes"):
+            entry["volumes"] = self.default_volumes()     # used once it is turned into a sequence
+        self.entries.append(entry)
         self._fill_list()
         self.list.setCurrentCell(len(self.entries) - 1, 0)
         self.recalc()
@@ -630,7 +693,7 @@ class MainWindow(QtWidgets.QMainWindow):
         t = self.residues
         heads = ["code", "name", "formula", "V (Å³)", "labile H", "SLD in H₂O", "SLD in D₂O", "match (% D₂O)"]
         try:
-            rows = residue_table(self.res_kind.currentData(), self.probe())
+            rows = residue_table(self.res_kind.currentData(), self.probe(), volumes=self.res_table.currentData())
         except Exception as exc:  # noqa: BLE001
             self.statusBar().showMessage(str(exc), 10000)
             return
@@ -780,7 +843,8 @@ class MainWindow(QtWidgets.QMainWindow):
         sc.imp("from pysasfit.sld import Exchange, Probe", "from pysasfit.sld.entries import result_table, table_text")
         sc.add(f"entries = {lit(self.entries)}")
         sc.add(f"probe = Probe(neutron_wavelength={lit(self.n_wavelength.value())}, "
-               f"xray_energy={lit(self._energy)}, xray_table={lit(self.x_table.currentData())})")
+               f"xray_energy={lit(self._energy)}, xray_table={lit(self.x_table.currentData())},",
+               f"              xray_attenuation={lit(self.attenuation())})")
         sc.add(f"exchange = Exchange(backbone={lit(self.ex_backbone.value())}, side={lit(self.ex_side.value())})")
         sc.add(f"rows, columns, errors = result_table(entries, matrix={lit(self.matrix_key())}, probe=probe, "
                f"d2o={lit(self.d2o.value())},",
@@ -802,7 +866,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 else getattr(self, "_search_sources", None)}
 
     def apply_state(self, st):
-        ents = [dict(E.new_entry(), **e) for e in st.get("entries") or [] if isinstance(e, dict)]
+        # entries without "volumes" are from before 2026-12-24: computed with the NIST volumes then
+        ents = [{**E.new_entry(), "volumes": "nist", **e} for e in st.get("entries") or [] if isinstance(e, dict)]
         if not ents:
             return False
         self._loading = True

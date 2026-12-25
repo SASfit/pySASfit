@@ -2,9 +2,11 @@
 """Declaration of every user-adjustable numerical setting (Settings → Preferences).
 
 Factory defaults are the values the code used before the preferences existed,
-so an empty preferences file reproduces earlier results exactly -- with one
-deliberate exception, marked below: the lambda grid of the Bayesian-evidence
-solvers of the size-distribution tool.
+so an empty preferences file reproduces earlier results exactly -- with three
+deliberate exceptions, marked below: the lambda grid of the Bayesian-evidence
+solvers of the size-distribution tool, and in pySLDcalculator the X-ray
+attenuation (Compton and Rayleigh scattering included since 2026-12-24) and
+the residue volumes of new sequences (MULCh / Tsai et al. 1999 instead of NIST).
 
 Key prefixes are consumed as dictionaries by the GUIs:
 
@@ -516,6 +518,23 @@ register(T, TT, "Calculation (CPU or GPU)", [
       "single: the edge terms in float32 (faster on GeForce cards, which compute double precision 32-64 times "
       "slower), deviations about 1e-6 of the maximum intensity", kind="choice",
       choices=[("double", "double"), ("single", "single (float32 edge terms)")]),
+])
+
+# ---------------------------------------------------------------------------
+# pySLDcalculator
+# ---------------------------------------------------------------------------
+T, TT = "sld", "pySLDcalculator"
+register(T, TT, "X-rays", [
+    # deliberate change of the earlier behaviour (photoabsorption only), 2026-12-24
+    S("sld.xray.attenuation", "total", "attenuation μ, attenuation length and transmission",
+      "", kind="choice", choices=[("total", "photoabsorption + Compton + Rayleigh scattering"),
+                                  ("photo", "photoabsorption only (4πβ/λ)")]),
+])
+register(T, TT, "Proteins, DNA and RNA", [
+    # deliberate change of the earlier behaviour (NIST / periodictable volumes), 2026-12-24
+    S("sld.bio.volumes", "mulch", "residue volumes of new sequences",
+      "", kind="choice", choices=[("mulch", "MULCh (Tsai et al. 1999; nucleotides Voss & Gerstein 2005)"),
+                                  ("nist", "NIST / periodictable (Jacrot 1976 crystal volumes)")]),
 ])
 
 # ---------------------------------------------------------------------------

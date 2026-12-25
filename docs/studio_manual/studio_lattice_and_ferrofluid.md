@@ -22,7 +22,10 @@ Two structure-factor plugins for the model explorer of pySASstudio, both written
 ## Lattice (pySCAtter): `sq_lattice`
 
 S(q) = 1 + (Z(q) - 1) G(q), computed with the engine of pySCAtter (`pysasfit.scatter.engine`): lattice factor Z
-(average 1 over reciprocal space) and Debye-Waller factor G = exp(-sigma_DW^2 q^2 / 3). With the decoupling
+(average 1 over reciprocal space) and Debye-Waller factor G = exp(-(sigma_DW ā q)^2), with sigma_DW the relative
+root-mean-square displacement in units of the nearest-neighbour distance ā (SASfit / Förster et al. 2005, as
+pySCAtter since 2026-12-13). Until 2026-12-24 this page gave exp(-sigma_DW^2 q^2 / 3) with sigma_DW in nm; values of
+that form convert as sigma_DW = sigma / (√3 ā). With the decoupling
 approximation of the studio this is pySCAtter's I = <P>[1 + beta (Z - 1) G]; the powder case agrees with pySCAtter to
 machine precision. Lattices, peak shapes and orientations are chosen **by name** (combo boxes); the names are those of
 pySCAtter. The stored parameter value is the index into the list, so saved projects depend on the list order.
@@ -35,8 +38,8 @@ pySCAtter. The stored parameter value is the index into the list, so saved proje
 | `a, b, c`, `alpha, beta, gamma` | unit cell (nm, degrees); only those used by the lattice matter. Lamellae: `a` is the repeat distance |
 | `D` | domain size (nm); peak width delta = 4/D |
 | `peak_shape`, `peak_par` | Lorentzian, Gaussian, mod. 1/2 Lorentzian, Pseudo-Voigt, Pearson VII, Gamma, anisotropic Gaussian; `peak_par` = eta (%) for Pseudo-Voigt, exponent for Pearson VII, nu for Gamma |
-| `broadening` | Debye-Scherrer (delta = 4/D) or paracrystal (delta = 4/D + (sigma_DW/d)^2 d q^2) |
-| `sigma_DW` | Debye-Waller sigma (nm); also the paracrystal distortion |
+| `broadening` | Debye-Scherrer (delta = 4/D) or paracrystal (delta = 4/D + sigma_DW^2 ā q^2) |
+| `sigma_DW` | relative Debye-Waller displacement (units of ā, default 0.05, range 0 … 1); also the paracrystal distortion |
 | `hkl_max` | highest Miller index |
 | `orientation` | see below |
 | `u, v, w` | zone axis (oriented) or fibre axis (fibre about the field) |
@@ -61,7 +64,8 @@ Frame of pySCAtter: beam along **x**, detector plane (y horizontal, z vertical);
   with G along the beam ~ 0 reach the detector plane. u, v, w are ignored.
 
 Lamellae: the layer normal is the cell axis a. Zone axis [001] puts the normal in the detector plane. The powder
-average has Bragg orders at q = 2 pi n / a with 1/q^2 weighting.
+average has Bragg orders at q = 2 pi n / a of equal weight (powder factor (2 pi/q)^(d-1) of Förster et al. 2005 with
+d = 1, as SASfit; the 1/q^2 Lorentz factor of a lamellar powder belongs to the form factor of the layers).
 
 ### F3: 3D view in the instrument frame
 

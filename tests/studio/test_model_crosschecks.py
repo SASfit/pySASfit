@@ -1005,7 +1005,7 @@ rel(
     "ff_ba_pyramid4",
     "same (a = base/2, H_R = 2H/base)",
     lambda s: opo("ff_pyramid4_opo_random", s["b"] / 2, tilt=s["al"], H_R=2 * s["H"] / s["b"]),
-    lambda s: port("ff_ba_pyramid4", a=s["b"], H=s["H"], alpha_deg=s["al"], eta=1),
+    lambda s: port("ff_ba_pyramid4", a=s["b"], H=s["H"], dihedral_deg=s["al"], eta=1),
     [{"b": 60, "H": 20, "al": 60.0}],
     q=(1e-3, 0.6),
 )

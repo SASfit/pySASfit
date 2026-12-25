@@ -136,7 +136,8 @@ def test_ggc_nu_half_is_debye():
     debye = np.where(
         beta < 1e-4, 1 - beta / 3 + beta**2 / 12, 2 * (np.expm1(-beta) + beta) / beta**2
     )
-    np.testing.assert_allclose(dp.ggc_iso(beta, 0.5), debye, rtol=1e-12)
+    # rtol 1e-12 until 2026-12-24; the Windows libm (expm1) gives 1e-12 < deviation < 1e-11 at a few beta
+    np.testing.assert_allclose(dp.ggc_iso(beta, 0.5), debye, rtol=1e-11)
 
 
 def test_ring_bmb_gaussian_ring_is_dawson():
@@ -411,5 +412,4 @@ def test_aliases_are_python_functions_next_to_c():
     # ports with their own menu (group "menu:..."): polyhedra (BornAgain, Polyhedra) and the Jscatter models
     labels = [c.label for c in top.children]
     assert labels[0] == "py plugin ports" and set(labels[1:]) <= {"BornAgain", "Polyhedra", "Jscatter models"}
-    # peaks_py_ribbon_w_sd sits in the peaks menu, like the C peaks_ribbon_w_sd
     assert sum(c.count() for c in top.children) == sum(n.startswith("ff_") for n in names)

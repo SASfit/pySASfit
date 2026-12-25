@@ -245,6 +245,35 @@ def plugin_files():
     return {k: list(v) for k, v in _PLUGIN_FILES.items()}
 
 
+#: functions renamed in SASfit, old name -> new name (projects with the old name still load; with a SASfit library
+#: built before the renaming the old name is kept)
+RENAMED = {
+    "peaks_ribbon_w_sd": "ff_ribbon_w_sd",  # 2026-12-24: a form factor; the prefix filed it among the peaks
+}
+
+
+def _current_name(name):
+    """The new name of a renamed function (also ``peaks_py_x`` -> ``ff_py_x``), if the new one is known."""
+    kind, _, rest = name.partition("_")
+    py = rest.startswith("py_")
+    old = f"{kind}_{rest[3:]}" if py else name
+    new = RENAMED.get(old)
+    if new is None:
+        return name
+    if py:
+        nkind, _, nrest = new.partition("_")
+        return f"{nkind}_py_{nrest}"
+    try:
+        headers.info(new)
+    except KeyError:
+        try:
+            headers.info(old)
+        except KeyError:
+            return new  # neither in the headers: the Python port has the new name
+        return old  # SASfit library built before the renaming
+    return new
+
+
 class SASfitFunction:
     """One SASfit model function (form factor, structure factor, size distribution or peak)."""
 
@@ -253,6 +282,7 @@ class SASfitFunction:
         as reference for a Python port) or "python"."""
         if language not in (None, "c", "python"):
             raise ValueError(f"language must be None, 'c' or 'python', not {language!r}")
+        name = _current_name(name)
         if name not in _PYTHON_FUNCTIONS and name.startswith(("ff_py_", "sq_py_", "sd_py_", "peak_py_")):
             from . import ports  # Python ports of the SASfit plugins
 

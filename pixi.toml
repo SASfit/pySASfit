@@ -10,6 +10,7 @@
 #   pixi run -e docs help     # copy docs/_build/html into the package (src/pysasfit/studio/help_html), before packing
 #   pixi shell                # a shell in the default environment
 #   pixi run pack-all         # distributable packs for Windows, Linux and macOS in dist/ (tools/pack.py)
+#   pixi run -e docs help-full   # sheets + clean HTML build + copy into the package (before a release)
 #
 # pySASfit itself is installed editable from this folder, so source changes take effect at once.
 # Compiled packages come from conda-forge; the few that exist only on PyPI are under pypi-dependencies.
@@ -136,10 +137,14 @@ cuda-version = "13.*"
 
 [feature.dev.dependencies]
 pytest = ">=7.0"
+sympy = ">=1.14.0,<2"
 
 [feature.dev.tasks]
 test = "pytest tests"
 test-oz = "pytest tests/oz tests/oz_gui"
+
+[feature.dev.pypi-dependencies]
+jscatter = ">=1.9.0.5, <2"
 
 [feature.docs.dependencies]
 sphinx = ">=7"
@@ -161,6 +166,8 @@ sheets = "python tools/gen_plugin_sheets.py"
 # extended help (F1) in an installation: copy the built HTML into the package; help-build builds it first
 help = "python tools/build_help.py --no-build"
 help-build = "python tools/build_help.py"
+# complete rebuild of the help: all function sheets, clean HTML build (-E), copy into the package
+help-full = "python tools/gen_plugin_sheets.py && python -m sphinx -E -b html docs docs/_build/html && python tools/build_help.py --no-build"
 # all pages as one PDF book (docs/_build/latex/pySASfit.pdf); pdf-clean: full rebuild
 pdf = "python tools/build_pdf.py"
 pdf-clean = "python tools/build_pdf.py --clean"

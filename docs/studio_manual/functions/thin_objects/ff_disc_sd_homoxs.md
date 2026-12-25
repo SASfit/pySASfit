@@ -101,3 +101,7 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`sq_p__q___thin_disc`, {ref}`ff_pcs_homogeneousplate`, {ref}`ff_ellsh_sd_homoxs`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_disc_sd_homoxs` is {ref}`sq_p__q___thin_disc` (R₀, σ_R₀) times the plate cross section `ff_pcs_homogeneousplate` (t, σ_t, contrast), as coded (decoupling approximation).

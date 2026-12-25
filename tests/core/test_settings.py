@@ -115,6 +115,9 @@ def test_inversion_lambda_grid_scale():
     finally:
         sr.OPTIONS.update(sr.OPTION_DEFAULTS)
     lz = {k: v.diagnostics["log_evidence_normalized"] for k, v in out.items()}
+    # the median rule ends at lambda ~ 1e-23, far below the rounding level of the data Hessian: its
+    # log-determinant is noise (nan on Windows before 2026-12-24), now reported as -inf on every platform
+    assert np.isfinite(lz["trace"]) and lz["median"] == -np.inf
     assert lz["trace"] > lz["median"] + 100
     assert np.abs(out["trace"].x).max() < 0.1 < np.abs(out["median"].x).max()
 

@@ -201,14 +201,15 @@ def amplitude_matrix(q, r_max: float, n: int, geometry: str = "sphere", basis: s
 
 
 def prefactor(q, geometry: str = "sphere") -> np.ndarray:
-    """c_dim(q) with I = c_dim F^2."""
+    """c_dim(q) with I = c_dim F^2. For the cylinder and the lamella it diverges at q = 0 (inf there)."""
     _check(geometry)
     q = np.asarray(q, float)
     if geometry == "sphere":
         return np.ones_like(q)
-    if geometry == "cylinder":
-        return np.pi / q
-    return 2.0 * np.pi / q**2
+    with np.errstate(divide="ignore"):                  # inf at q = 0 is the value, not an accident
+        if geometry == "cylinder":
+            return np.pi / q
+        return 2.0 * np.pi / q**2
 
 
 def volume_weights(r_max: float, n: int, geometry: str = "sphere", basis: str = "rho", grid=None) -> np.ndarray:

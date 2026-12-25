@@ -199,6 +199,7 @@ def test_preferences_applied_to_panel():
         w.close()
 
 
+@need                                                # reads the raw runs 82130, 82203, 82173
 def test_mask_and_centre_per_configuration(tmp_path):
     """Each instrument configuration (coll, SD, λ, beam stop) keeps its own mask; beam centres are
     kept per (SD, λ, coll)."""

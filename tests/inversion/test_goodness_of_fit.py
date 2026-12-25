@@ -7,6 +7,7 @@ Run from the pySASfitInversion directory:
 """
 import os
 import sys
+import warnings
 
 import numpy as np
 
@@ -92,6 +93,34 @@ def main():
 def test_main():
     """Run the script-style check under pytest."""
     main()
+
+
+def test_g_test_is_nan_where_it_is_not_defined():
+    """SASfit's G-test (diagnostics["g_test_final"]) of positive curves is 2 sum p ln(p/p_fit); a fit that is not
+    positive gives nan without a NumPy warning (it warned about 0/0 and the log of a negative number until
+    2026-12-25)."""
+    from pysasfit.inversion.solvers.base import g_test
+
+    b, f = np.array([4.0, 3.0, 2.0, 0.0, 1.0]), np.array([3.5, 3.0, 2.5, 0.5, 0.5])
+    p, pf = b / 10.0, f / 10.0
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert np.isclose(g_test(b, f), 2 * sum(x * np.log(x / y) for x, y in zip(p, pf) if x > 0))
+        assert np.isclose(g_test(b, 7 * f), g_test(b, f)) and np.isclose(g_test(b, b), 0.0)   # shape only
+        assert np.isfinite(g_test(np.array([4.0, 3.0, -0.1]), np.array([4.0, 3.0, -0.1])))    # not used: p < 0
+        assert np.isnan(g_test(b, np.zeros(5)))                         # x = 0 during a regularization search
+        assert np.isnan(g_test(b, np.array([3.5, 3.0, -2.5, 0.5, 0.5])))            # signed kernel
+        assert np.isnan(g_test(-b, f)) and np.isnan(g_test(b, np.full(5, np.nan)))
+
+
+def test_em_with_a_signed_kernel_does_not_warn():
+    """PDDF kernel 4 pi sin(qr)/(qr) on test.dat, as in the default solve of pyINVersion."""
+    d = load_sas_data(os.path.join(HERE, "data", "test.dat"))
+    A = build_size_distribution_kernel(d.q, np.linspace(0, np.pi / d.q.min(), 60), KERNEL_REGISTRY["sinc_4pi"].func)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        res = run_solver("em_discrepancy", A, d.I - 0.1, d.dI)
+    assert np.all(np.isfinite(res.x)) and np.isnan(res.diagnostics["g_test_final"])
 
 
 if __name__ == "__main__":

@@ -95,3 +95,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R = p[0]
 ## See also
 
 {ref}`ff_rod`, {ref}`ff_flatcylinder`, {ref}`sq_p__q___thin_disc`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`sq_p__q___thin_disc` with σ = 0 is {ref}`ff_disc` with η = 1.

@@ -92,7 +92,16 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R_core = p[0]
 
 ## See also
 
-{ref}`ff_spherical_shell_iii`, {ref}`ff_linshell`
+{ref}`ff_spherical_shell_iii`, {ref}`ff_linshell`, {ref}`ff_coreshellmicrogel`, {ref}`ff_bilayered_vesicle`, {ref}`ff_multilamellar_vesicle`, {ref}`ff_sphere`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_linshell` with $x_{in} = x_{out} = x$ is {ref}`ff_sphere_with_3_shells` with one shell: $t_1 = \Delta R$, $t_2 = t_3 = 0$, $\eta_{sh1} = (1-x)\eta_{sh} + x\eta_{solv}$; the same holds for `ff_expshell` with any α.
+- {ref}`ff_coreshellmicrogel` with $\sigma_{core} = \sigma_{sh,in} = \sigma_{out} = 0$ is {ref}`ff_sphere_with_3_shells` with $R_{core} = W_{core}$, $t_1 = D$ ($\eta_{sh1} = \eta_{sol}$), $t_2 = W_{sh}$ ($\eta_{sh2} = \eta_{shell}$), $t_3 = 0$.
+- {ref}`ff_bilayered_vesicle` is {ref}`ff_sphere_with_3_shells` with core and solvent η_sol and the shells head, tail, head ($t_h$, $t_t$, $t_h$).
+- {ref}`ff_multilamellar_vesicle` with n = 1 is {ref}`ff_sphere_with_3_shells` with a solvent core and one shell ($t_1 = t_{sh}$).
+- {ref}`ff_spherical_shell_iii` is {ref}`ff_sphere_with_3_shells` with one shell: $R_{core} = R$, $t_1 = \Delta R$, η_core = η₁, η_sh1 = η₂, η_sol = 0.
+- {ref}`ff_sphere_with_3_shells` with equal scattering length densities of core and shells is {ref}`ff_sphere` with $R = R_{core} + t_1 + t_2 + t_3$.
 
 The same model in other packages:
 

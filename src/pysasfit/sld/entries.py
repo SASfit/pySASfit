@@ -6,6 +6,7 @@ An entry::
      "text": "KVFGRCELAA...",                     # formula or sequence
      "size_mode": "residues",                     # 'density' (g/cm^3), 'volume' (Å^3), 'residues' (sequences)
      "size": 0.0, "deuteration": 0.0, "moment": 0.0,
+     "volumes": "nist",                           # residue table of sequences: 'nist' or 'mulch' (pysasfit.sld.bio)
      "natural_density": False}                    # formula + density: the density is that of the compound
                                                   # with natural isotopes (protonated), see Material.from_formula
 
@@ -29,9 +30,10 @@ DEFAULT_ENTRIES = [
 
 
 def new_entry(name="material", text="H2O", kind="formula", size_mode="density", size=1.0, deuteration=0.0,
-              moment=0.0, natural_density=False):
+              moment=0.0, natural_density=False, volumes="mulch"):
     return {"name": name, "kind": kind, "text": text, "size_mode": size_mode, "size": size,
-            "deuteration": deuteration, "moment": moment, "natural_density": bool(natural_density)}
+            "deuteration": deuteration, "moment": moment, "natural_density": bool(natural_density),
+            "volumes": volumes}
 
 
 def material(entry):
@@ -54,7 +56,10 @@ def material(entry):
                 m = Material.from_formula(text, density=size if size > 0 else None, name=name, deuteration=deut,
                                           natural_density=bool(entry.get("natural_density")))
         else:
-            m = Material.from_sequence(text, kind=kind, name=name, deuteration=deut)
+            m = Material.from_sequence(text, kind=kind, name=name, deuteration=deut,
+                                       # no key: an entry of a session or script from before 2026-12-24,
+                                       # computed with the NIST volumes then
+                                       volumes=entry.get("volumes") or "nist")
             if mode == "volume":
                 if not size > 0:
                     raise ValueError("the volume must be positive")

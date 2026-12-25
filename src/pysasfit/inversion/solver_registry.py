@@ -1136,18 +1136,32 @@ def _normalized_log_evidence(A, b, db, L, lam):
     - lam |L p|^2 - chi2/2 (up to penalty-independent constants), i.e.
     including the prior normalization that log_evidence() omits. Only this
     form can be compared between penalties. Returns nan when L^T L is
-    singular (2nd-derivative operator: improper prior)."""
+    singular (2nd-derivative operator: improper prior), and -inf when
+    2 lam L^T L is below the rounding level of the data Hessian B: then
+    2 lam L^T L + B is numerically singular or indefinite (B = A^T W A of an
+    ill-posed kernel has eigenvalues down to -eps |B|), its log-determinant
+    is rounding noise and the sign of the determinant depends on the LAPACK
+    build, so the evidence is not defined there (as in log_evidence())."""
     if L.shape[0] < L.shape[1]:
         return float("nan")   # rank-deficient penalty: improper prior
     W = 1.0 / np.asarray(db, float) ** 2
     Bh = A.T @ (W[:, None] * A)
     P = L.T @ L
     s1, ld1 = np.linalg.slogdet(2 * lam * P)
+    if s1 <= 0:
+        return float("nan")
+    # largest eigenvalue of R^-T B R^-1 (P = R^T R): the scale of B relative to the prior
+    R = np.linalg.cholesky(P).T
+    Rinv_B = np.linalg.solve(R.T, Bh)
+    M = np.linalg.solve(R.T, Rinv_B.T).T
+    mu_max = float(np.linalg.eigvalsh(0.5 * (M + M.T))[-1])
+    if not 2 * lam > Bh.shape[0] * np.finfo(float).eps * max(mu_max, 0.0):
+        return float("-inf")
     H = 2 * lam * P + Bh
     p = np.linalg.solve(H, A.T @ (W * b))
     s2, ld2 = np.linalg.slogdet(H)
-    if s1 <= 0 or s2 <= 0:
-        return float("nan")
+    if s2 <= 0:
+        return float("-inf")
     c2 = float(np.sum(((A @ p - b) / db) ** 2))
     return 0.5 * ld1 - 0.5 * ld2 - lam * float(p @ P @ p) - c2 / 2
 
@@ -1266,7 +1280,12 @@ def _with_logz(res, A, b, db, L, penalty):
     if lam is not None:
         lz = _normalized_log_evidence(A, b, db, L, lam)
         res.diagnostics["log_evidence_normalized"] = lz
-        tail = f", ln Z={lz:.1f}" if np.isfinite(lz) else ", ln Z n/a (improper prior)"
+        if np.isfinite(lz):
+            tail = f", ln Z={lz:.1f}"
+        elif lz == -np.inf:
+            tail = ", ln Z=-inf (lambda below the rounding level of the data)"
+        else:
+            tail = ", ln Z n/a (improper prior)"
     else:
         tail = ""
     res.diagnostics["penalty"] = penalty

@@ -116,4 +116,8 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for Rg = p[0]
 
 ## See also
 
-{ref}`ff_boucher_sphere`, {ref}`ff_power_law`
+{ref}`ff_boucher_sphere`, {ref}`ff_power_law`, {ref}`ff_extended_guinier_law`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_gen__gauss__sphere` with α = 0 is {ref}`ff_extended_guinier_law` with a = 0, $R_a = R_g$ and $I_0 = (4\pi R_g^3 \Delta \eta)^2$.

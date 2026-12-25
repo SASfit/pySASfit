@@ -142,7 +142,11 @@ I = f.intensity(q, p)
 
 ## See also
 
-{ref}`ff_worms_ps1_`, {ref}`ff_worms_ps2_`, {ref}`ff_worms_ps3_`, {ref}`ff_koyama_worm`, {ref}`ff_freely_joined_chain_of_rods`, {ref}`ff_broken_worms_star`, {ref}`ff_gauss`
+{ref}`ff_worms_ps1_`, {ref}`ff_worms_ps2_`, {ref}`ff_worms_ps3_`, {ref}`ff_koyama_worm`, {ref}`ff_freely_joined_chain_of_rods`, {ref}`ff_broken_worms_star`, {ref}`ff_gauss`, {ref}`sq_p__q___kholodenko_worm`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`sq_p__q___kholodenko_worm` is L² × {ref}`ff_kholodenko_worm`/I₀ (same $l_b$, L).
 
 The same model in other packages:
 

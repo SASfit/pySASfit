@@ -7,8 +7,9 @@ Plugin tags: lattice, crystal, powder, oriented, fibre, ferrofluid, paracrystal,
 Lattice structure factor S(q) = 1 + (Z(q) - 1) G(q) computed by the engine of pySCAtter (Foerster et al.): the same
 lattices, peak shapes and CrystalScatter peak form as the SASfit plugins, so that the two can be compared. The
 lattice, peak shape, peak width model and orientation are chosen by name in the model explorer; the names are those of
-pySCAtter. Z is the lattice factor (average 1 over reciprocal space), G = exp(-sigma_DW^2 q^2 / 3) the Debye-Waller
-factor; with the decoupling approximation of the studio this is pySCAtter's I = <P>[1 + beta (Z - 1) G].
+pySCAtter. Z is the lattice factor (average 1 over reciprocal space), G = exp(-(sigma_DW abar q)^2) the Debye-Waller
+factor (sigma_DW relative to the nearest-neighbour distance abar, SASfit convention); with the decoupling
+approximation of the studio this is pySCAtter's I = <P>[1 + beta (Z - 1) G].
 
 Orientation: isotropic (powder) | oriented (zone axis [uvw] along the beam, turned by psi_zone about it, arcs of the
 azimuthal domain size D_psi) | fibre texture about the field axis ([uvw] along the field axis, direction psi_H on the
@@ -17,7 +18,8 @@ is set by the 2D map panel (leave it at 0 in 1D curves).
 
 Parameters: a, b, c (nm) and alpha, beta, gamma (degrees) of the cell (only those that the lattice uses, as in
 pySCAtter); D domain size (nm), peak width delta = 4/D; peak_par the peak parameter of Pseudo-Voigt (eta in %),
-Pearson VII (exponent) and Gamma; sigma_DW Debye-Waller sigma (nm); hkl_max highest Miller index.
+Pearson VII (exponent) and Gamma; sigma_DW relative Debye-Waller displacement (units of abar, typically 0.02 - 0.1);
+hkl_max highest Miller index.
 
 See pysasfit.studio.lattice_sq for the details. Copy this file to ~/.pysasfit/studio_plugins (or a folder in
 PYSASFIT_STUDIO_PLUGINS); it appears in the structure-factor menu under Python plugins | scatter.
@@ -44,7 +46,8 @@ PARAMETERS = [
     ("peak_shape", "peak shape (names of pySCAtter)", 1, (0, len(PEAK_NAMES) - 1), PEAK_NAMES),
     ("peak_par", "peak parameter: Pseudo-Voigt eta in %, Pearson VII exponent, Gamma nu", 0.0, (0.0, _INF)),
     ("broadening", "peak width model", 0, (0, len(BROADENING) - 1), BROADENING),
-    ("sigma_DW", "Debye-Waller sigma_DW (nm); also the paracrystal distortion", 2.0, (0.0, _INF)),
+    ("sigma_DW", "Debye-Waller sigma_DW, relative to the nearest-neighbour distance; also the paracrystal distortion",
+     0.05, (0.0, 1.0)),
     ("hkl_max", "highest Miller index |h|, |k|, |l|", 3, (1, 12)),
     ("orientation", "orientation of the lattice", 0, (0, len(ORIENTATIONS) - 1), ORIENTATIONS),
     ("u", "zone axis / fibre axis [uvw]: u", 0.0, (-_INF, _INF)),

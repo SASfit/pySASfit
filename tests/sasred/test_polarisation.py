@@ -2,7 +2,6 @@
 """SANSPOL correction without spin analysis (pysasfit.sasred.polarisation)."""
 import numpy as np
 import pytest
-import sympy as sy
 
 from pysasfit.sasred.data.uarray import Source, UArray
 from pysasfit.sasred import polarisation as pol
@@ -33,6 +32,7 @@ def test_depolarisation_factor():
 
 
 def test_weights_exact_symbolic():
+    sy = pytest.importorskip("sympy")              # not in every environment
     P, f = sy.symbols("P f")
     a_off = (1 + P) / 2
     b_on = f * a_off + (1 - f) * (1 - a_off)

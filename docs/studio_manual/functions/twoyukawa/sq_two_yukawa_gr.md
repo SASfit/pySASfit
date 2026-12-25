@@ -109,6 +109,7 @@ y = f.intensity(r, p)  # g(r), argument r
 
 - 2026-11-27 (C): the transform used the dimensional q step (g ≈ 1 inside the core), S(q) and g(r) were shifted by one grid point, and the cache never recognised R.
 - 2026-12-13 (C): parameters no longer written back (K₁/K₂ swapped in place for λ₁ > λ₂, φ and molarity, Z₁/Z₂ into p[MAXPAR−1/−2]); cache and spline per thread; the three work arrays of 65 536 doubles (1.5 MB) are allocated on the heap instead of the stack.
+- 2026-12-23 (C): clamp |K| ≥ 10⁻⁴ and root selection for small K as in sq_two_yukawa.
 
 ## References
 

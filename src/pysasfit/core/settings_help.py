@@ -806,6 +806,28 @@ HELP = {
         "at small q r_max the sums stay in double. Deviations about 1e-6 of the maximum intensity. Worth it on "
         "GeForce / RTX cards, which compute double precision 32 to 64 times slower than single; data-centre "
         "GPUs (A100, H100) are fast in double.",
+    # =================================================================== pySLDcalculator
+    "sld.xray.attenuation":
+        "What the X-ray attenuation coefficient μ of pySLDcalculator contains; it gives the mass attenuation "
+        "μ/ρ, the attenuation length 1/μ and the transmission of the sample thickness. 'photoabsorption + "
+        "Compton + Rayleigh scattering': the narrow-beam attenuation of NIST XCOM, with the incoherent and "
+        "coherent scattering of free atoms from the Elam tables of xraydb (within 0.1 % of XCOM); without "
+        "xraydb only the photoabsorption is available. 'photoabsorption only': μ = 4πβ/λ from f″ of the chosen "
+        "table, as before 2026-12-24. The difference matters for light materials at high energies: water at "
+        "17.5 keV (Mo Kα) attenuates 35 % more than by photoabsorption alone, polystyrene 83 % more (at 8 keV, "
+        "Cu Kα: 5 % and 9 %). δ and β "
+        "(the refractive index) are not affected; μ photoabsorption, Compton and Rayleigh are also listed "
+        "separately in the table.",
+    "sld.bio.volumes":
+        "Residue table of protein, DNA and RNA sequences added afterwards, or of a material turned into a "
+        "sequence in the editor (each sequence keeps its own choice, shown and changeable in the editor). "
+        "'MULCh' (factory value since 2026-12-24): the conventions of MULCh (Whitten et al. 2008): volumes of "
+        "Tsai et al. (1999) and, for nucleotides, Voss & Gerstein (2005), neutral His and Cys with its S-H, "
+        "chain ends of 19.46 Å³, nucleic acids without the 5′-phosphate; lysozyme gets v̄ = 0.723 cm³/g, "
+        "closer to measured values (about 0.70 – 0.72). 'NIST / periodictable': the residues of "
+        "periodictable.fasta, as in the NIST calculator and SasView, with the crystal volumes of Jacrot "
+        "(1976); lysozyme gets v̄ = 0.758 cm³/g; the table used before 2026-12-24, and still by the sequences "
+        "of sessions saved before. For quantitative work give the volume from a measured v̄ instead.",
     # =================================================================== appearance
     "appearance.panel_title.mode":
         "Title bars of the docked panels coloured like window title bars under Windows. 'active panel in "

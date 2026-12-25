@@ -8,7 +8,8 @@ together with the volume of one formula unit. :meth:`Material.properties` return
 * neutrons: scattering length of the formula unit, SLD (real, imaginary, incoherent), the macroscopic
   coherent / incoherent / absorption cross sections, 1/e length, transmission
 * X-rays: f = sum(Z + f' + i f'') at the energy, SLD (real, imaginary), the Thomson (Z only) SLD,
-  delta, beta, linear and mass attenuation, transmission, critical q
+  delta, beta, linear and mass attenuation (photoabsorption, and by default Compton and Rayleigh scattering
+  from the Elam tables of xraydb), transmission, critical q
 * with a matrix (solvent): contrast, contrast squared, excess scattering length, match point
 
 Data
@@ -40,8 +41,9 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 __all__ = ["Probe", "Exchange", "Material", "Properties", "water", "contrast", "match_point", "d2o_scan",
-           "energy_scan", "xray_factors", "xray_edges", "xray_source_energy", "have_xraydb", "XRAY_SOURCES",
-           "R_E_FM", "N_A", "HC_KEV_A", "H2O_DENSITY", "D2O_DENSITY", "MAGNETIC_FM_PER_MUB"]
+           "energy_scan", "xray_factors", "xray_scattering", "xray_edges", "xray_source_energy", "have_xraydb",
+           "XRAY_SOURCES", "XRAY_ATTENUATION", "R_E_FM", "N_A", "HC_KEV_A", "H2O_DENSITY", "D2O_DENSITY",
+           "MAGNETIC_FM_PER_MUB"]
 
 R_E_FM = 2.8179403205          # classical electron radius, fm
 N_A = 6.02214076e23
@@ -79,12 +81,20 @@ def xray_source_energy(element):
 
 
 # ---------------------------------------------------------------------------------------------- settings
+#: what the X-ray attenuation coefficient μ (attenuation length, transmission) contains
+XRAY_ATTENUATION = {"total": "photoabsorption + Compton + Rayleigh scattering",
+                    "photo": "photoabsorption only"}
+
+
 @dataclass(frozen=True)
 class Probe:
-    """Radiation: neutron wavelength (Å), X-ray energy (keV), X-ray table ('chantler' | 'henke')."""
+    """Radiation: neutron wavelength (Å), X-ray energy (keV), X-ray table ('chantler' | 'henke') and what the
+    X-ray attenuation contains: 'total' (photoabsorption + incoherent (Compton) + coherent (Rayleigh)
+    scattering, the narrow-beam attenuation of NIST XCOM) or 'photo' (photoabsorption only, μ = 4πβ/λ)."""
     neutron_wavelength: float = 6.0
     xray_energy: float = 8.0478
     xray_table: str = "chantler"
+    xray_attenuation: str = "total"
 
     @property
     def xray_wavelength(self):
@@ -142,6 +152,33 @@ def xray_factors(symbol, energy, table="chantler"):
     f1 = np.where(bad, np.nan, f1)
     f2 = np.where(bad, np.nan, f2)
     return f1.reshape(energy.shape), f2.reshape(energy.shape)
+
+
+def xray_scattering(symbol, energy):
+    """Mass attenuation coefficients (cm^2/g) of coherent (Rayleigh) and incoherent (Compton) scattering of a
+    free atom at ``energy`` (keV, scalar or array), from the Elam tables of xraydb (Hubbell's scattering
+    functions, within 0.1 % of NIST XCOM). Returns ``(mu_coh, mu_incoh)``; zeros without xraydb."""
+    energy = np.asarray(energy, float)
+    if not have_xraydb():
+        return np.zeros_like(energy), np.zeros_like(energy)
+    import xraydb
+    ev = np.atleast_1d(energy) * 1000.0
+    coh = np.asarray(xraydb.mu_elam(symbol, ev, kind="coh"), float)
+    inc = np.asarray(xraydb.mu_elam(symbol, ev, kind="incoh"), float)
+    return coh.reshape(energy.shape), inc.reshape(energy.shape)
+
+
+def _scattering_mu(per_element, volume, energy):
+    """Linear attenuation coefficients (1/cm) of coherent and incoherent scattering of ``per_element``
+    {element: atoms per formula unit} in the volume (Å^3) of a formula unit: the cross section per atom
+    (mass attenuation coefficient × mass of the natural element / N_A) does not depend on the isotope."""
+    coh = inc = 0.0
+    for el, n in per_element.items():
+        c, i = xray_scattering(el.symbol, energy)
+        w = n * el.mass / N_A / (volume * 1e-24)          # g/cm^3 of the element if it had natural isotopes
+        coh = coh + w * c
+        inc = inc + w * i
+    return coh, inc
 
 
 def xray_edges(symbol, emin=0.0, emax=1e9):
@@ -233,10 +270,12 @@ class Material:
                    float(deuteration), str(formula), "formula", float(moment))
 
     @classmethod
-    def from_sequence(cls, sequence, kind="aa", name=None, deuteration=0.0, volume=None):
-        """From a protein ('aa'), DNA ('dna') or RNA ('rna') sequence; see :func:`pysasfit.sld.bio.sequence`."""
+    def from_sequence(cls, sequence, kind="aa", name=None, deuteration=0.0, volume=None, volumes="mulch"):
+        """From a protein ('aa'), DNA ('dna') or RNA ('rna') sequence; ``volumes`` selects the residue table:
+        'mulch' (MULCh: Tsai et al. 1999, default) or 'nist' (periodictable.fasta, NIST calculator). See
+        :func:`pysasfit.sld.bio.sequence`."""
         from .bio import sequence as _seq
-        return _seq(sequence, kind=kind, name=name, deuteration=deuteration, volume=volume)
+        return _seq(sequence, kind=kind, name=name, deuteration=deuteration, volume=volume, volumes=volumes)
 
     # ------------------------------------------------------------------ composition
     @property
@@ -344,7 +383,22 @@ class Material:
         p.x_b_imag = R_E_FM * f2
         p.x_delta = lx ** 2 * p.x_sld * 1e-6 / (2 * math.pi)
         p.x_beta = lx ** 2 * p.x_sld_imag * 1e-6 / (2 * math.pi)
-        p.x_mu = 2 * lx * p.x_sld_imag * 1e-6 * 1e8          # 4 pi beta / lambda, cm^-1
+        p.x_mu_photo = 2 * lx * p.x_sld_imag * 1e-6 * 1e8    # 4 pi beta / lambda, cm^-1
+        per_element = {}
+        for a, n in atoms.items():
+            el = _element_of(a)
+            per_element[el] = per_element.get(el, 0.0) + n
+        coh, inc = _scattering_mu(per_element, V, E)
+        p.x_mu_coh, p.x_mu_incoh = float(coh), float(inc)
+        kind = str(probe.xray_attenuation).lower()
+        if kind not in XRAY_ATTENUATION:
+            raise ValueError(f"unknown X-ray attenuation {probe.xray_attenuation!r} (total, photo)")
+        if kind == "total" and have_xraydb():
+            p.x_mu = p.x_mu_photo + p.x_mu_coh + p.x_mu_incoh
+            p.x_attenuation = XRAY_ATTENUATION["total"]
+        else:
+            p.x_mu = p.x_mu_photo
+            p.x_attenuation = XRAY_ATTENUATION["photo"] + (" (scattering needs xraydb)" if kind == "total" else "")
         p.magnetic_sld = MAGNETIC_FM_PER_MUB * self.moment / V * 10.0   # fm / Å^3 -> 1e-6 Å^-2
         p.moment = self.moment
         return p
@@ -387,7 +441,11 @@ class Properties:
     x_b_imag: float = 0.0
     x_delta: float = 0.0
     x_beta: float = 0.0
-    x_mu: float = 0.0
+    x_mu: float = 0.0               # linear attenuation used for the transmission (see x_attenuation)
+    x_mu_photo: float = 0.0         # photoabsorption, 4πβ/λ
+    x_mu_coh: float = 0.0           # coherent (Rayleigh) scattering
+    x_mu_incoh: float = 0.0         # incoherent (Compton) scattering
+    x_attenuation: str = ""         # what x_mu contains
     magnetic_sld: float = 0.0
     moment: float = 0.0
     elements: list = field(default_factory=list)
@@ -487,7 +545,11 @@ class Properties:
             ("X-rays", "SLD Thomson (Z only)", self.x_sld_thomson, "10⁻⁶ Å⁻²"),
             ("X-rays", "δ", self.x_delta, ""),
             ("X-rays", "β", self.x_beta, ""),
+            ("X-rays", "attenuation μ contains", self.x_attenuation, ""),
             ("X-rays", "linear attenuation μ", self.x_mu, "1/cm"),
+            ("X-rays", "  photoabsorption 4πβ/λ", self.x_mu_photo, "1/cm"),
+            ("X-rays", "  Compton (incoherent) scattering", self.x_mu_incoh, "1/cm"),
+            ("X-rays", "  Rayleigh (coherent) scattering", self.x_mu_coh, "1/cm"),
             ("X-rays", "mass attenuation μ/ρ", self.x_mu_mass, "cm²/g"),
             ("X-rays", "attenuation length 1/μ", self.x_attenuation_length * 1e4, "µm"),
             ("X-rays", f"transmission ({self.thickness:g} cm)", self.x_transmission, ""),
@@ -576,12 +638,16 @@ def d2o_scan(material, probe=Probe(), exchange=Exchange(), n=101):
     return x, p0 + x * (p1 - p0), s0 + x * (s1 - s0)        # both exactly linear in x
 
 
-def energy_scan(material, energies, table="chantler", d2o=0.0, exchange=Exchange()):
+def energy_scan(material, energies, table="chantler", d2o=0.0, exchange=Exchange(), attenuation="total"):
     """X-ray quantities against the energy (keV, array).
 
     Returns a dict of arrays: 'energy', 'f1', 'f2' (per formula unit, electrons), 'sld', 'sld_imag'
-    (1e-6 Å^-2), 'mu' (1/cm), and 'edges': [(element, edge, keV)] inside the range (xraydb).
+    (1e-6 Å^-2), 'mu' (1/cm; with ``attenuation`` 'total' photoabsorption + Compton + Rayleigh scattering,
+    with 'photo' photoabsorption only), its parts 'mu_photo', 'mu_incoh', 'mu_coh', and 'edges':
+    [(element, edge, keV)] inside the range (xraydb).
     """
+    if attenuation not in XRAY_ATTENUATION:
+        raise ValueError(f"unknown X-ray attenuation {attenuation!r} (total, photo)")
     E = np.asarray(energies, float)
     table = Probe(xray_table=table).table()
     atoms = material.variant(d2o, exchange)
@@ -602,5 +668,14 @@ def energy_scan(material, energies, table="chantler", d2o=0.0, exchange=Exchange
     V = material.volume
     lam = HC_KEV_A / E
     sld_i = re_A * f2 / V * 1e6
+    mu_photo = 2 * lam * sld_i * 1e-6 * 1e8
+    per_el = {}
+    for a, n in atoms.items():
+        el = _element_of(a)
+        per_el[el] = per_el.get(el, 0.0) + n
+    coh, inc = _scattering_mu(per_el, V, E)
+    coh, inc = coh + np.zeros_like(E), inc + np.zeros_like(E)
+    mu = mu_photo + coh + inc if attenuation == "total" and have_xraydb() else mu_photo
     return {"energy": E, "f1": f1, "f2": f2, "sld": re_A * f1 / V * 1e6, "sld_imag": sld_i,
-            "mu": 2 * lam * sld_i * 1e-6 * 1e8, "edges": sorted(edges, key=lambda t: t[2]), "table": table}
+            "mu": mu, "mu_photo": mu_photo, "mu_coh": coh, "mu_incoh": inc,
+            "edges": sorted(edges, key=lambda t: t[2]), "table": table}

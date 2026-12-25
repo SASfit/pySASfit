@@ -143,7 +143,8 @@ def find_atsas(atsas_dir: Optional[str | os.PathLike] = None,
 
     Search order::
 
-      1. atsas_dir argument (root or bin directory)
+      1. atsas_dir argument (root or bin directory); if it is given, only this folder: a folder
+         that does not hold ATSAS is an error, not a reason to take another installation
       2. $PYATSAS_DIR, $ATSAS (and on Windows the registry value of ATSAS)
       3. autorg on $PATH (Debian/RPM packages install to /usr/bin)
       4. newest ATSAS-x.y.z folder in the default locations:
@@ -163,12 +164,14 @@ def find_atsas(atsas_dir: Optional[str | os.PathLike] = None,
             _ATSAS_BIN = b
             return b
     exe = "autorg" + EXE_SUFFIX
-    cands: list[Path] = [Path(atsas_dir)] if atsas_dir else []
-    cands += _env_roots()
-    w = shutil.which("autorg")
-    if w:
-        cands.append(Path(w).resolve().parent)
-    cands += _default_roots()
+    if atsas_dir:
+        cands: list[Path] = [Path(atsas_dir)]
+    else:
+        cands = _env_roots()
+        w = shutil.which("autorg")
+        if w:
+            cands.append(Path(w).resolve().parent)
+        cands += _default_roots()
     for c in cands:
         for b in (c / "bin", c):
             if (b / exe).is_file():
@@ -177,9 +180,10 @@ def find_atsas(atsas_dir: Optional[str | os.PathLike] = None,
                     from ..core import installcache
                     installcache.put("atsas", {"bin": str(b)})
                 return b
-    if atsas_dir is None:
-        from ..core import installcache
-        installcache.forget("atsas")
+    if atsas_dir:
+        raise AtsasError(f"ATSAS not found in {atsas_dir}: neither it nor its bin folder contains {exe}.")
+    from ..core import installcache
+    installcache.forget("atsas")
     raise AtsasError(
         "ATSAS not found. Pass atsas_dir=..., or set PYATSAS_DIR / ATSAS to the "
         "installation folder (e.g. C:\\Program Files\\ATSAS-4.1.4 or ~/ATSAS-4.1.4).")

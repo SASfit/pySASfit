@@ -344,6 +344,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         #of the model's structure is dropped. Every calculation in the window's own thread (_compute, build_model,
         #the 2D map, a fit) first waits for the running one (the SASfit library is not thread safe).
         self._calc = None  # running _CalcThread (curve or 2D map)
+        self._shut = False  # shut down (window closed / launcher closing): no new background calculation
         self._calc_again = False  # changes arrived during the running calculation
         self._map_pending = False  # the 2D map waits for its turn
         self._struct_gen = 0  # incremented when contributions/functions change
@@ -1181,6 +1182,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
 
     # ------------------------------------------------------------------ plot
     def showEvent(self, event):
+        self._shut = False                     # shown again after a close
         super().showEvent(event)
         if not getattr(self, "_sized", False):
             self._sized = True
@@ -1277,12 +1279,19 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
                 pass
 
     def shutdown(self):
-        """Called by the pySASfit launcher when it closes."""
+        """Called by the pySASfit launcher when it closes, and by closeEvent: no new background calculation, a
+        running one is waited for, then the session is saved. The calculation threads belong to the window, and one
+        still running when the window is destroyed aborts Python. Before 2026-12-24 the launcher did not wait (only
+        closeEvent did), and a calculation started by the debounce timer after the close could still run: crashes
+        in the clean-up of the GUI tests (tests/conftest.py), now and then."""
+        self._shut = True
+        self._timer.stop()
+        self.wait_calc()
+        self._timer.stop()                     # wait_calc may have started it for collected changes
         self.save_session()
 
     def closeEvent(self, event):
-        self.wait_calc()
-        self.save_session()
+        self.shutdown()
         super().closeEvent(event)
 
     def _default_dock_sizes(self):
@@ -1409,7 +1418,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
 
     def _start_next(self):
         """After a calculation: the curve first (changes collected), then the 2D map."""
-        if self._busy or self._calc is not None:
+        if self._busy or self._calc is not None or self._shut:
             return
         if self._calc_again:
             self._start_calc()
@@ -1432,7 +1441,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
 
     def _start_calc(self):
         """Start the calculation of the curve in the background (or remember to do so after the running one)."""
-        if not self.has_model() or self._busy:
+        if not self.has_model() or self._busy or self._shut:
             return
         if self._calc is not None:
             self._calc_again = True

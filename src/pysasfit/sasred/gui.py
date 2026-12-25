@@ -180,7 +180,7 @@ class MainWindow(EfficiencyMixin, DockMixin, QtWidgets.QMainWindow):
         from ..core.settings_dialog import on_saved
         import weakref
         ref = weakref.ref(self)
-        on_saved(lambda: ref() is not None and ref().apply_preferences())
+        on_saved(lambda: ref() is not None and ref().apply_preferences(), owner=self)
 
     # ------------------------------------------------------------------ panels
     def _build_runs(self):
@@ -2696,11 +2696,12 @@ class MainWindow(EfficiencyMixin, DockMixin, QtWidgets.QMainWindow):
                 pass
 
     def shutdown(self):
+        """Called by closeEvent and by the pySASfit launcher when it closes (it does not close its tool windows)."""
         self.save_session()
+        MainWindow.instances.discard(self)          # a closed window no longer offers its results
 
     def closeEvent(self, event):
         self.shutdown()
-        MainWindow.instances.discard(self)          # a closed window no longer offers its results
         super().closeEvent(event)
 
 

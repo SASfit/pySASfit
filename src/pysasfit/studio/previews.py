@@ -14,7 +14,7 @@ def _lattice(vector, context=None):
     from . import lattice_sq, lattice_view
 
     if vector is None:
-        vector = [lattice_sq.LATTICE_NAMES.index("FCC (Fm3m)"), 30, 30, 30, 90, 90, 90, 400, 1, 0, 0, 2.0, 3, 0, 0, 0, 1,
+        vector = [lattice_sq.LATTICE_NAMES.index("FCC (Fm3m)"), 30, 30, 30, 90, 90, 90, 400, 1, 0, 0, 0.05, 3, 0, 0, 0, 1,
                   0, 180, 0, 0, 90]
     lattice_view.preview_vector(vector, _LATTICE_NAMES, context=context)
 

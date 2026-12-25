@@ -189,7 +189,8 @@ def test_an_old_project_without_the_power_law_still_loads(ex, tmp_path):
 def test_the_four_panels_exist(ex):
     assert ex.model_dock.windowTitle() == "Model" and ex.fit_dock.windowTitle() == "Fit"
     assert ex.dist_dock.windowTitle() == "Size distributions" and ex.plot_dock.windowTitle() == "I(q)"
-    assert set(ex.docks) == {"model", "plot", "fit", "dist"}
+    assert set(ex.docks) == {"model", "plot", "fit", "dist", "map"}  # 2D map tabbed with I(q)
+    assert ex.map_dock.windowTitle() == "2D map"
     assert ex.model_dock.widget().isAncestorOf(ex._left) and ex.plot_dock.widget().isAncestorOf(ex.canvas)
     assert ex.centralWidget() is None
 

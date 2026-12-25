@@ -104,6 +104,7 @@ y = f.intensity(r, p)  # U(r)/kT, argument r
 ## History
 
 - 2026-12-13 (C and port): the factor 1/x was missing, i.e. the function was not the potential of the MSA solution of sq_two_yukawa (it gave −K₁e^{−Z₁(x−1)} − K₂e^{−Z₂(x−1)}). Z₁, Z₂ are no longer written into p[MAXPAR−1], p[MAXPAR−2], and a small K is clipped to ±0.001 with its sign.
+- 2026-12-23 (C and port): a small K is clipped to ±10⁻⁴ (as in sq_two_yukawa).
 
 ## References
 

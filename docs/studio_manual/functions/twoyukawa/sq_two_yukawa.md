@@ -68,11 +68,14 @@ Here $b_0 = -12\phi\big[\tfrac12(a+b)^2 + a\sum_j c_j e^{-Z_j}\big]$ and $v_j = 
 the Laplace transform of $r\,g(r)$. The coefficients $a, b, c_j, d_j$ follow from a set of linear equations and one
 nonlinear equation per Yukawa term (the MSA closure at the Yukawa decay rates). For one Yukawa term this is a quartic
 in $d$; for two terms the system reduces to a polynomial of degree 22 in $d_2$ (code of M. Hennig, after Liu, Chen &
-Chen 2005). For one term, the real roots with $a > 0$ and $g(Z) > 0$ are kept. For two terms, every real root with
-$a > 0$ is a candidate after Newton iteration on the two nonlinear equations (since 2026-12-23; the condition
-$g(Z_j) > 0$ is not used, because for repulsive short-ranged terms $g(Z_j)$ of the physical root is about zero and came
-out slightly negative). If several candidates remain, the one whose $g(r)$ is closest to zero inside the core is
-chosen.
+Chen 2005). For one term, every real root is a candidate. For two terms, every real root with $a > 0$ is a candidate
+after Newton iteration on the two nonlinear equations (since 2026-12-23; the condition $g(Z_j) > 0$ is not used,
+because for repulsive short-ranged terms $g(Z_j)$ of the physical root is about zero and came out slightly negative).
+If several candidates remain, the one whose $g(r)$ is closest to zero inside the core is chosen ($\sum |g|$ over the
+core of a transform of $S$ on $2^{14}$ points). The truncated transform leaves a noise of its own in this sum; it is
+measured with the hard-sphere (Percus–Yevick) $S(q)$, and candidates within 1.5 times this level are decided by the
+smallest $|d|$ (two terms: $|d_1| + |d_2|$), i.e. the branch that ends in the hard-sphere solution ($d = 0$) for
+$K \to 0$ (since 2026-12-23).
 
 **Forward value.** $S(0) = 1/(1 - C(0))$ with $f_2(0) = \tfrac13$, $f_3(0) = \tfrac14$, $f_5(0) = \tfrac16$; it is the
 isothermal compressibility in units of the ideal gas, from the compressibility route of the MSA.
@@ -136,12 +139,13 @@ S = f.intensity(q, p)
 - The MSA has no solution beyond its spinodal (strong attraction, high φ): the C function reports "Could not solve the equations", the port raises an error. A low-q peak of S(q) indicates clusters (Liu, Chen & Chen 2005).
 - The polynomial of degree 22 is solved with the Jenkins–Traub algorithm in C and with numpy.roots in the port; the roots are polished by Newton iteration on the two nonlinear equations (C and port), and the selected coefficients agree to about 1e-10.
 - In 200 random parameter sets, 124 of them with a physical solution of the numerical OZ/MSA equations (pysasfit.oz), C and port agree with OZ/MSA in 122. The other two lie next to the spinodal, where the OZ grid limits the accuracy.
-- Port notes: Polynomial of degree 22 solved with numpy.roots (C: Jenkins-Traub cpoly), roots polished by Newton iteration on the two nonlinear equations (C and port, 2026-12-23): the coefficients a..d2 agree to ~1e-10. All real roots with a > 0 are candidates, the most physical one (smallest mean |g(r)| inside the core) is used; Liu's algorithm (sasmodels TwoYukawa, if installed) adds a candidate. Until 2026-12-23 a wrong coefficient (TY_A22) made C and port miss the physical root for some parameters (see sasfit_bugs.md)
+- Port notes: Polynomial of degree 22 solved with numpy.roots (C: Jenkins-Traub cpoly), roots polished by Newton iteration on the two nonlinear equations (C and port, 2026-12-23): the coefficients a..d2 agree to ~1e-10. All real roots with a > 0 are candidates, the most physical one (smallest mean |g(r)| inside the core; within the transform noise of the hard-sphere S(q) the smallest |d1| + |d2|, C and port 2026-12-23) is used; |K| < 1e-4 is set to +-1e-4 (was 1e-3); Liu's algorithm (sasmodels TwoYukawa, if installed) adds a candidate. Until 2026-12-23 a wrong coefficient (TY_A22) made C and port miss the physical root for some parameters (see sasfit_bugs.md)
 
 ## History
 
 - 2026-12-13 (C): with λ₁ > λ₂ the function swapped K₁ and K₂ inside the caller's parameters, so every second call with the same parameter block paired K and Z wrongly (in a q loop: every second point 0 with an error). It also wrote φ and the molarity back (φ then followed R³) and kept the solver state in shared variables (several threads: wrong results and heap corruption). Now local parameters and thread-local solver state.
 - 2026-12-23 (C and port): one coefficient of the reduction, TY_A22, had -2φ instead of -12φ in one term. With it the polynomial had no root at the physical solution for many parameters: wrong S(q), e.g. S(0) 8.08 instead of 4.54 for φ = 0.1, K₁ = 2, λ₁ = 0.3, K₂ → 0, or "Could not solve the equations". The filter g(Z_j) > 0 rejected the physical root of repulsive short-ranged terms. Now Newton polishing of the roots, selection by g(r) inside the core, and series for the hard-sphere moments at qσ < 0.5.
+- 2026-12-23 (C and port): |K| < 10⁻⁴ is set to ±10⁻⁴ (was ±0.001: K₂ → 0 differed from sq_one_yukawa by up to 1 %, now 0.1 %; sasmodels uses 10⁻⁴ too). For small K the root with the smallest g(r) inside the core was often a spurious one with large d₁ (10²…10⁶), off by up to 10⁻² from the numerical OZ/MSA solution; candidates within the noise level of the transform are now decided by the smallest |d₁| + |d₂|.
 
 ## References
 
@@ -156,7 +160,7 @@ S = f.intensity(q, p)
 
 Cross-checked relations (regression tests of pySASfit):
 
-- {ref}`sq_two_yukawa` with $K_2 \to 0$ is {ref}`sq_one_yukawa` (5·10⁻³ at $|K_2| = 10^{-3}$, the smallest value the code accepts).
+- {ref}`sq_two_yukawa` with $K_2 \to 0$ is {ref}`sq_one_yukawa`: up to $10^{-3}$ at $|K_2| = 10^{-4}$, the smallest value the code accepts (since 2026-12-23; before $10^{-3}$, with up to 1 %).
 
 The same model in other packages:
 

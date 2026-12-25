@@ -16,6 +16,9 @@ Re-run it after a change of the GUI; the manual refers to these file names:
     fit_result         the Result tab after a fit
     size_distribution  the size-distribution dock (N(x) x^p)
     summary_figure     the exported summary picture (also what "Copy summary image" puts on the clipboard)
+
+Four pictures of the manual are taken by hand in the GUI (they need more set-up than this script does); BY_HAND
+says what each shows, so that it can be taken again after a change of the GUI.
 """
 
 import argparse
@@ -38,6 +41,18 @@ from pysasfit.studio.explorer import ModelExplorer  # noqa: E402
 OUT = os.path.join(ROOT, "docs", "_static", "studio")
 DATA = os.path.join(ROOT, "examples", "studio", "data", "SASfitTestData", "test.dat")
 NAMES = ["explorer_main", "model_dock", "parameter_rows", "fit_panel", "fit_result", "size_distribution", "summary_figure"]
+# taken by hand (2026-12-21/22), not by this script: what to show when taking them again
+BY_HAND = {
+    "background_tab": "Model dock, tab 0 (background), with the solid-angle and transmission correction of the "
+                      "background switched on (models.md)",
+    "subtract_from_data": "I(q) dock of a two-contribution model after the fit, contribution 1 and the background "
+                          "ticked 'subtract from data': open symbols and the dashed model of contribution 2 "
+                          "(models.md)",
+    "plugin_wizard": "Plugins > New plugin...: the functions of the plugin, the selected function with parameters "
+                     "and formulas, the preview (plugins.md)",
+    "plugin_wizard_uses": "plugin wizard: a sphere given by its volume V; the SasView sphere used under the short "
+                          "name 'sphere' (plugins.md)",
+}
 
 
 def wait(ms=600):

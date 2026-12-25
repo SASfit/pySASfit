@@ -16,7 +16,7 @@ def test_names_are_pyscatter_names():
 
 def test_powder_parity_with_engine():
     q = np.linspace(0.05, 1.0, 120)
-    kw = dict(lattice=L("FCC (Fm3m)"), a=20.0, D=300.0, sigma_DW=2.0)
+    kw = dict(lattice=L("FCC (Fm3m)"), a=20.0, D=300.0, sigma_DW=0.05)   # relative to abar (2026-12-24)
     Z = ls.lattice_sq(q, **kw)
     p = ls.make_params(**kw)
     assert np.all(np.isfinite(Z)) and Z.max() > 5
@@ -62,12 +62,14 @@ def test_fibre_is_finite_and_anisotropic():
 
 
 def test_lamellae_powder_orders():
-    """Lamellae: Bragg orders at q = n 2pi/d with the 1/q^2 powder weighting, nothing in between."""
+    """Lamellae: Bragg orders at q = n 2pi/d of equal weight, nothing in between. Since 2026-12-13 the powder factor
+    is (2 pi/q)^(d-1) of Foerster et al. 2005 (eq. 23) with d = 1, as in SASfit: the 1/q^2 Lorentz factor of a
+    lamellar powder belongs to the form factor of the layers (before: the CrystalScatter 1/q^2 in Z)."""
     d = 10.0
     g = 2 * np.pi / d
     Z = ls.lattice_sq(np.array([0.5 * g, g, 1.5 * g, 2 * g]), lattice=L("Lamellae"), a=d, D=200, sigma_DW=0.0)
     assert Z[0] < 1e-6 and Z[2] < 1e-6
-    assert Z[1] == pytest.approx(4 * Z[3], rel=0.05)
+    assert Z[1] == pytest.approx(Z[3], rel=0.05)
 
 
 @pytest.mark.parametrize("name", ["Hexagonally packed cylinders (P6/mm)", "SC (Pm3m)", "Lamellae"])
@@ -75,7 +77,7 @@ def test_fiber_pattern_about_beam_matches_pyscatter(name):
     """Orientation 'fiber pattern' = pySCAtter Ordis 13: Crystal.Z_fiber about the beam, damped by Debye-Waller."""
     from pysasfit.scatter import engine
     q = np.linspace(0.05, 0.9, 60)
-    kw = dict(lattice=L(name), a=20.0, D=60.0, sigma_DW=1.0, peak_shape=ls.PEAK_NAMES.index("Gaussian"))
+    kw = dict(lattice=L(name), a=20.0, D=60.0, sigma_DW=0.05, peak_shape=ls.PEAK_NAMES.index("Gaussian"))
     Z = ls.lattice_sq(q, orientation=3, **kw)
     p = ls.make_params(orientation=3, **kw)
     c = engine.make_lattice(p)

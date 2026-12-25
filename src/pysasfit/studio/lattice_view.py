@@ -46,7 +46,7 @@ def _rotation_between(u, v):
 
 
 def scene(lattice=5, a=30.0, b=30.0, c=30.0, alpha=90.0, beta=90.0, gamma=90.0, D=400.0, peak_shape=1,
-          peak_par=0.0, broadening=0, sigma_DW=2.0, hkl_max=3, orientation=0, u=0.0, v=0.0, w=1.0, psi_zone=0.0,
+          peak_par=0.0, broadening=0, sigma_DW=0.05, hkl_max=3, orientation=0, u=0.0, v=0.0, w=1.0, psi_zone=0.0,
           D_psi=180.0, psi_H=0.0, psi=0.0, npsi=90, ncell=2, particle=None, **_ignored):
     """(pySCAtter Scene in the lab frame, mode, psi_H, params). The scene is that of one crystallite: for the
     isotropic (powder) option one crystallite is drawn; for the fibre options the lattice is turned so that [uvw]

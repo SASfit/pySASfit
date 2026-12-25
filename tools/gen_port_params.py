@@ -154,6 +154,8 @@ def main(argv=None):
             ROOT, "src", "pysasfit", "studio", "ports", "param_table.py"
         ),
     )
+    ap.add_argument("--list-missing", action="store_true",
+                    help="list every port without C source (the Python-only ports, e.g. the polyhedra)")
     a = ap.parse_args(argv)
     table = build(a.src)
     text = re.sub(r"\binf\b", "INF", pprint.pformat(table, width=118, sort_dicts=True))  # not inside names
@@ -162,10 +164,13 @@ def main(argv=None):
                  "Per port: params = [(name, lower, lower_open, upper, upper_open, kind)] with the bounds parsed from the\n"
                  "C domain checks; rules = [(python expression that is True for an invalid p, C message, argument)].\n"
                  '"""\n\n# ruff: noqa\nINF = float("inf")\n\nTABLE = ' + text + "\n")  # fmt: skip
-    missing = [n for n, v in table.items() if not v["source_found"]]
-    print(
-        f"{len(table)} ports written to {a.out}; without C source: {', '.join(missing) or 'none'}"
-    )
+    missing = sorted(n for n, v in table.items() if not v["source_found"])
+    # the full list (mostly the Python-only polyhedra, very long) only on request (since 2026-12-25)
+    if a.list_missing or len(missing) <= 10:
+        names = ", ".join(missing) or "none"
+    else:
+        names = f"{len(missing)} ports, e.g. {', '.join(missing[:5])} ... (--list-missing for all)"
+    print(f"{len(table)} ports written to {a.out}; without C source: {names}")
     return 0
 
 

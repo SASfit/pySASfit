@@ -69,14 +69,14 @@ SHAPES = {
                  _ang("alpha_L_deg", 70.0, "dihedral angle of the faces tapering the length"),
                  _ang("alpha_W_deg", 70.0, "dihedral angle of the faces tapering the width")],
                  lambda v: (*v[:3], v[3] * _DEG, v[4] * _DEG)),  # fmt: skip
-    "Pyramid3": ("Pyramid, triangular base", [_len("a", 10.0, "base edge"), _len("H", 6.0, "height"), _ang("alpha_deg", 70.0, "dihedral angle at the base")],
+    "Pyramid3": ("Pyramid, triangular base", [_len("a", 10.0, "base edge"), _len("H", 6.0, "height"), _ang("dihedral_deg", 70.0, "dihedral angle at the base")],
                  lambda v: (v[0], v[1], v[2] * _DEG)),  # fmt: skip
-    "Pyramid4": ("Pyramid, square base", [_len("a", 10.0, "base edge"), _len("H", 6.0, "height"), _ang("alpha_deg", 70.0, "dihedral angle at the base")],
+    "Pyramid4": ("Pyramid, square base", [_len("a", 10.0, "base edge"), _len("H", 6.0, "height"), _ang("dihedral_deg", 70.0, "dihedral angle at the base")],
                  lambda v: (v[0], v[1], v[2] * _DEG)),  # fmt: skip
-    "Pyramid6": ("Pyramid, hexagonal base", [_len("a", 5.0, "base edge"), _len("H", 6.0, "height"), _ang("alpha_deg", 70.0, "dihedral angle at the base")],
+    "Pyramid6": ("Pyramid, hexagonal base", [_len("a", 5.0, "base edge"), _len("H", 6.0, "height"), _ang("dihedral_deg", 70.0, "dihedral angle at the base")],
                  lambda v: (v[0], v[1], v[2] * _DEG)),  # fmt: skip
     "Bipyramid4": ("Bipyramid, square", [_len("L", 12.0, "length of the square middle section"), _len("H", 4.0, "height of the lower half"),
-                   _frac("ratio", 0.5, "height of the upper half / H"), _ang("alpha_deg", 70.0, "dihedral angle", upper=90.0)],
+                   _frac("ratio", 0.5, "height of the upper half / H"), _ang("dihedral_deg", 70.0, "dihedral angle", upper=90.0)],
                    lambda v: (v[0], v[1], v[2], v[3] * _DEG)),  # fmt: skip
     "CantellatedCube": ("Cantellated cube", [_len("L", 10.0, "edge of the cube"), ("d", dict(default=2.0, lower=0.0, kind="length", doc="removed length"), (0.2, 4.0, "lin"))],
                         lambda v: v),  # fmt: skip
@@ -278,6 +278,9 @@ def _make(key):
     ori = dict(
         name=base + "_oriented",
         intensity=intensity_oriented,
+        # the Euler angles alpha_deg, beta_deg, gamma_deg: the dihedral angle of the pyramids is called dihedral_deg
+        # (before 2026-12-24 also alpha_deg: the oriented pyramids had two parameters of that name, and the Euler
+        # default 0 replaced the dihedral angle -> ValueError)
         parameters=names + ["eta", "alpha_deg", "beta_deg", "gamma_deg", "psi"],
         psi_index=i_psi,
         psi_unit="deg",

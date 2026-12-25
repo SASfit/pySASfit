@@ -57,12 +57,21 @@ on each face, and $L_c(1-x_{\rm solv}) = 2n_{\rm agg}V_{\rm core}$ (two layers o
 prolate), averaged over the orientation $\alpha$ of its axis:
 
 $$
-P'(q) = \int_0^{\pi/2}\Big[\frac{\sin u}{u}\Big]^2\sin\alpha\,\mathrm d\alpha,\qquad
-u = qR\sqrt{\sin^2\alpha+\varepsilon^2\cos^2\alpha}
+P'(q) = \int_0^{\pi/2}A^2(q,\alpha)\sin\alpha\,\mathrm d\alpha,\qquad
+A = \Phi(u) + \frac{3\varepsilon(\varepsilon\cos^2\alpha+\sin^2\alpha)}{(1+2\varepsilon)(\sin^2\alpha+\varepsilon^2
+\cos^2\alpha)}\Big[\frac{\sin u}{u}-\Phi(u)\Big],
 $$
 
-(Gauss–Legendre on panels in α). As for ell+chains(RW) this is the equivalent-sphere approximation of the amplitude
-of a spheroidal surface.
+$$
+\Phi(u) = \frac{3(\sin u-u\cos u)}{u^3},\qquad u = qR\sqrt{\sin^2\alpha+\varepsilon^2\cos^2\alpha}
+$$
+
+(series for $u < 0.1$, Gauss–Legendre on panels in α). $A$ is the amplitude of the thin shell between the spheroids
+$(R, R, \varepsilon R)$ and $(R+t, R+t, \varepsilon R+t)$ in the limit $t \to 0$, normalised to $A(0) = 1$: the thin
+limit of the ellipsoidal shell `ff_ellipsoidal_shell_0`, as for the thin spheroidal shells of the thin_objects plugin
+and of libsasfit. It stays within 3 % of the $P'$ of a layer of uniform thickness on the spheroid for
+$0.5 \le \varepsilon \le 1.25$, and within about 10 % ($\varepsilon = 0.3$, 2) to 16 % ($\varepsilon = 3$) near the first
+minimum.
 
 **Parametrisation n_agg, V_core.** $L_c = 2n_{\rm agg}V_{\rm core}/(1-x_{\rm solv})$.
 
@@ -101,7 +110,7 @@ Computed with the Python port for the default parameters (black) and other value
 |---|---:|---|
 | I(q → 0) | 4.398e+13 | evaluated at q = 1.000e-06 |
 | V (volume function `_v`) | 2.030e+06 |  |
-| R_g (Guinier, from I(q) at small q) | 119.7 | R_g² = −3 d ln I / d(q²) at q → 0 |
+| R_g (Guinier, from I(q) at small q) | 118 | R_g² = −3 d ln I / d(q²) at q → 0 |
 | high-q slope d ln I / d ln q | -1.841 | fit over the last decade of the plot |
 
 ## Python
@@ -122,10 +131,12 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for nagg = p[0]
 - The intensity is that of one object (multiply by the number density).
 - The local planar approximation needs a radius of curvature ≫ L_core + 2R_g.
 - The same number of chains per area is assumed on both faces (for a strongly curved vesicle the outer face would carry more).
+- Port notes: C and port changed 2026-12-23: P' with the thin-shell amplitude of ff_ellipsoidal_shell_0 (was [sin u/u]^2)
 
 ## History
 
 - 2026-12-10: implemented as plugin (planar terms of DISC+Chains(RW) of libsasfit, P' of the mid surface).
+- 2026-12-23: P' with the thin-shell amplitude of ff_ellipsoidal_shell_0 (was [sin u/u]², the thin limit of a homothetic shell, up to a factor 2 off near the first minimum).
 
 ## References
 

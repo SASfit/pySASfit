@@ -353,12 +353,27 @@ FAKE_FREECAD = {
 from OCP.STEPControl import STEPControl_Reader
 from OCP.Bnd import Bnd_Box
 from OCP.BRepBndLib import BRepBndLib
+from OCP.TopExp import TopExp_Explorer
+from OCP.TopAbs import TopAbs_SOLID, TopAbs_SHELL
+from OCP.GProp import GProp_GProps
+from OCP.BRepGProp import BRepGProp
 class _BB:
     def __init__(s, d): s.DiagonalLength = d
 class Shape:
     def __init__(s, sh):
         s.sh = sh; b = Bnd_Box(); BRepBndLib.Add_s(sh, b); lo, hi = b.CornerMin(), b.CornerMax()
         s.BoundBox = _BB(((hi.X()-lo.X())**2 + (hi.Y()-lo.Y())**2 + (hi.Z()-lo.Z())**2) ** 0.5)
+    def _sub(s, kind):
+        out, e = [], TopExp_Explorer(s.sh, kind)
+        while e.More():
+            out.append(Shape(e.Current())); e.Next()
+        return out
+    Solids = property(lambda s: s._sub(TopAbs_SOLID))      # the script splits the model into its solids
+    Shells = property(lambda s: s._sub(TopAbs_SHELL))
+    def isSame(s, o): return s.sh.IsSame(o.sh)
+    @property
+    def Volume(s):
+        g = GProp_GProps(); BRepGProp.VolumeProperties_s(s.sh, g); return g.Mass()
 def read(p):
     r = STEPControl_Reader(); r.ReadFile(p); r.TransferRoots(); return Shape(r.OneShape())
 ''',
@@ -378,7 +393,8 @@ def meshFromShape(Shape, LinearDeflection, AngularDeflection, Relative):
 
 def test_step_via_freecad(tmp_path, monkeypatch):
     """The FreeCAD reader: a FreeCADCmd stand-in (a Python with FreeCAD-like Part / MeshPart modules built on OCP)
-    runs the generated script, which writes the STL and ends the program itself."""
+    runs the generated script, which writes one STL per solid and ends the program itself. The stand-in has no
+    Import module, so the names of the assembly are not read and the solids of Part.read are used."""
     pytest.importorskip("OCP")
     import sys
     from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox

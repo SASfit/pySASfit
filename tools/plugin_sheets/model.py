@@ -146,7 +146,8 @@ class Sheet:
     keywords: list = field(default_factory=list)
     family: str = ""  # page group in the index, defaults to the plugin collection
     # further functions documented on this page, {name: title}: functions that differ only in a choice such as the
-    # peak shape (each gets a short page that points here, so that F1 in pySASstudio finds it)
+    # peak shape, or related functions with other parameters that the text names and explains (each gets a short
+    # page that points here, so that F1 in pySASstudio finds it)
     variants: dict = field(default_factory=dict)
     # replaces the general sentence on units below the parameter table (e.g. for functions on absolute scale whose
     # parameters carry their own units)

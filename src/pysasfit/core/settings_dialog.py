@@ -15,9 +15,37 @@ __all__ = ["PreferencesDialog", "open_preferences", "add_preferences_menu"]
 _listeners = []
 
 
-def on_saved(callback):
-    """Register callback() to be called after the preferences were saved."""
-    _listeners.append(callback)
+def on_saved(callback, owner=None):
+    """Register callback() to be called after the preferences were saved. With ``owner`` (a QObject, usually the
+    window that registers) the callback is not called, and is dropped, once the owner has been deleted: a closed
+    window of an earlier session or test must not be touched (2026-12-24). A bound method of a QObject
+    (``self._sync``) needs no owner: its object is the owner, and the method is held weakly, so the listener does
+    not keep a closed widget alive (2026-12-25)."""
+    import weakref
+
+    method = None
+    if owner is None and isinstance(getattr(callback, "__self__", None), QtCore.QObject):
+        owner, method = callback.__self__, weakref.WeakMethod(callback)
+    if owner is None:
+        _listeners.append(callback)
+        return
+    import shiboken6
+    ref = weakref.ref(owner)
+    if method is not None:
+        callback = None                              # only the weak reference
+
+    def call():
+        o = ref()
+        fn = callback if method is None else method()
+        if o is None or fn is None or not shiboken6.isValid(o):
+            try:
+                _listeners.remove(call)
+            except ValueError:
+                pass
+            return
+        fn()
+
+    _listeners.append(call)
 
 
 def _fmt(s, v):

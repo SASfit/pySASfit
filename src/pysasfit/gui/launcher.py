@@ -67,7 +67,8 @@ TOOLS = [
 # tab title -> preferences page
 _TOOL_KEYS = {"pySLDprofile": "sldprofile", "pyINVersion": "inversion", "pyOZsolver": "oz",
              "pySASred": "sasred", "pyTOOLbox": "toolbox", "pySCAtter": "scatter", "pySEBpolymers": "seb", "pyATsas": "atsas",
-             "pyDENsity": "density", "pyDENSSmulti": "densitymulti", "pySASscout": "scout", "pyCADsas": "cad"}
+             "pyDENsity": "density", "pyDENSSmulti": "densitymulti", "pySASscout": "scout", "pyCADsas": "cad",
+             "pySLDcalculator": "sld"}
 
 # tab title -> logo bundle name (pysasfit.resources)
 # (the tab titles are the tool names of the logo bundle; other titles may name their logo here)
@@ -203,7 +204,7 @@ class Launcher(QtWidgets.QMainWindow):
         import weakref
         from ..core.settings_dialog import on_saved
         ref = weakref.ref(self)
-        on_saved(lambda: ref() is not None and ref().apply_preferences())
+        on_saved(lambda: ref() is not None and ref().apply_preferences(), owner=self)
         if not lazy:
             for title in list(self._specs):
                 self.tool(title)

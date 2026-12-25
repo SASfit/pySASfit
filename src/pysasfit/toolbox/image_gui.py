@@ -274,8 +274,7 @@ class ImageTool(QtWidgets.QWidget):
         if how == "hidden":
             data = np.where(valid, data, np.nan)
         norm = make_norm(self.scale.currentData(), data, valid=valid)
-        cmap = __import__("matplotlib").colormaps[self.cmap.currentText()].copy()
-        cmap.set_bad("lightgrey")
+        cmap = __import__("matplotlib").colormaps[self.cmap.currentText()].with_extremes(bad="lightgrey")
         if how == "grey":
             data = np.ma.masked_where(~valid, data)
         if view == "polar":

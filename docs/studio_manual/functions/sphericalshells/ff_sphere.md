@@ -121,7 +121,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R = p[0]
 
 ## See also
 
-{ref}`ff_spherical_shell_i`, {ref}`ff_spherical_shell_iii`, {ref}`ff_fuzzysphere`, {ref}`sd_std_lognorm`, {ref}`sq_hard_sphere__py_`, {ref}`ff_spheroid_R`, {ref}`ff_ellipsoid_opo_random`, {ref}`ff_superegg_opo_random`, {ref}`ff_js_multishell_sphere`
+{ref}`ff_spherical_shell_i`, {ref}`ff_spherical_shell_iii`, {ref}`ff_fuzzysphere`, {ref}`sd_std_lognorm`, {ref}`sq_hard_sphere__py_`, {ref}`ff_spheroid_R`, {ref}`ff_ellipsoid_opo_random`, {ref}`ff_superegg_opo_random`, {ref}`ff_boucher_sphere`, {ref}`ff_sphere_with_3_shells`, {ref}`ff_js_multishell_sphere`
 
 Cross-checked relations (regression tests of pySASfit):
 
@@ -129,6 +129,8 @@ Cross-checked relations (regression tests of pySASfit):
 - {ref}`ff_spheroid_R` with $R_p = R_e$ is {ref}`ff_sphere`.
 - {ref}`ff_ellipsoid_opo_random` with μ = ν = 1 is {ref}`ff_sphere`.
 - {ref}`ff_superegg_opo_random` with ε = 1 and μ = ν = 1 is {ref}`ff_sphere`.
+- {ref}`ff_boucher_sphere` with α = 4 is {ref}`ff_sphere` (also `ff_boucher_sphere2`).
+- {ref}`ff_sphere_with_3_shells` with equal scattering length densities of core and shells is {ref}`ff_sphere` with $R = R_{core} + t_1 + t_2 + t_3$.
 - {ref}`ff_js_multishell_sphere` with n = 1 is {ref}`ff_sphere`.
 
 The same model in other packages:

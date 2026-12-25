@@ -35,11 +35,25 @@ Thin spheroidal shell (cut open). (Figure from the SASfit manual.)
 ## Mathematics
 
 $$
-I(q) = P_{cs}(q)\,\Big\langle\int_0^1\Big(S\,j_0\big(qR\sqrt{\sin^2\alpha + \varepsilon^2\cos^2\alpha}\big)\Big)^2\mathrm d\cos\alpha\Big\rangle_R,
+I(q) = P_{cs}(q)\,\Big\langle\int_0^1 F(q,\alpha)^2\,\mathrm d\cos\alpha\Big\rangle_R,
 $$
 
-with the surface S of the spheroid; $P_{cs}$ of the homogeneous plate or (`ff_ellsh_sd_bilayergauss`, p[6..9] =
-σ_out, b_out, σ_core, b_core) of the Gaussian bilayer. The volume function returns ⟨S⟩ t.
+with the amplitude per thickness of the thin shell, the limit $t \to 0$ of the shell between the spheroids
+$(R, R, \varepsilon R)$ and $(R+t, R+t, \varepsilon R+t)$ of {ref}`ff_ellipsoidal_shell_0`:
+
+$$
+F(q,\alpha) = \frac{\mathrm d}{\mathrm dt}\big[V(t)\,\Phi(q\,r(t))\big]
+= V'\,\Phi(x) + 3V\,\frac{r'}{r}\Big(\frac{\sin x}{x} - \Phi(x)\Big),\qquad x = qR\sqrt{\sin^2\alpha + \varepsilon^2\cos^2\alpha},
+$$
+
+$V = \frac{4\pi}{3}\varepsilon R^3$, $V' = \frac{4\pi}{3}R^2(1 + 2\varepsilon)$, $r r' = R^2(\varepsilon\cos^2\alpha + \sin^2\alpha)$,
+$\Phi(x) = 3(\sin x - x\cos x)/x^3$. For $\varepsilon = 1$, $F = 4\pi R^2\sin(qR)/(qR)$. $F(0) = V'$ is the volume per
+thickness of that shell; it is 2.5–3.5 % smaller than the surface area of the spheroid for $\varepsilon$ = 0.5–2
+(the normal thickness of the $(R+t, \varepsilon R+t)$ shell is slightly below $t$ between pole and equator).
+
+$P_{cs}$ of the homogeneous plate or (`ff_ellsh_sd_bilayergauss`, p[6..9] = σ_out, b_out, σ_core, b_core) of the
+Gaussian bilayer. For a thin homogeneous layer the function equals {ref}`ff_ellipsoidal_shell_0` (core and solvent
+alike) to $O(t/R)$. The volume function returns ⟨V'⟩ t.
 
 **Size distributions.** Every length with a width σ has a log-normal distribution with that median and width
 (σ = 0: monodisperse); the averages are done by Gauss–Legendre in ln(size) over ±10σ, on panels sized to the phase.
@@ -91,9 +105,14 @@ F = f.amplitude(q, p)  # scattering amplitude
 V = f.volume(np.array([p[0]]), p, 0)  # volume for t = p[0]
 ```
 
+## Notes
+
+- Port notes: C fixed 2026-12-23: thin limit of ff_ellipsoidal_shell_0 (was S j0(q r(α)) with a wrong surface S)
+
 ## History
 
 - 2026-11-24: the bilayer version had amplitude 0 and a volume (4πR₀/3)³e^{9σ²/2}; the homogeneous version had volume 0 (C fixed).
+- 2026-12-23 (C and port): the amplitude was S j₀(q r(α)) (the thin limit of a scaled shell, up to a factor 2 off ff_ellipsoidal_shell_0 near the minima for ε ≠ 1) with a wrong surface S (−35 % … +28 %); now the thin limit of ff_ellipsoidal_shell_0, volume ⟨V'⟩ t. Same change in libsasfit EllSh+SD+homoXS.
 
 ## References
 
@@ -103,3 +122,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for t = p[0]
 ## See also
 
 {ref}`sq_p__q___thin_ellipsoidal_shell`, {ref}`ff_cylsh_sd_homoxs`, {ref}`ff_disc_sd_homoxs`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_ellsh_sd_homoxs` is {ref}`sq_p__q___thin_ellipsoidal_shell` (R₀, ε, σ_R₀) times the plate cross section `ff_pcs_homogeneousplate` (t, σ_t, contrast).

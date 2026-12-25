@@ -1,3 +1,5 @@
+import warnings
+
 import numpy as np
 from scipy.special import j1
 
@@ -26,6 +28,16 @@ def test_cylinder_and_lamella_amplitude_exact():
 def test_q_to_zero_limits():
     for geom, v in (("sphere", 4 / 3 * np.pi * R**3), ("cylinder", np.pi * R**2), ("lamella", 2 * R)):
         assert np.isclose(g.volume_weights(R, 40, geom).sum(), v)
+
+
+def test_prefactor_at_q_zero():
+    """1/q and 1/q^2 diverge at q = 0: inf, without a NumPy warning."""
+    q = np.array([0.0, 0.5])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert np.array_equal(g.prefactor(q, "sphere"), [1.0, 1.0])
+        assert np.array_equal(g.prefactor(q, "cylinder"), [np.inf, 2 * np.pi])
+        assert np.array_equal(g.prefactor(q, "lamella"), [np.inf, 8 * np.pi])
 
 
 def test_sphere_pddf_reproduces_intensity():

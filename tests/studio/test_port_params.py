@@ -19,6 +19,17 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 NAMES = ports.names()
 
 
+def test_parameter_names_are_unique():
+    """Two parameters of one function with the same name share one default and one row of the tables: the oriented
+    pyramids had two 'alpha_deg' (dihedral and Euler angle) before 2026-12-24, and the dihedral angle became 0."""
+    dup = {}
+    for name in NAMES:
+        real = [p for p in ports.get(name).parameters if p not in ("dummy", "-")]   # placeholders of the headers
+        if len(set(real)) != len(real):
+            dup[name] = real
+    assert not dup, dup
+
+
 @pytest.mark.parametrize("name", NAMES)
 def test_defaults_are_valid_and_finite(name):
     spec = ports.get(name)

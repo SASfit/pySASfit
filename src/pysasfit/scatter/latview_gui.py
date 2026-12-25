@@ -101,7 +101,10 @@ class LatticeView(QtWidgets.QWidget):
             self.stack.addWidget(self.view)
         self.fig = Figure(figsize=(4, 4), layout="constrained")
         self.canvas = FigureCanvasQTAgg(self.fig)
-        self.stack.addWidget(self.canvas)
+        # the detector view (and the fallback without OpenGL) gets the matplotlib toolbar like every plot
+        from ..core.docking import plot_panel
+        self.canvas_panel = plot_panel(self.canvas, self)
+        self.stack.addWidget(self.canvas_panel)
         self.info = QtWidgets.QLabel("")
         self.info.setWordWrap(True)
         self.info.setStyleSheet("color: grey")
@@ -162,7 +165,7 @@ class LatticeView(QtWidgets.QWidget):
         notes = list(sc.notes)
         title = sc.title + (f" — {sc.particle.get('name', '')}" if sc.kind else "")
         if mode == "det" or self.view is None:
-            self.stack.setCurrentWidget(self.canvas)
+            self.stack.setCurrentWidget(self.canvas_panel)
             self._draw_detector(sc)
             if mode != "det":
                 notes.insert(0, "3D views need pyqtgraph + PyOpenGL")
@@ -396,7 +399,7 @@ class LatticeView(QtWidgets.QWidget):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Save image", "lattice.png", "PNG (*.png)")
         if not path:
             return
-        if self.stack.currentWidget() is self.canvas:
+        if self.stack.currentWidget() is self.canvas_panel:
             self.fig.savefig(path, dpi=200)
         elif self.view is not None:
             self.view.grabFramebuffer().save(path)

@@ -66,11 +66,14 @@ Here $b_0 = -12\phi\big[\tfrac12(a+b)^2 + a\sum_j c_j e^{-Z_j}\big]$ and $v_j = 
 the Laplace transform of $r\,g(r)$. The coefficients $a, b, c_j, d_j$ follow from a set of linear equations and one
 nonlinear equation per Yukawa term (the MSA closure at the Yukawa decay rates). For one Yukawa term this is a quartic
 in $d$; for two terms the system reduces to a polynomial of degree 22 in $d_2$ (code of M. Hennig, after Liu, Chen &
-Chen 2005). For one term, the real roots with $a > 0$ and $g(Z) > 0$ are kept. For two terms, every real root with
-$a > 0$ is a candidate after Newton iteration on the two nonlinear equations (since 2026-12-23; the condition
-$g(Z_j) > 0$ is not used, because for repulsive short-ranged terms $g(Z_j)$ of the physical root is about zero and came
-out slightly negative). If several candidates remain, the one whose $g(r)$ is closest to zero inside the core is
-chosen.
+Chen 2005). For one term, every real root is a candidate. For two terms, every real root with $a > 0$ is a candidate
+after Newton iteration on the two nonlinear equations (since 2026-12-23; the condition $g(Z_j) > 0$ is not used,
+because for repulsive short-ranged terms $g(Z_j)$ of the physical root is about zero and came out slightly negative).
+If several candidates remain, the one whose $g(r)$ is closest to zero inside the core is chosen ($\sum |g|$ over the
+core of a transform of $S$ on $2^{14}$ points). The truncated transform leaves a noise of its own in this sum; it is
+measured with the hard-sphere (Percus–Yevick) $S(q)$, and candidates within 1.5 times this level are decided by the
+smallest $|d|$ (two terms: $|d_1| + |d_2|$), i.e. the branch that ends in the hard-sphere solution ($d = 0$) for
+$K \to 0$ (since 2026-12-23).
 
 **Forward value.** $S(0) = 1/(1 - C(0))$ with $f_2(0) = \tfrac13$, $f_3(0) = \tfrac14$, $f_5(0) = \tfrac16$; it is the
 isothermal compressibility in units of the ideal gas, from the compressibility route of the MSA.
@@ -83,7 +86,7 @@ contact potential) the result is identical to the unrescaled Hayter–Penfold MS
 | p[i] | name | meaning | unit | default | domain |
 |---:|---|---|---|---:|---|
 | 0 | `R` | radius of the hard core; contact distance σ = 2R | nm | 50 | [0, ∞) |
-| 1 | `K` | strength K in k_BT, U(σ⁺)/k_BT = −K: K > 0 attraction, K < 0 repulsion | k_BT | -1 | ℝ, |K| ≥ 0.001 |
+| 1 | `K` | strength K in k_BT, U(σ⁺)/k_BT = −K: K > 0 attraction, K < 0 repulsion | k_BT | -1 | ℝ, |K| ≥ 10⁻⁴ |
 | 2 | `lambda` | range λ in units of σ = 2R; Z = 1/λ is the reduced inverse screening length | σ | 0.5 | (0, ∞) |
 | 3 | `dummy` | unused |  |  | unused |
 | 4 | `dummy` | unused |  |  | unused |
@@ -139,13 +142,14 @@ S = f.intensity(q, p)
 
 - Strong attraction (here K ≳ 1 at φ = 0.1, λ = 0.5) drives the MSA to its spinodal (S(0) → ∞) and beyond it the equations have no physical root: the C function reports "Could not solve the equations", the port raises an error.
 - For strongly repulsive, dilute systems the MSA gives g(r) < 0 near contact; use sq_RMSA, which rescales the diameter (Hansen–Hayter) so that g(σ⁺) = 0.
-- |K| < 0.001 is set to ±0.001 and Z < 0.001 to 0.001 (numerically degenerate equations).
+- |K| < 10⁻⁴ is set to ±10⁻⁴ (until 2026-12-23: ±0.001) and Z < 0.001 to 0.001 (numerically degenerate equations).
 - p[3] and p[4] are not used (the parameter list is shared with the two-Yukawa functions).
-- Port notes: Like the C code: p[5] is the volume fraction, p[6] the molarity (used if > 0; the header listed only 6 parameters with p[5] = molarity). Roots of the quartic with numpy (C: cpoly), root selection by g(r)
+- Port notes: Like the C code: p[5] is the volume fraction, p[6] the molarity (used if > 0; the header listed only 6 parameters with p[5] = molarity). Roots of the quartic with numpy (C: cpoly), root selection by g(r) in the core; candidates within the transform noise of the hard-sphere S(q) are decided by the smallest |d| (the branch that ends in hard spheres for K -> 0; C and port 2026-12-23). |K| < 1e-4 is set to +-1e-4
 
 ## History
 
 - 2026-12-13 (C): the parameters are no longer written back (φ and the molarity went into p[5], p[6], so that after the first call φ followed R³; a small negative K became +0.001); the cache of solutions is per thread, the work arrays of the root finder cpoly are thread-local.
+- 2026-12-23 (C and port): for small K (about |K| < 10⁻³, short and long range) the selection by the smallest g(r) inside the core often took a spurious root with a large d, whose g(r) differs from the physical one by less than the noise of the transform: S(q) was off by more than 100 times the effect of the attraction (φ = 0.3, λ = 0.1, K = 10⁻⁴: 4.5·10⁻³ from the numerical OZ/MSA solution instead of < 10⁻⁶). Candidates within the noise level are now decided by the smallest |d|. The clamp of |K| was lowered from 0.001 to 10⁻⁴.
 
 ## References
 
@@ -160,5 +164,6 @@ S = f.intensity(q, p)
 
 Cross-checked relations (regression tests of pySASfit):
 
-- {ref}`sq_two_yukawa` with $K_2 \to 0$ is {ref}`sq_one_yukawa` (5·10⁻³ at $|K_2| = 10^{-3}$, the smallest value the code accepts).
-- {ref}`sq_one_yukawa` with K → 0 is {ref}`sq_hard_sphere__py_` (6·10⁻⁴ at |K| = 10⁻³, the smallest value the code accepts).
+- {ref}`sq_two_yukawa` with $K_2 \to 0$ is {ref}`sq_one_yukawa`: up to $10^{-3}$ at $|K_2| = 10^{-4}$, the smallest value the code accepts (since 2026-12-23; before $10^{-3}$, with up to 1 %).
+- {ref}`sq_one_yukawa` with K → 0 is {ref}`sq_hard_sphere__py_`: up to 5·10⁻⁴ (median 7·10⁻⁵) at |K| = 10⁻⁴, the smallest value the code accepts.
+- {ref}`sq_clusteryukawa` is {ref}`sq_one_yukawa` (R, K, λ, φ, molarity) times the 1D paracrystal `sq_paracrystal_1d_random` (D, σ = Δ, N = n).

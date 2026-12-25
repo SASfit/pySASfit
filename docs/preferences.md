@@ -13,12 +13,18 @@ the page of the tool in front) and in each stand-alone window (`pysasfit-sldprof
 * Session files still take precedence where they store a value (e.g. the numerical settings of the polydisperse
   OZ tab).
 
-Factory values are the values the code used before the preferences existed, with **one deliberate change**:
-the λ grid of the Bayesian-evidence solvers of the size-distribution tool is now centred on tr(B)/tr(2LᵀL)
+Factory values are the values the code used before the preferences existed, with **two deliberate changes**.
+First, the λ grid of the Bayesian-evidence solvers of the size-distribution tool is now centred on tr(B)/tr(2LᵀL)
 instead of the squared median singular value of the kernel. With the old rule the whole grid lies many decades
 below the evidence maximum whenever most singular values are at the noise floor (any finely sampled p(r)), and an
 unregularised, oscillating p(r) was returned. On `tests/inversion/data/test.dat` both rules give the same λ; the
 old rule can be selected ("median").
+
+Second, the X-ray attenuation coefficient μ of pySLDcalculator (and with it μ/ρ, the attenuation length and the
+transmission) now contains Compton and Rayleigh scattering besides the photoabsorption 4πβ/λ, as the
+attenuation of NIST XCOM does. For light materials at high energies photoabsorption alone underestimates the
+attenuation considerably (water at 17.5 keV by a factor 1.35). The earlier value can be selected
+("photoabsorption only").
 
 ## Adjustable settings
 
@@ -710,6 +716,18 @@ Formerly pySASbox: values saved under `sasbox.…` are read as `toolbox.…`.
 
 - **GPU precision** — `cad.compute.precision` · factory: **double** · double, single  
   Precision of the edge sums on the GPU. double: identical to the CPU to rounding. single: sin, cos and the products of the edge terms in float32, accumulated in double, phases relative to the face centre; at small q r_max the sums stay in double. Deviations about 1e-6 of the maximum intensity. Worth it on GeForce / RTX cards, which compute double precision 32 to 64 times slower than single; data-centre GPUs (A100, H100) are fast in double.
+
+### pySLDcalculator
+
+#### X-rays
+
+- **attenuation μ, attenuation length and transmission** — `sld.xray.attenuation` · factory: **total** · total, photo  
+  What the X-ray attenuation coefficient μ of pySLDcalculator contains; it gives the mass attenuation μ/ρ, the attenuation length 1/μ and the transmission of the sample thickness. 'photoabsorption + Compton + Rayleigh scattering': the narrow-beam attenuation of NIST XCOM, with the incoherent and coherent scattering of free atoms from the Elam tables of xraydb (within 0.1 % of XCOM); without xraydb only the photoabsorption is available. 'photoabsorption only': μ = 4πβ/λ from f″ of the chosen table, as before 2026-12-24. The difference matters for light materials at high energies: water at 17.5 keV (Mo Kα) attenuates 35 % more than by photoabsorption alone, polystyrene 83 % more (at 8 keV, Cu Kα: 5 % and 9 %). δ and β (the refractive index) are not affected; μ photoabsorption, Compton and Rayleigh are also listed separately in the table.
+
+#### Proteins, DNA and RNA
+
+- **residue volumes of new sequences** — `sld.bio.volumes` · factory: **nist** · nist, mulch  
+  Residue table of protein, DNA and RNA sequences added afterwards (each sequence keeps its own choice, shown in the editor). 'NIST / periodictable': the residues of periodictable.fasta, as in the NIST calculator and SasView, with the crystal volumes of Jacrot (1976); lysozyme gets v̄ = 0.758 cm³/g. 'MULCh': the conventions of MULCh (Whitten et al. 2008): volumes of Tsai et al. (1999) and, for nucleotides, Voss & Gerstein (2005), neutral His and Cys with its S-H, chain ends of 19.46 Å³, nucleic acids without the 5′-phosphate; lysozyme gets v̄ = 0.723 cm³/g, closer to measured values (about 0.70 – 0.72). For quantitative work give the volume from a measured v̄ instead.
 
 ### Appearance
 

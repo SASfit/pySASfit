@@ -323,8 +323,11 @@ def original(name):
 
 def get(name):
     _load()
+    from ..functions import RENAMED
+
+    key = original(name)
     try:
-        return _REGISTRY[original(name)]
+        return _REGISTRY[RENAMED.get(key, key)]
     except KeyError:
         raise KeyError(
             f"no Python port of '{name}' (ports: {', '.join(names())})"

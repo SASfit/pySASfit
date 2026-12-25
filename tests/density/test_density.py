@@ -166,6 +166,8 @@ def test_window(tmp_path, fake_denss):
         from pysasfit.density.gui import MainWindow
         w = MainWindow()
         w.confirm_background = False                    # no question dialog in tests
+        assert w.installed is None                      # nothing found before (the tests start without any)
+        w.refresh_installation(force=True)              # "Search again": finds the fake DENSS
         assert w.installed and set(w.docks) >= {"data", "denss", "density", "iq", "conv", "slices"}
         q, I, e = D.sphere_curve()
         np.savetxt(tmp_path / "s.dat", np.c_[q, I, e])

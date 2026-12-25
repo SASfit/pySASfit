@@ -289,7 +289,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             import weakref
             from ..core.settings_dialog import on_saved
             ref = weakref.ref(self)
-            on_saved(lambda: ref() is not None and ref().refresh_store())
+            on_saved(lambda: ref() is not None and ref().refresh_store(), owner=self)
         except Exception:  # noqa: BLE001
             pass
         lay.addStretch(1)

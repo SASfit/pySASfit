@@ -257,7 +257,10 @@ def test_hkl_max_limit_from_the_preferences(panel):
 def test_hkl_max_above_9_is_calculated():
     from pysasfit.scatter import engine
     import numpy as np
-    p = dict(P.defaults(), LType=5, uca=60.0, EditRadius=3.0, EditQmax=2.0, GridPoints=24, EditQsteps=400)
+    # no Debye-Waller damping: with the default sigma_a = 0.05 (relative to abar, since 2026-12-13) the Bragg term
+    # beyond q = 1.7 is damped to 1e-11 and the two calculations agree
+    p = dict(P.defaults(), LType=5, uca=60.0, EditRadius=3.0, EditQmax=2.0, GridPoints=24, EditQsteps=400,
+             EditDebyeWaller=0.0)
     q, lo = engine.calc_1d(dict(p, HKLmax=9))
     q, hi = engine.calc_1d(dict(p, HKLmax=14))
     far = q > 1.7                                # beyond the reflections with |h|, |k|, |l| <= 9 ... 2 pi 9 / 60

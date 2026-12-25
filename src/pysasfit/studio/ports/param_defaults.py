@@ -508,8 +508,8 @@ _RB = {
     "eta": {"default": 1.0, "kind": "sld"},
 }
 OVERRIDES["ff_ribbon_mono"] = {k: v for k, v in _RB.items() if not k.startswith("sigma")}
-OVERRIDES["peaks_ribbon_w_sd"] = dict(_RB)
-OVERRIDES["peaks_ribbon_w_sd"]["A"] = {"default": 2.0, "lower": 0.0, "lower_open": True, **_L}
+OVERRIDES["ff_ribbon_w_sd"] = dict(_RB)
+OVERRIDES["ff_ribbon_w_sd"]["A"] = {"default": 2.0, "lower": 0.0, "lower_open": True, **_L}
 # ---- batch 4 (2026-11-23): fuzzysphere, gen_exp_sphere, stochastic_models
 _SLD1 = {"default": 1.0, "kind": "sld"}
 _SLD0 = {"default": 0.0, "kind": "sld"}

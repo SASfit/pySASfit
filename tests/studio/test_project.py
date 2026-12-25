@@ -188,6 +188,8 @@ def test_automatic_recalculation_runs_in_the_background(explorer, monkeypatch):
     w.wait_calc()
     for _ in range(5):                                   # first layout and drawing of the window
         QtWidgets.QApplication.processEvents()
+    w._timer.stop()                                      # a calculation the timer started meanwhile would use the
+    w.wait_calc()                                        # unpatched intensity and keep _start_calc below waiting
     gate = threading.Event()
     threads = []
     orig = M.ScatteringContribution.intensity
@@ -220,6 +222,48 @@ def test_automatic_recalculation_runs_in_the_background(explorer, monkeypatch):
     monkeypatch.undo()
     q, I = w._last
     np.testing.assert_allclose(I, w.model_for(None)(q), rtol=1e-12)   # the curve belongs to the scale 2.5
+
+
+def test_shutdown_waits_for_the_calculation_and_starts_no_new_one(explorer, monkeypatch):
+    """The pySASfit launcher calls shutdown() when it closes and then destroys the window. A calculation thread still
+    running then (it belongs to the window) aborts Python: shutdown() waits for it, as closing the window does, and
+    afterwards neither the timer nor collected changes start a new one (2026-12-24)."""
+    import threading
+
+    from PySide6 import QtWidgets
+
+    from pysasfit.studio import model as M
+
+    w = explorer
+    w.autocalc.setChecked(True)
+    w.wait_calc()
+    w._timer.stop()
+    gate = threading.Event()
+    orig = M.ScatteringContribution.intensity
+
+    def slow(self, q):
+        gate.wait(5.0)
+        return orig(self, q)
+
+    monkeypatch.setattr(M.ScatteringContribution, "intensity", slow)
+    w._start_calc()
+    th = w._calc
+    assert th is not None and th.isRunning()
+    w.panels()[0].scale_row.set_value(2.5)               # a change during the calculation: collected
+    w._start_calc()
+    assert w._calc_again
+    threading.Timer(0.3, gate.set).start()
+    w.shutdown()
+    assert th.isFinished() and not w.calculating() and not w._timer.isActive()
+    for _ in range(5):
+        QtWidgets.QApplication.processEvents()
+    w._on_timer()
+    w._start_calc()
+    assert not w.calculating()                           # shut down: nothing new in the background
+    w.show()
+    w._start_calc()                                      # shown again: calculates again
+    assert w.calculating()
+    w.wait_calc()
 
 
 def test_the_2d_map_is_calculated_in_the_background_after_the_curve(explorer, monkeypatch):

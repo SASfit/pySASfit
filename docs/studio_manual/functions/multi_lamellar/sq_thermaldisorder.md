@@ -128,3 +128,7 @@ S = f.intensity(q, p)
 ## See also
 
 {ref}`sq_thermaldisorder_sum`, {ref}`sq_thermaldisorder_sd`, {ref}`sq_perfect_ordered`, {ref}`sq_paracrystalline`, {ref}`sq_modifiedcaille`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`sq_thermaldisorder` with Δ = 0 is {ref}`sq_perfect_ordered`.

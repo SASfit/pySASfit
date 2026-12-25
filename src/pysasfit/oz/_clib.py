@@ -22,15 +22,20 @@ the default set by the environment variable ``PYSASFIT_OZ_BACKEND``
 (``python``, ``c`` or ``auto``; unset = ``python``).
 
 The C libraries are looked for in the folders of ``PYSASFIT_OZ_LIB_DIR``
-(several separated by ``os.pathsep``) and then next to the wrapper modules.
+(several separated by ``os.pathsep``) and then next to the wrapper modules,
+with the name of this system only: lib<stem>.dll on Windows, .dylib or .so on
+macOS, .so elsewhere. On Windows a file that is not a valid DLL gives an
+error message, not the loader's "Bad Image" box (which waits for OK).
 """
 import ctypes
 import os
+import sys
 
 ENV_BACKEND = "PYSASFIT_OZ_BACKEND"
 ENV_LIB_DIR = "PYSASFIT_OZ_LIB_DIR"
 BACKENDS = ("python", "c", "auto")
-_EXTENSIONS = (".dll", ".so", ".dylib")
+# a library of another system (a .so on Windows) is not tried: Windows would show its "Bad Image" box
+_EXTENSIONS = (".dll",) if os.name == "nt" else (".dylib", ".so") if sys.platform == "darwin" else (".so",)
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -49,7 +54,7 @@ def library_dirs():
 
 
 def find_library(stem):
-    """Path of lib<stem>.dll/.so/.dylib in library_dirs(), or None."""
+    """Path of lib<stem> with this system's extension (_EXTENSIONS) in library_dirs(), or None."""
     for folder in library_dirs():
         for ext in _EXTENSIONS:
             path = os.path.join(folder, f"lib{stem}{ext}")
@@ -63,12 +68,33 @@ def load_library(stem):
     path = find_library(stem)
     if path is None:
         where = ", ".join(library_dirs())
-        return None, (f"lib{stem}.dll/.so/.dylib not found (searched {where}); build it from extern/oz of the "
+        names = "/".join(f"lib{stem}{e}" for e in _EXTENSIONS)
+        return None, (f"{names} not found (searched {where}); build it from extern/oz of the "
                       f"repository or use the Python backend")
     try:
-        return ctypes.CDLL(path), None
+        return _cdll(path), None
     except OSError as exc:
         return None, f"{path}: {exc}"
+
+
+def _cdll(path):
+    """ctypes.CDLL(path). On Windows the loader shows a message box for a file that is not a valid DLL ("Bad
+    Image", status 0xc000012f) and waits until OK is pressed; with SEM_FAILCRITICALERRORS for this thread it
+    raises OSError instead (2026-12-24)."""
+    if os.name != "nt":
+        return ctypes.CDLL(path)
+    from ctypes import wintypes
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.SetThreadErrorMode.argtypes = (wintypes.DWORD, ctypes.POINTER(wintypes.DWORD))
+    k32.SetThreadErrorMode.restype = wintypes.BOOL
+    old = wintypes.DWORD(0)
+    sem_failcriticalerrors, sem_noopenfileerrorbox = 0x0001, 0x8000
+    changed = k32.SetThreadErrorMode(sem_failcriticalerrors | sem_noopenfileerrorbox, ctypes.byref(old))
+    try:
+        return ctypes.CDLL(path)
+    finally:
+        if changed:
+            k32.SetThreadErrorMode(old.value, None)
 
 
 def resolve(backend, c_available):

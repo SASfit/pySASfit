@@ -97,7 +97,11 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R_c = p[0]
 
 ## See also
 
-{ref}`ff_ellsh_sd_bilayergauss`, {ref}`ff_vesicle_peg_piecew_const`
+{ref}`ff_ellsh_sd_bilayergauss`, {ref}`ff_vesicle_peg_piecew_const`, {ref}`ff_sphere_with_3_shells`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_bilayered_vesicle` is {ref}`ff_sphere_with_3_shells` with core and solvent η_sol and the shells head, tail, head ($t_h$, $t_t$, $t_h$).
 
 The same model in other packages:
 

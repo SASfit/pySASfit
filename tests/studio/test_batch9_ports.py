@@ -16,6 +16,7 @@ import ctypes
 import importlib.util
 import math
 import os
+import warnings
 
 import numpy as np
 import pytest
@@ -196,6 +197,21 @@ def test_mean_variance_against_quadrature(name):
         sd = math.sqrt(var)
         assert mean == pytest.approx(m1, abs=1e-4 * sd + 1e-10), p
         assert var == pytest.approx(m2, rel=1e-3), p
+
+
+def test_far_tails_are_zero_without_warnings():
+    """z^a overflows far in the tail of the kappa-logistic density: 0 there (it was nan until 2026-12-25), F = 1. The
+    branches of the trapezoid are evaluated outside their interval, where a steep flank overflows, and not used."""
+    x = np.array([1e3, 1e120, 1e200, 1e300, np.inf])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for k in (0.0, 0.1, 0.9):
+            d = D._KappaLogistic(1.0, 0.0, k, 3.0, 1.0, 1.5)
+            p, F = d.pdf(x), d.cdf(x)
+            assert np.all((p >= 0) & (p < 1e-9)) and np.all(p[2:] == 0) and np.allclose(F, 1.0, atol=1e-3), k
+        t = D._Trapez(0.0, 1.0, 2.0, 3.0, phi=1.5, n1=2.5, n3=60.0)
+        assert np.all(t.pdf(np.r_[-x, x]) == 0)
+        assert t.pdf(np.array([1.5]))[0] > 0
 
 
 @pytest.mark.parametrize("name", NAMES)

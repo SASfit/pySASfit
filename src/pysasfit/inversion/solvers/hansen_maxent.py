@@ -98,12 +98,16 @@ def flat_prior_level(A: np.ndarray, b: np.ndarray, db: np.ndarray) -> float:
     return max(m, 1e-30)
 
 
-def _newton_polish(Aw, bw, lam2, m, x, eps, max_steps=50):
-    """Finish the L-BFGS-B result with exact Newton steps on the free
-    components (x > 1e3*eps), fraction-to-boundary 0.99 and Armijo
-    backtracking. Needed for strongly ill-conditioned kernels (j0/PDDF on
-    test.dat): L-BFGS-B stops in the flat valley with F nearly optimal but
-    chi2_r still off by several percent and not monotonic in lambda."""
+def _newton_polish(Aw, bw, lam2, m, x, eps, max_steps=200):
+    """Finish the L-BFGS-B result with projected Newton steps (Bertsekas 1982). Needed for strongly
+    ill-conditioned kernels (j0/PDDF on test.dat): L-BFGS-B stops in the flat valley with F nearly
+    optimal but chi2_r still off by several percent and not monotonic in lambda.
+
+    Components at the lower bound whose gradient points outwards stay fixed; the others take the exact
+    Newton step, projected onto x >= eps, with Armijo backtracking along the projected path. Until
+    2026-12-25 the step was shortened by a fraction-to-boundary rule (0.99): one component near the bound
+    with a large positive gradient cut the whole step to almost nothing, the polish stopped after it, and
+    chi2_r(lambda) was not monotonic (seen on Windows; on Linux on a finer lambda grid)."""
     AtA, Atb = Aw.T @ Aw, Aw.T @ bw
 
     def F(x):
@@ -112,7 +116,7 @@ def _newton_polish(Aw, bw, lam2, m, x, eps, max_steps=50):
     f = F(x)
     for k in range(1, max_steps + 1):
         g = 2 * (AtA @ x - Atb) + lam2 * (1 + np.log(x / m))
-        fr = (x > 1e3 * eps) | (g < 0)
+        fr = ~((x <= 1e3 * eps) & (g > 0))          # not held at the bound
         if not fr.any():
             return x, k - 1
         H = 2 * AtA[np.ix_(fr, fr)] + np.diag(lam2 / x[fr])
@@ -122,21 +126,20 @@ def _newton_polish(Aw, bw, lam2, m, x, eps, max_steps=50):
             return x, k - 1
         d = np.zeros_like(x)
         d[fr] = d_f
-        neg = d < 0
-        a = min(1.0, 0.99 * np.min(-(x[neg] - eps) / d[neg])) if neg.any() else 1.0
+        a = 1.0
         while a > 1e-12:
-            xn = np.maximum(x + a * d, eps)
+            xn = np.maximum(x + a * d, eps)          # projected onto the bound
             fn = F(xn)
-            if fn <= f + 1e-4 * a * float(g @ d):
+            if fn <= f + 1e-4 * float(g @ (xn - x)):
                 break
             a *= 0.5
         else:
             return x, k - 1
         if not fn < f:
             return x, k - 1
-        rel = (f - fn) / max(abs(f), 1.0)
+        decrement = -float(g[fr] @ d_f)              # Newton decrement^2 (H is positive definite)
         x, f = xn, fn
-        if rel < 1e-15:
+        if decrement < 1e-14 * max(abs(f), 1.0):
             return x, k
     return x, max_steps
 

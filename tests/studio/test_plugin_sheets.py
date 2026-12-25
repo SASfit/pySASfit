@@ -23,7 +23,8 @@ SHEETS = all_sheets()
 def test_content_matches_port(name):
     sheet = SHEETS[name]
     spec = ports.get(name)
-    n = len(spec.parameters)
+    # the parameter table may also describe trailing parameters of the variants (e.g. the static Langevin field)
+    n = max([len(spec.parameters)] + [len(ports.get(v).parameters) for v in sheet.variants if v in ports.names()])
     assert all(0 <= i < n for i in sheet.params), "parameter index out of range"
     missing = [i for i, prm in enumerate(spec.params) if prm.kind != "dummy" and i not in sheet.params]
     assert not missing, f"no description for p{missing}"
@@ -90,14 +91,16 @@ def test_index_grouped_like_the_menu(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("name", sorted(n for n, s in SHEETS.items() if s.variants))
-def test_variants_are_ports_with_the_same_parameters(name):
-    """Functions documented on another function's sheet (e.g. the Lorentzian and Pearson VII lattice factors on the
-    Gaussian sheet) share its parameters; extra trailing parameters (Pearson VII: nu) are described in the text."""
-    main = ports.get(name).parameters
-    for v in SHEETS[name].variants:
+def test_variants_are_ports_without_own_sheet(name):
+    """Functions documented on another function's sheet are ports with a title and without a sheet of their own.
+    They may differ in a choice such as the peak shape (same parameters) or be related functions with other
+    parameters that the text explains (spheroid by volume or axis ratio, the randomly oriented primitive objects,
+    the thickness variants of the shells, ...). Before 2026-12-24 the parameters had to be the same, a rule the
+    sheets written since 2026-12-18 deliberately no longer follow."""
+    for v, title in SHEETS[name].variants.items():
         assert v in ports.names(), v
-        assert ports.get(v).parameters[: len(main)] == main, v
         assert v not in SHEETS, f"{v} has its own sheet too"
+        assert str(title).strip(), f"{v}: no title"
 
 
 def test_generator_writes_variant_pages(tmp_path):

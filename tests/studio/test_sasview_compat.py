@@ -40,10 +40,16 @@ def test_gauss_legendre_large_rule():
     assert np.pi / 4 * np.sum(w * np.sin(t) * np.cos(q * np.cos(t))) == pytest.approx(np.sin(q) / q, abs=1e-13)
 
 
+def _same_path(a, b):
+    """The same file: sasmodels joins with the "/" of its relative names, so Windows paths mix "\\" and "/"
+    (compared as strings until 2026-12-24)."""
+    return os.path.normcase(os.path.normpath(a)) == os.path.normcase(os.path.normpath(b))
+
+
 def test_provide_writes_the_files_once(compat, monkeypatch):
     monkeypatch.setattr(sc, "KMAX", 4)
     path = sc.provide("lib/kron.c")
-    assert path == os.path.join(str(compat), "lib", "kron.c")
+    assert _same_path(path, os.path.join(str(compat), "lib", "kron.c"))
     text = _read(path)
     assert text.startswith(sc._HEADER) and "void get_gauss_points(int n, double **x, double **w)" in text
     assert "pysasfit_gl_x[30]" in text  # 2 + 4 + 8 + 16 nodes
@@ -71,9 +77,9 @@ def test_search_falls_back_to_file_name_and_compat_folder(compat, tmp_path):
     model_dir.mkdir()
     (model_dir / "x_integration.c").write_text("/* flat download */\n")
     path = [str(model_dir), generate.MODEL_PATH]
-    assert generate._search(path, "integration/x_integration.c") == str(model_dir / "x_integration.c")
-    assert generate._search(path, "lib/sas_J1.c") == os.path.join(generate.MODEL_PATH, "lib", "sas_J1.c")
-    assert generate._search(path, "lib/sph_j1c.c") == os.path.join(str(compat), "lib", "sph_j1c.c")
+    assert _same_path(generate._search(path, "integration/x_integration.c"), str(model_dir / "x_integration.c"))
+    assert _same_path(generate._search(path, "lib/sas_J1.c"), os.path.join(generate.MODEL_PATH, "lib", "sas_J1.c"))
+    assert _same_path(generate._search(path, "lib/sph_j1c.c"), os.path.join(str(compat), "lib", "sph_j1c.c"))
     with pytest.raises(ValueError):
         generate._search(path, "lib/no_such_file.c")
 

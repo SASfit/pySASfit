@@ -50,7 +50,8 @@ def test_water_cross_sections_and_absorption_scales_with_wavelength():
 
 
 def test_xray_water_copper():
-    p = Material.from_formula("H2O", density=0.99821).properties(Probe.from_source("Cu", xray_table="henke"))
+    p = Material.from_formula("H2O", density=0.99821).properties(Probe.from_source("Cu", xray_table="henke",
+                                                                                   xray_attenuation="photo"))
     assert p.x_sld == pytest.approx(9.45, abs=0.03)
     assert p.x_sld_thomson == pytest.approx(9.40, abs=0.02)
     assert p.x_mu_mass == pytest.approx(9.8, abs=0.3)                      # cm^2/g, photoabsorption
@@ -125,7 +126,7 @@ def test_water_mixture():
 
 
 def test_lysozyme_sequence():
-    m = sequence(LYSOZYME)
+    m = sequence(LYSOZYME, volumes="nist")                                  # MULCh: see test_sld_attenuation_volumes
     assert m.volume == pytest.approx(18021.5, abs=0.5)
     assert m.mass() == pytest.approx(14314, abs=2)
     assert m.n_labile == 264
@@ -152,7 +153,7 @@ def test_sequence_text_and_chains():
 
 
 def test_residue_table():
-    rows = {r["code"]: r for r in residue_table("aa")}
+    rows = {r["code"]: r for r in residue_table("aa", volumes="nist")}
     assert rows["G"]["volume"] == pytest.approx(66.4) and rows["A"]["volume"] == pytest.approx(91.5)
     assert rows["R"]["n_labile"] == 6 and rows["P"]["n_labile"] == 0
     assert rows["A"]["match"] == pytest.approx(0.405, abs=0.005)

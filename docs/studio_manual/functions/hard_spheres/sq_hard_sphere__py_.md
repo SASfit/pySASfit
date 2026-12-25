@@ -155,7 +155,7 @@ Cross-checked relations (regression tests of pySASfit):
 - {ref}`sq_sticky_hard_sphere` tends to {ref}`sq_hard_sphere__py_` for τ → ∞.
 - {ref}`sq_square_well_potential` with depth 0 is not exactly {ref}`sq_hard_sphere__py_`: the Sharma–Sharma approximation is 1.6 % off in S(0) (same in sasmodels' squarewell).
 - {ref}`sq_RMSA` for zero charge is {ref}`sq_hard_sphere__py_` (the MSA of hard spheres is PY).
-- {ref}`sq_one_yukawa` with K → 0 is {ref}`sq_hard_sphere__py_` (6·10⁻⁴ at |K| = 10⁻³, the smallest value the code accepts).
+- {ref}`sq_one_yukawa` with K → 0 is {ref}`sq_hard_sphere__py_`: up to 5·10⁻⁴ (median 7·10⁻⁵) at |K| = 10⁻⁴, the smallest value the code accepts.
 - {ref}`sq_hard_sphere_hard_shell_py` with ΔR = 0 is {ref}`sq_hard_sphere__py_`.
 
 The same model in other packages:

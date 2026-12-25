@@ -302,7 +302,7 @@ class _Trapez(_Dist):
     def pdf(self, x):
         x = np.asarray(x, float)
         a, b, c, d, phi, n1, n3, u = self.a, self.b, self.c, self.d, self.phi, self.n1, self.n3, self.u
-        with np.errstate(divide="ignore", invalid="ignore"):
+        with np.errstate(over="ignore", divide="ignore", invalid="ignore"):   # outside a branch: not used
             left = (a <= x) & (x < b) if self.closed_left else (a < x) & (x < b)
             r = np.where(left, phi * u * np.abs((x - a) / (b - a)) ** (n1 - 1), 0.0)
             r = np.where((b <= x) & (x < c), u * ((phi - 1) * (c - x) / (c - b) + 1), r)
@@ -776,13 +776,16 @@ class _KappaLogistic(_Dist):
         ok = z > 0
         zz = np.where(ok, z, 1.0)
         k, a, b, l = self.k, self.a, self.b, self.lam
-        e = _exp_kappa(k, -b * zz**a)
-        v = l * a * b * zz ** (a - 1) / np.hypot(1.0, k * b * zz**a) * e / (1 + (l - 1) * e) ** 2 / self.sig
-        return np.where(ok, v, 0.0)
+        # z^a overflows far in the tail, where the density is 0 (it was nan there until 2026-12-25)
+        with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+            e = _exp_kappa(k, -b * zz**a)
+            v = l * a * b * zz ** (a - 1) / np.hypot(1.0, k * b * zz**a) * e / (1 + (l - 1) * e) ** 2 / self.sig
+        return np.where(ok & np.isfinite(v), v, 0.0)
 
     def cdf(self, x):
         z = (np.asarray(x, float) - self.xi) / self.sig
-        e = _exp_kappa(self.k, -self.b * np.maximum(z, 0) ** self.a)
+        with np.errstate(over="ignore"):                               # z^a = inf: e = 0, F = 1
+            e = _exp_kappa(self.k, -self.b * np.maximum(z, 0) ** self.a)
         return np.where(z > 0, (1 - e) / (1 + (self.lam - 1) * e), 0.0)
 
     def Q(self, y):

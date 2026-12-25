@@ -100,7 +100,11 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R_c = p[0]
 
 ## See also
 
-{ref}`ff_rnd_multilamellar_vesicle`, {ref}`ff_mlv_frielinghaus`, {ref}`ff_bilayered_vesicle`
+{ref}`ff_rnd_multilamellar_vesicle`, {ref}`ff_mlv_frielinghaus`, {ref}`ff_bilayered_vesicle`, {ref}`ff_sphere_with_3_shells`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`ff_multilamellar_vesicle` with n = 1 is {ref}`ff_sphere_with_3_shells` with a solvent core and one shell ($t_1 = t_{sh}$).
 
 The same model in other packages:
 

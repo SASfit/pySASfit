@@ -302,8 +302,12 @@ def test_gui_detector_axes_angle_and_q(tmp_path, monkeypatch):
         w.det_cmap_panels.setCurrentIndex(w.det_cmap_panels.findText("inferno"))
         w._draw_detector()
         assert "central: counts / sr" in labels() and "panels: counts / sr" in labels()
+        # central detector: the map of the "colours" box (colormaps.DEFAULT, cet_L20; viridis in earlier versions),
+        # panels: inferno
+        central = w.det_cmap.currentText()
+        assert central != "inferno"
         assert {qm.get_cmap().name for qm in w.det_canvas.figure.axes[0].collections if qm.get_array() is not None
-                and qm.norm is not None and qm.get_cmap().name in ("inferno", "viridis")} == {"inferno", "viridis"}
+                and qm.norm is not None and qm.get_cmap().name in ("inferno", central)} == {"inferno", central}
         w.live.setChecked(True)
         w.update_preview()                                  # live I(q) of all three banks in this view
         assert w.preview is not None and sorted(p.parameters["bank"] for p in w.preview_banks) == ["bottom", "left"]

@@ -88,3 +88,7 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_disc`, {ref}`ff_longcylinder`, {ref}`sq_p__q___rod`
+
+Cross-checked relations (regression tests of pySASfit):
+
+- {ref}`sq_p__q___rod` with σ = 0 is {ref}`ff_rod` with η = 1.

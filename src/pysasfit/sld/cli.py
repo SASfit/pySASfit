@@ -5,6 +5,7 @@
     pysasfit-sld C7D8 -d 0.867 -n                 deuterated formula with the density of the protonated compound
     pysasfit-sld "C8H8@1.05" --matrix "C7D8@0.943"
     pysasfit-sld --aa KVFGRCELAAAMKR... --d2o 0.4  protein sequence in 40 % D2O
+    pysasfit-sld --aa KVFGRCELAAAMKR... --volumes mulch   residue volumes of MULCh (Tsai et al. 1999)
     pysasfit-sld Fe3O4 -d 5.17 --energy 7.1 --table henke
     pysasfit-sld --search toluene                 formula and density from the libraries and online databases
 
@@ -43,6 +44,12 @@ def _parser():
     g.add_argument("--xray-wavelength", type=float, help="X-ray wavelength, Å")
     g.add_argument("--source", help="X-ray anode element (K-alpha), e.g. Cu, Mo, Ag, Ga")
     p.add_argument("--table", choices=("chantler", "henke"), default="chantler", help="X-ray f', f'' table")
+    p.add_argument("--attenuation", choices=("total", "photo"), default="total",
+                   help="X-ray attenuation and transmission: total = photoabsorption + Compton + Rayleigh scattering "
+                        "(default), photo = photoabsorption only")
+    p.add_argument("--volumes", choices=("mulch", "nist"), default="mulch",
+                   help="residue table of sequences: mulch (MULCh, Tsai et al. 1999; default) or nist "
+                        "(periodictable, Jacrot 1976, as the NIST calculator)")
     p.add_argument("--matrix", help="matrix / solvent: a formula with density (e.g. 'C7D8@0.943') or 'vacuum'")
     p.add_argument("--d2o", type=float, default=0.0, help="D2O fraction of the water (0 ... 1)")
     p.add_argument("--exchange-backbone", type=float, default=0.9,
@@ -78,7 +85,7 @@ def main(argv=None):
         energy = HC_KEV_A / args.xray_wavelength
     else:
         energy = xray_source_energy(args.source or "Cu")
-    probe = Probe(args.wavelength, energy, args.table)
+    probe = Probe(args.wavelength, energy, args.table, args.attenuation)
     if seqs:
         kind, text = seqs[0]
         mode = "volume" if args.volume else "density" if args.density else "residues"
@@ -87,7 +94,7 @@ def main(argv=None):
         mode = "volume" if args.volume else "density"
     entries = [new_entry(text if kind == "formula" else kind, text, kind, mode,
                          args.volume or args.density or 0.0, args.deuteration, args.moment,
-                         args.natural_density)]
+                         args.natural_density, args.volumes)]
     matrix = "water"
     if args.matrix:
         if args.matrix.lower() == "vacuum":

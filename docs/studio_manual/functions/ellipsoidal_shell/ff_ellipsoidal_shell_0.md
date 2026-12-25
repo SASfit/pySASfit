@@ -121,11 +121,12 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R_polar = p[0]
 
 ## See also
 
-{ref}`ff_spheroid_R`, {ref}`ff_triax_ellip_shell`, {ref}`ff_akaganeite_ellsh`, {ref}`ff_js_multishell_ellipsoid`
+{ref}`ff_spheroid_R`, {ref}`ff_triax_ellip_shell`, {ref}`ff_akaganeite_ellsh`, {ref}`sq_p__q___thin_ellipsoidal_shell`, {ref}`ff_js_multishell_ellipsoid`
 
 Cross-checked relations (regression tests of pySASfit):
 
 - {ref}`ff_ellipsoidal_shell_0` is {ref}`ff_triax_ellip_shell` with a = b = $R_e$ (constant shell thickness).
+- {ref}`sq_p__q___thin_ellipsoidal_shell` is the limit t → 0 of {ref}`ff_ellipsoidal_shell_0`/t² with $R_e = R$, $R_p = \varepsilon R$, η_core = η_solv and η_shell − η_solv = 1; the difference decreases ∝ t ($8\cdot10^{-6}$ at $t = 2\cdot10^{-6}R$).
 - {ref}`ff_js_multishell_ellipsoid` with n = 2, tp1 = $R_p$, te1 = $R_e$, tp2 = te2 = t is {ref}`ff_ellipsoidal_shell_0` (agreement $10^{-14}$).
 
 The same model in other packages:

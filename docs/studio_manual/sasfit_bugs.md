@@ -37,7 +37,7 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 | 15z11 | 2026-12-19 | shear flow (shearflow, shearflow_polymers_lin), randomly oriented stretched gGc |
 | 15z12 | 2026-12-19 | shearflow_lin_g2 normalised; R_g convention of the ring shear-flow functions in the headers |
 | (edited in place, no patch) | 2026-12-23 | two Yukawa root search; fixes of the Python ports carried over to C (generalized distributions `_ampl_`, guwelop, vesicle_peg_laplace, Frielinghaus th36 in double precision incl. `libsasfit`; precision items in {doc}`sasfit_numerics`); `libsasfit` DISC+Chains(RW)_Lc/_nagg factor 2; thin spheroidal shells (`libsasfit`, thin_objects, EllULV of local_planar_micelles) as the thin limit of `ff_ellipsoidal_shell_0`; `libsasfit` ELL+Chains(RW) surface and _Nagg 4/3; one and two Yukawa: K clamped at ±10⁻⁴, root selection for small K (`2Y_utility.c`, `2Y_OneYukawa.c`, `2Y_TwoYukawa.c`, the three wrappers) |
-| (edited in place, no patch) | 2026-12-24 | paracryst_hex_cyl: factor 2 in the cylinder amplitude (`sasfit_ff_paracryst_hex_cyl_perp.c`) |
+| (edited in place, no patch) | 2026-12-24 | paracryst_hex_cyl: factor 2 in the cylinder amplitude (`sasfit_ff_paracryst_hex_cyl_perp.c`); ribbon: `peaks_ribbon_w_sd` renamed to `ff_ribbon_w_sd` |
 
 ## Errors that affect many functions
 
@@ -385,6 +385,13 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
   `doublereal *` (stub table entry 82: `sasfit_common.decls`, `sasfit_common_stubs.h`, `sasfit_utils_f2c.h`, the
   plugin and the old `sasfit_ff_MLVesicleFrielinghaus.c` changed together; `libsasfit` and the plugins must be
   rebuilt together). C and port agree to 10⁻¹³.
+- **Ribbon with size distributions (renamed 2026-12-24):** `peaks_ribbon_w_sd` is a form factor, but its prefix
+  filed it among the peaks (pySASstudio menu and sheet index: "Peaks: (filed in a group of another menu)"; the
+  header already put it in the group `ff_plugins_polyhedra` with `ff_ribbon_mono` and the parallelepipeds). It is now
+  `ff_ribbon_w_sd` (C file `sasfit_ff_ribbon_w_sd.c`, `interface.c`, `CMakeLists.txt`, `sasfit_ribbon.h`; the error
+  header is `sasfit_error_ff.h`), and so is the Python port. `pysasfit.studio.functions.RENAMED` maps the old name to
+  the new one, so projects with the old name still load (with a SASfit library built before the renaming the old
+  name is used).
 
 ## Not fixed, decisions open
 
