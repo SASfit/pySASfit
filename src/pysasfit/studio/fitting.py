@@ -67,6 +67,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from ..core.resolution import resolution_text
+
 __all__ = [
     "FitProblem", "FitParameter", "FitDataset", "FitSummary", "FitCancelled", "BACKENDS", "SCIPY_ALGORITHMS",
     "nlopt_algorithms", "register_backend", "locate", "available_backends",
@@ -320,6 +322,7 @@ class FitSummary:
     constraints: list = field(default_factory=list)  # [(text, g, satisfied)]
     asymmetric: dict = field(default_factory=dict)  # label -> (minus, plus): MINOS / posterior 68 % intervals
     derived: list = field(default_factory=list)  # [(label, expression, value)] of the expression links
+    resolutions: list = field(default_factory=list)  # [(data set, text)] of the data sets whose model is smeared in q
 
     @property
     def values(self):
@@ -342,6 +345,8 @@ class FitSummary:
         if len(self.datasets) > 1:
             for name, n, c2, c2r in self.datasets:
                 lines.append(f"  data set {name}: {n} points, chi2 = {c2:.5g}, chi2/n = {c2r:.4g}")
+        for name, text in self.resolutions:
+            lines.append(f"  q resolution{f' of {name}' if len(self.datasets) > 1 else ''}: {text}")
         for p in self.parameters:
             if p.fixed:
                 lines.append(f"  {p.label:24s} = {p.value:.6g}   (fixed)")
@@ -1015,7 +1020,17 @@ class FitProblem:
         return FitSummary(
             backend, algorithm or "", success, message, ctx.nfev, seconds, [FitParameter(**vars(p)) for p in self.parameters],
             errors, chi2, chi2 / dof, dof, per_set, curves, cov, free_labels, at_bounds, constraints, asym, derived=self.derived_values(vals),
+            resolutions=self.resolutions(),
         )  # fmt: skip
+
+    def resolutions(self):
+        """``[(data set, text)]`` of the data sets whose model is smeared with a q resolution."""
+        out = []
+        for d in self.datasets:
+            r = getattr(d.model, "resolution", None)
+            if r is not None and getattr(d.model, "domain", "q") != "delta":  # SESANS has a resolution of its own
+                out.append((d.name, resolution_text(r, d.q)))
+        return out
 
 
 class _Context:

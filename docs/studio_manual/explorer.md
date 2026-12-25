@@ -72,6 +72,34 @@ The *Fit* dock loads a data file (`q, I, ΔI [, Δq]`, with a factor for unit co
 range. The plot shows data, model, the dotted contributions (*show contributions*), the background, and the
 normalised residuals Δ/σ below. *show* switches between I = P·S, P and S.
 
+## q resolution
+
+An instrument smears the curve like a size distribution would: with σ_q/q = 5 %, monodisperse spheres look 5 %
+polydisperse. The **Resolution** box of the model dock says how the model is smeared before it is compared with the data:
+
+* **4th column of the data (σ_q)**: the standard deviation of q at every point, as pySASred writes it and SASfit reads
+  it. A file that has the column gets it used. Tick **FWHM** if your files hold full widths at half maximum.
+* **constant σ_q/q**: for files without the column. Δλ/λ = 10 % (FWHM) alone gives 4 %.
+* **none**: not smeared. This is also set when the 4th column is 0 (not determined) or larger than q at many points (some
+  other quantity). The line below the box says why, and otherwise how large σ_q/q is.
+
+Every data set has its own setting. *σ_q from file…* appears for a data set without a usable column and reads it from
+another file with the same q range. The curve, the dotted contributions, the fit, project files and *Copy Python code* use
+the resolution; the Result tab names it.
+
+The kernel is the Rician one of all tools and of SASfit ({doc}`../core_api`). Its q grid follows the width of the
+resolution and the largest length of the model, so a model takes more points than the data have. Not smeared are the
+background, S(q) alone and the 2D map. Multiple scattering (MSAS) is calculated before the smearing. SESANS data have a
+resolution of their own ({doc}`sesans_msas`).
+
+Between the data points the curve uses interpolated values of σ_q. It can bend where two detector settings with different
+resolution meet.
+
+:::{note}
+Projects saved before 2026-12-25 open without smearing, the way they were fitted. *σ_q from file…* reads the column again
+and switches it on.
+:::
+
 ## Size distributions
 
 :::{figure} ../_static/studio/size_distribution.png

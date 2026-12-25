@@ -10,6 +10,10 @@ explorer the bounds are edited in the table *parameters to fit* (Fit panel, tab 
 Parameters can be common to several data sets or separate per data set; global parameters `P1`, `P2`, … drive model
 parameters through links (see [Several data sets](#several-data-sets-and-global-parameters)).
 
+**Resolution.** The model is smeared with the q resolution of each data set before it is compared with the data
+({doc}`explorer`, section *q resolution*). Without it the fit takes the smearing of the instrument for a size
+distribution, or finds a too wide one.
+
 **Constraints** are inequalities or equalities between parameters, for example that the first population is larger
 than the second (`c1_sd_mu > c2_sd_mu`) or that two fractions add up to 1 (`c1_scale + c2_scale == 1`). The names are
 the parameter labels with `.` replaced by `_`. In the explorer a model with several contributions labels the

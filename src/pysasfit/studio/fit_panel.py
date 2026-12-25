@@ -921,9 +921,9 @@ class FitPanel(QtWidgets.QWidget):
                         return
                     note = self.status.text()
                     continue
-                q, I, s, *_ = load_data(fn, q_scale=scale)
+                q, I, s, dq = load_data(fn, q_scale=scale)
                 if hasattr(self.explorer, "add_dataset"):
-                    self.explorer.add_dataset(q, I, s, fn)
+                    self.explorer.add_dataset(q, I, s, fn, dq=dq)  # dq: the q resolution, see the box "Resolution"
                     self.explorer.datasets[-1]["q_scale"] = scale      # for "Copy Python code"
                 else:
                     self.explorer.set_data(q, I, s, fn)

@@ -139,6 +139,8 @@ def _summary_pairs(summary, problem, dist_power=DISTRIBUTION_POWER):
     ]
     for name, n, c2, c2r in summary.datasets:
         pairs.append((f"data set {name}", f"{n} points, chi2 = {c2:.5g}, chi2/n = {c2r:.4g}"))
+    for name, text in getattr(summary, "resolutions", ()):
+        pairs.append((f"q resolution {name}", text))
     for text, g, ok in summary.constraints:
         pairs.append((f"constraint {text}", f"{'ok' if ok else 'VIOLATED'} (lhs - rhs = {g:.4g})"))
     for c in distribution_curves(problem, dist_power):
@@ -483,6 +485,8 @@ def summary_figure(summary, problem, title=None, dist_power=DISTRIBUTION_POWER):
     for name, npts, c2, c2r in summary.datasets:
         if len(summary.datasets) > 1:
             notes.append(f"data set {name}: {npts} points, chi²/n = {c2r:.4g}")
+    for name, text in getattr(summary, "resolutions", ()):
+        notes.append(f"q resolution{f' of {name}' if len(summary.datasets) > 1 else ''}: {text}")
     for text, g, ok in summary.constraints:
         notes.append(f"constraint {text}: {'ok' if ok else 'VIOLATED'}")
     if strong:

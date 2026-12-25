@@ -1000,8 +1000,8 @@ class MainWindow(ProjectMixin, DockMixin, QMainWindow):
                 from pysasfit.core.resolution import Resolution
                 rp = prefs.values("inversion.res")
                 q_k, R_res = Resolution(self.data.dQ, kernel=self.res_kernel_combo.currentData(),
-                                        fwhm=rp["fwhm"], nSigma=rp["n_sigma"],
-                                        oversample=rp["oversample"]).setup(self.data.q)
+                                        fwhm=rp["fwhm"], nSigma=rp["n_sigma"], oversample=rp["oversample"],
+                                        size=self.r_max_spin.value()).setup(self.data.q)
             smear = (lambda K: K) if R_res is None else (lambda K: R_res @ K)
             fine_nodes = (not use_spline) and (
                 r_spacing != "uniform" or r_interp != "linear"
@@ -1147,7 +1147,7 @@ class MainWindow(ProjectMixin, DockMixin, QMainWindow):
             sc.imp("from pysasfit.core.resolution import Resolution")
             sc.comment("instrumental resolution: the kernel on the extended q grid, smeared onto the measured q")
             sc.add(call("q_k, R_res = Resolution", Code("data.dQ"), kernel=self.res_kernel_combo.currentData(),
-                        fwhm=rp["fwhm"], nSigma=rp["n_sigma"], oversample=rp["oversample"]) + ".setup(q)",
+                        fwhm=rp["fwhm"], nSigma=rp["n_sigma"], oversample=rp["oversample"], size=r_max) + ".setup(q)",
                    "smear = lambda K: R_res @ K")
         else:
             sc.add("q_k, smear = q, (lambda K: K)")

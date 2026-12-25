@@ -4,6 +4,8 @@ Every candidate becomes a :class:`~pysasfit.studio.ModelFunction` that the Studi
 :class:`~pysasfit.studio.fitting.FitProblem` fits with multistart (Latin-hypercube start points, the first one from
 the features of the data) and variable projection for the scale factors and the background. A cheap
 size-distribution integral is used during the search; the result is refined with the accurate one.
+The q resolution of the data (4th column) is folded into every model, otherwise the search takes the smearing for a
+size distribution (:func:`resolve_resolution`).
 Mixtures are built greedily with a small beam: the best ``mixture_beam`` candidates are each extended by one
 contribution, and the best extension is kept as long as the criterion improves by ``mixture_gain``.
 """
@@ -17,16 +19,17 @@ import os
 import platform
 import re
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 import numpy as np
 
+from ..core.resolution import PointResolution, dq_problem
 from . import features as _features
 from . import scoring
 from .candidates import DISTRIBUTIONS, FORMS, STRUCTURE_FACTORS, Component, generate
 
 __all__ = ["ScoutOptions", "Candidate", "ScoutResult", "search", "build", "fit_candidate", "candidate_from_dict",
-           "result_from_dict"]
+           "result_from_dict", "resolve_resolution", "resolution_text"]
 
 
 @dataclass
@@ -50,14 +53,18 @@ class ScoutOptions:
     jobs: int = 1  # worker processes (candidates are fitted independently)
     time_limit: float | None = None  # seconds; candidates not started by then are skipped
     reference: bool = False  # use the pure-Python reference functions instead of the SASfit libraries
-    resolution: object = None  # pysasfit.core.resolution object applied to every model
+    # q resolution folded into every model: "auto" (the dq values of the data, if there are any), None (no smearing), a
+    # number (constant sigma_q/q, e.g. 0.05) or an object of pysasfit.core.resolution
+    resolution: object = "auto"
+    resolution_fwhm: bool = False  # the dq values (or the number) are FWHM, not sigma
     store: str | None = None  # folder of the results store (pysasfit.scout.store); None: nothing is stored
     reuse: bool = True  # take a candidate from the store instead of fitting it again
     keep_runs: int = 20  # searches kept per curve in the store
 
     def as_dict(self):
-        d = asdict(self)
-        d["resolution"] = None if self.resolution is None else type(self.resolution).__name__
+        d = asdict(replace(self, resolution=None))
+        r = self.resolution
+        d["resolution"] = r if r is None or isinstance(r, (str, int, float)) else type(r).__name__
         return d
 
 
@@ -140,15 +147,25 @@ def candidate_from_dict(d):
 
 
 def result_from_dict(d):
-    """A :class:`ScoutResult` from :meth:`ScoutResult.as_dict` (without the data and the resolution object)."""
+    """A :class:`ScoutResult` from :meth:`ScoutResult.as_dict` (without the data; a resolution object given by the
+    caller of the search is not in the file)."""
     fd = dict(d["features"])
     for k, f in _features.Features.__dataclass_fields__.items():
         if f.type == "float" and fd.get(k) is None:
             fd[k] = math.nan
     feat = _features.Features(**{k: v for k, v in fd.items() if k in _features.Features.__dataclass_fields__})
-    od = {k: v for k, v in d["options"].items() if k in ScoutOptions.__dataclass_fields__ and k != "resolution"}
+    od = {k: v for k, v in d["options"].items() if k in ScoutOptions.__dataclass_fields__}
+    if isinstance(od.get("resolution"), str) and od["resolution"] != "auto":  # an object: only its class name
+        od["resolution"] = None
+    od.setdefault("resolution", None)
+    res = None
+    if (d.get("resolution") or {}).get("dq") is not None:
+        from ..core.resolution import PointResolution
+
+        res = PointResolution.from_dict(d["resolution"])
     return ScoutResult(feat, [candidate_from_dict(c) for c in d["candidates"]], ScoutOptions(**od), d["data"],
-                       d.get("versions", {}), float(d.get("seconds") or 0.0), list(d.get("notes") or []))
+                       d.get("versions", {}), float(d.get("seconds") or 0.0), list(d.get("notes") or []),
+                       resolution=res)
 
 
 def _jsonable(x):
@@ -165,6 +182,46 @@ def _jsonable(x):
     if isinstance(x, np.bool_):
         return bool(x)
     return x
+
+
+# ----------------------------------------------------------------------------- q resolution
+def resolve_resolution(options, features, q=None, dq=None):
+    """The resolution object of the fits, or None: what ``options.resolution`` means for data with these ``q`` and
+    ``dq`` (None: the data have no dq values)."""
+    r = options.resolution
+    if r is None or r is False or (isinstance(r, str) and r == "none"):
+        return None
+    if hasattr(r, "setup"):
+        return r
+    # the radius that sets the period of the oscillations; without a Guinier range the particles are larger than 1/q_min
+    size = features.size if features.guinier_ok else 2.0 / features.q_min
+    if isinstance(r, str):
+        if r != "auto":
+            raise ValueError(f"resolution {r!r}: use 'auto', None, a number (sigma_q/q) or a resolution object")
+        if dq_problem(q, dq):  # no 4th column, or one that is no resolution
+            return None
+    else:
+        if not 0.0 < float(r) < 1.0:
+            raise ValueError(f"resolution {r!r}: a number is the relative width sigma_q/q, between 0 and 1")
+        dq, q = float(r), None
+    return PointResolution(dq, q=q, fwhm=options.resolution_fwhm, size=size)
+
+
+def resolution_text(options, resolution, dq=None, q=None):
+    """One line for the reports: the resolution used, or why there is none."""
+    if resolution is None:
+        have = dq is not None and bool(np.any(np.asarray(dq) > 0))
+        problem = dq_problem(q, dq) if have and q is not None else ""
+        if problem:
+            return f"not used: {problem}"
+        return "not used" + (" (the data have dq values)" if have else ", the data have no dq values")
+    if options.resolution is resolution:  # an object given by the caller
+        return repr(resolution) if type(resolution).__repr__ is not object.__repr__ else type(resolution).__name__
+    if np.ndim(resolution.dq) == 0:
+        return f"sigma_q/q = {100.0 * float(resolution.sigma(1.0)):.3g} % (constant)"
+    p = 100.0 * resolution.sigma(resolution.q) / resolution.q
+    return (f"sigma_q/q = {p.min():.3g} ... {p.max():.3g} %, median {np.median(p):.3g} % (dq values of the data"
+            + (", FWHM)" if options.resolution_fwhm else ")"))  # fmt: skip
 
 
 # ----------------------------------------------------------------------------- building a candidate
@@ -236,7 +293,7 @@ def build(components, features, options=None, start=None, n_x=None):
         approaches.append(approach)
         contribs.append(c)
     model = ModelFunction(contribs, background=float(features.background) if options.background else 0.0,
-                          resolution=options.resolution)  # fmt: skip
+                          resolution=resolve_resolution(options, features))  # fmt: skip
     if options.background:
         params.append(("background", float(features.background), -math.inf, math.inf, True))
     params = [(a, min(max(float(start.get(a, v)), lo), hi), lo, hi, lin) for a, v, lo, hi, lin in params]
@@ -248,7 +305,8 @@ def _label(components):
 
 
 def fit_candidate(components, data, features, options=None, start=None, cancel=None):
-    """Fit one candidate (a tuple of :class:`Component`) to ``data = (q, I, sigma)``; returns a :class:`Candidate`.
+    """Fit one candidate (a tuple of :class:`Component`) to ``data = (q, I, sigma)`` or ``(q, I, sigma, dq)``; returns
+    a :class:`Candidate`.
 
     ``cancel`` is a ``threading.Event``: when it is set the fit stops and the candidate counts as not fitted."""
     from ..studio.fitting import FitProblem, locate
@@ -260,9 +318,10 @@ def fit_candidate(components, data, features, options=None, start=None, cancel=N
         if not reference.registered():
             reference.register()
     cand = Candidate(tuple(components), _label(components))
-    q, I, s = (np.asarray(a, float) for a in data)
+    q, I, s = (np.asarray(a, float) for a in data[:3])
     t0 = time.perf_counter()
     try:
+        options = replace(options, resolution=resolve_resolution(options, features, q, data[3] if len(data) > 3 else None))
         model, params, cand.fixed, cand.approaches = build(components, features, options, start)
         prob = FitProblem()
         prob.add_dataset((q, I, s), model, name="data")
@@ -425,17 +484,20 @@ class ScoutResult:
     notes: list = field(default_factory=list)
     _data: tuple = field(default=None, repr=False)
     store: dict | None = None  # {folder, data_id, run} when the search was written to a results store
+    resolution: object = field(default=None, repr=False)  # the resolution object of the fits (None: no smearing)
 
     @property
     def best(self):
         return self.candidates[0] if self.candidates and self.candidates[0].success else None
 
     def model(self, rank=0):
-        """The :class:`~pysasfit.studio.ModelFunction` of candidate ``rank`` with the fitted values (for the Studio)."""
+        """The :class:`~pysasfit.studio.ModelFunction` of candidate ``rank`` with the fitted values (for the Studio),
+        with the q resolution of the search; ``.resolution = None`` gives the curve without it."""
         from ..studio.fitting import locate
 
         cand = self.candidates[rank]
-        model, _params, _fixed, _ap = build(cand.components, self.features, self.options, n_x=self.options.n_x_final)
+        options = replace(self.options, resolution=self.resolution)
+        model, _params, _fixed, _ap = build(cand.components, self.features, options, n_x=options.n_x_final)
         for a, v in cand.parameters.items():
             locate(model, a)[1](v)
         return model
@@ -453,7 +515,8 @@ class ScoutResult:
     def text(self, top=5):
         d = self.data
         lines = [f"pySASscout: {d['name']}  ({d['points']} points, error scale {d['error_scale']:.3g})", "",
-                 self.features.text(), "", f"ranking by {self.options.criterion.upper()} "
+                 self.features.text(), f"q resolution: {d.get('resolution', 'not used')}", "",
+                 f"ranking by {self.options.criterion.upper()} "
                  f"({sum(c.success for c in self.candidates)} candidates fitted in {self.seconds:.1f} s):",
                  self.table(), ""]  # fmt: skip
         lines += [f"note: {n}" for n in self.notes]
@@ -468,6 +531,7 @@ class ScoutResult:
         return _jsonable({
             "program": "pySASscout", "data": self.data, "options": self.options.as_dict(), "versions": self.versions,
             "seconds": self.seconds, "features": self.features.as_dict(), "notes": self.notes,
+            "resolution": self.resolution.as_dict() if hasattr(self.resolution, "as_dict") else None,
             "candidates": [c.as_dict(curves) for c in self.candidates],
         })  # fmt: skip
 
@@ -504,11 +568,13 @@ def _rank(cands, criterion):
 def search(data, options=None, name=None, progress=None, cancel=None, **kw):
     """Search the candidate space for models of ``data`` and rank them; returns a :class:`ScoutResult`.
 
-    ``data`` is a file name (read with :func:`pysasfit.core.load_data`) or ``(q, I, sigma)``; ``sigma`` may be
-    None. Options are given as :class:`ScoutOptions` or as keywords (``starts=``, ``max_components=``, ...);
-    ``q_range=(lo, hi)`` restricts the data. With ``store=<folder>`` every fit and the search are written to a
-    results store (:mod:`pysasfit.scout.store`) and fits found there are reused. ``progress(stage, done, total, label)`` is called after every
-    candidate; ``cancel`` (a ``threading.Event``) stops the search, the candidates fitted so far are ranked.
+    ``data`` is a file name (read with :func:`pysasfit.core.load_data`), ``(q, I, sigma)`` or ``(q, I, sigma, dq)``;
+    ``sigma`` may be None. ``dq`` (4th column of the file) is the q resolution, the standard deviation at every point:
+    it is folded into the models (option ``resolution``). Options are given as :class:`ScoutOptions` or as keywords
+    (``starts=``, ``max_components=``, ...); ``q_range=(lo, hi)`` restricts the data. With ``store=<folder>`` every
+    fit and the search are written to a results store (:mod:`pysasfit.scout.store`) and fits found there are reused.
+    ``progress(stage, done, total, label)`` is called after every candidate; ``cancel`` (a ``threading.Event``) stops
+    the search, the candidates fitted so far are ranked.
     """
     q_range = kw.pop("q_range", None)
     path = kw.pop("path", None)  # the file the data came from (noted in the results store)
@@ -518,11 +584,11 @@ def search(data, options=None, name=None, progress=None, cancel=None, **kw):
     if isinstance(data, str):
         from ..core.io import load_data
 
-        q, I, s, *_ = load_data(data)
+        q, I, s, dq = load_data(data)
         path = path or os.path.abspath(data)
         name = name or re.split(r"[\\/]", data)[-1]
     else:
-        q, I, s, *_ = tuple(data) + (None,) * (3 - len(data))
+        q, I, s, dq, *_ = tuple(data) + (None,) * (4 - len(data))
     q, I = np.asarray(q, float), np.asarray(I, float)
     feat0 = None
     if s is None:  # the features assume 3 % and say so
@@ -533,6 +599,9 @@ def search(data, options=None, name=None, progress=None, cancel=None, **kw):
     if q_range is not None:
         ok &= (q >= q_range[0]) & (q <= q_range[1])
     o = np.argsort(q[ok])
+    if dq is not None:
+        dq = np.broadcast_to(np.asarray(dq, float), q.shape)
+        dq = np.where(np.isfinite(dq) & (dq > 0), dq, 0.0)[ok][o]
     q, I, s = q[ok][o], I[ok][o], s[ok][o]
     if options.reference:
         from . import reference
@@ -547,22 +616,25 @@ def search(data, options=None, name=None, progress=None, cancel=None, **kw):
         scale = feat.error_scale if math.isfinite(feat.error_scale) and feat.error_scale > 1.5 else 1.0
     scale = float(scale)
     data = (q, I, s * scale)
+    res = resolve_resolution(options, feat, q, dq)
+    res_text = resolution_text(options, res, dq, q)
     store, did = None, None
     if options.store:
         from .store import ResultStore, data_id
 
         store, did = ResultStore(options.store), data_id(q, I, s)
         try:
-            store.register_data(did, q, I, s, name=name, path=path)
+            store.register_data(did, q, I, s, name=name, path=path, dq=dq)
         except OSError as exc:
             store = None
-            options = ScoutOptions(**{**{f: getattr(options, f) for f in ScoutOptions.__dataclass_fields__}, "store": None})
+            options = replace(options, store=None)
             feat.notes.append(f"results store not usable ({exc}): nothing is stored")
     ctx = (did, scale)
+    fit = replace(options, resolution=res)  # what the fits (and the keys of the results store) see
     deadline = None if options.time_limit is None else t0 + float(options.time_limit)
 
     singles = sorted(generate(feat, options.forms, options.distributions, options.structure_factor), key=_cost)
-    cands = _run([(c, data, feat, options, None, ctx) for c in singles], options, deadline, progress, cancel)
+    cands = _run([(c, data, feat, fit, None, ctx) for c in singles], options, deadline, progress, cancel)
     ranked = _rank(cands, options.criterion)
     notes = []
     crit = lambda c: getattr(c, options.criterion)  # noqa: E731
@@ -586,7 +658,7 @@ def search(data, options=None, name=None, progress=None, cancel=None, **kw):
                 key = tuple(sorted((c.form, c.sd or "", c.sq or "") for c in comps))
                 if key not in seen:  # A + B is the same mixture as B + A
                     seen.add(key)
-                    jobs.append((comps, data, feat, options, start, ctx))
+                    jobs.append((comps, data, feat, fit, start, ctx))
         jobs.sort(key=lambda j: _cost(j[0]))
         mixes = _run(jobs, options, deadline, progress, cancel, f"mixtures of {depth + 1}")
         cands += mixes
@@ -608,6 +680,10 @@ def search(data, options=None, name=None, progress=None, cancel=None, **kw):
         if best.chi2_red > 5.0:
             notes.append(f"unknown case: even the best candidate does not describe the data (chi2/dof = {best.chi2_red:.3g}); "
                          "the curve is outside the candidate space, or the error bars are too small")  # fmt: skip
+        narrow = [best.parameters.get(f"{i}.sd.s", 1.0) for i, c in enumerate(best.components) if c.sd == "lognormal"]
+        if res is None and narrow and min(narrow) < 0.15:
+            notes.append(f"narrow size distribution (s = {min(narrow):.2g}) found without a q resolution: a resolution of "
+                         f"sigma_q/q = {100.0 * min(narrow):.2g} % would smear the curve in the same way")  # fmt: skip
         close = [c for c in ranked if c.success and c.weight >= 0.05]
         if len(close) > 1:
             notes.append(f"{len(close)} candidates are comparably plausible (weights "
@@ -618,11 +694,12 @@ def search(data, options=None, name=None, progress=None, cancel=None, **kw):
         notes.append("search cancelled: not all candidates were fitted")
     sha = hashlib.sha256(np.ascontiguousarray(np.vstack([q, I, s])).tobytes()).hexdigest()
     info = {"name": name or "data", "points": int(q.size), "q_min": float(q[0]), "q_max": float(q[-1]),
-            "sha256": sha, "error_scale": scale}  # fmt: skip
+            "sha256": sha, "error_scale": scale, "resolution": res_text}  # fmt: skip
     n_stored = sum(c.stored for c in ranked)
     if n_stored:
         notes.append(f"{n_stored} of {sum(c.success for c in ranked)} fits were taken from the results store")
-    result = ScoutResult(feat, ranked, options, info, _versions(options), time.perf_counter() - t0, notes, data)
+    result = ScoutResult(feat, ranked, options, info, _versions(options), time.perf_counter() - t0, notes, data,
+                         resolution=res)  # fmt: skip
     if store is not None:
         try:
             run = store.save_run(did, result, keep=options.keep_runs)

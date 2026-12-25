@@ -92,7 +92,8 @@ contribution 2 alone.
 The subtracted parts are those drawn as dotted contribution curves: the single scattering with MSAS, the
 transformed contributions with SESANS (none with P/P0), times C(q) when a background correction applies to the
 whole model. Subtracted points ≤ 0 cannot be shown on a logarithmic I axis; the status line says how many.
-*File → Export subtracted data…* writes q, I − subtracted, σ and I of every data set to a text file.
+*File → Export subtracted data…* writes q, I − subtracted, σ, σ_q and I of every data set to a text file. The 4th column
+is the q resolution, as in every data file (0: not known), so the file can be loaded again; until 2026-12-25 it was I.
 
 ## Integration of the size distribution
 

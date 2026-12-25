@@ -16,6 +16,7 @@ Tools (working names as agreed in the design chat)
   pySASscout    model search (glyph: scattering curve with a magnifier; tile amber #9A6A00)
   pyATsas       the ATSAS programs (glyph: p(r) curve with a small bead model; tile teal #0B6666)
   pySASmorph    bicontinuous structures from clipped random waves (two phases + interface layer; multi-phase planned)
+  pyPOREsas     porosity from the invariant and contrast variation (glyph: porous solid; tile wine red #7B2041)
   pyTOOLbox     small helpful tools
 
 Folders
@@ -83,6 +84,7 @@ Menu and toolbar icons (menu-icons/)
     pySASscout    amber #9A6A00  scattering curve (plateau, fall) with a magnifier on its knee
     pyATsas       teal #0B6666   p(r) curve (GNOM) with the area below lightly filled, gold bead cluster (DAMMIF)
     pySASmorph    marine #0E2740 two bicontinuous phases (marine, amber) + white interface layer
+    pyPOREsas     wine   #7B2041 white solid with channels open to its edge and one closed gold pore
     pyTOOLbox     orange #D9730D open box with small tools
   Files per tool: <tool>-menu.svg, png/ (16, 20, 24, 32, 40, 48, 64, 128, 256 px), <tool>-menu.ico,
   and glyph/ with transparent one-colour glyphs (black and white, SVG and 16/24/32 px PNG) for
@@ -93,3 +95,4 @@ Generated files
   pyDENsity, pyDENSSmulti, pySASscout and pyATsas were made with tools/make_tool_logos.py (same layout, wordmark
   outlined from Space Grotesk exactly as the other logos: size 120, letter spacing -0.023 em, core bold).
   The script needs the Space Grotesk font files (--font-dir), cairosvg and Pillow.
+  pyPOREsas was made with tools/make_pyporesas_logo.py (Space Grotesk font files, fontTools, playwright, Pillow).

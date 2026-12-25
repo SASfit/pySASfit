@@ -171,10 +171,12 @@ HELP = {
         "raster of this size (display and _pr.dat only).",
     # --- resolution
     "sldprofile.res.n_sigma":
-        "Pinhole resolution: the model is evaluated on an extended q grid reaching ± n·σ_q beyond the "
-        "measured range, and the kernel is truncated there. 3 covers 99.7 % of a Gaussian.",
+        "Pinhole resolution: the model is evaluated up to n·σ_q beyond the first and the last data point, and "
+        "the kernel is truncated there. 3 covers 99.7 % of a Gaussian.",
     "sldprofile.res.oversample":
-        "Pinhole resolution: density of the extended q grid, as a multiple of the number of data points.",
+        "Pinhole resolution. The q grid on which the model is evaluated before smearing follows the width of the "
+        "resolution and the size of the particles. This is the smallest number of its nodes per data point; there is "
+        "normally no need to raise it.",
     "sldprofile.res.slit_nodes":
         'Slit smearing: number of Gauss–Hermite nodes on the positive half of the slit profile. The default '
         'integrates a Gaussian slit to better than 1e-6; increase it only for very long slits combined with '
@@ -317,9 +319,9 @@ HELP = {
         "Resolution from the 4th column σ_Q: the kernel is evaluated on an extended q grid ± n·σ_Q beyond "
         "the data and the smearing kernel is truncated there.",
     "inversion.res.oversample":
-        'Resolution from the 4th column σ_Q: density of the extended q grid on which the kernel is evaluated '
-        'before smearing, as a multiple of the number of data points. Increase it for sharp features (narrow '
-        'distributions, large particles) where the default grid under-samples the kernel.',
+        "Resolution from the 4th column σ_Q. The q grid on which the kernel is evaluated before smearing follows the "
+        "width of the resolution and the size of the particles. This is the smallest number of its nodes per data "
+        "point; there is normally no need to raise it.",
     "inversion.res.fwhm":
         "Tick if the 4th column of your files is the full width at half maximum instead of σ_Q "
         "(FWHM = 2.3548 σ).",
@@ -453,9 +455,9 @@ HELP = {
         'n·σ_Q beyond the data and truncated there. 3 covers 99.7 % of a Gaussian; raise it for very wide '
         'resolution near steep features.',
     "oz.generic.res_oversample":
-        'Polydisperse tab, resolution from σ_Q: density of the extended Q grid on which the model is '
-        'evaluated before smearing, as a multiple of the number of data points. Increase it for sharp '
-        'structure-factor peaks.',
+        "Polydisperse tab, resolution from σ_Q. The q grid on which the model is evaluated before smearing follows "
+        "the width of the resolution and the size of the particles. This is the smallest number of its nodes per data"
+        " point; there is normally no need to raise it.",
     "oz.ry.alpha_lo":
         "RY Polydisperse Yukawa tab: lower end of the bracket of the Rogers–Young mixing parameter α "
         "searched for thermodynamic consistency.",
@@ -758,12 +760,15 @@ HELP = {
         'preferences file.',
     "scout.reuse":
         'Take a candidate from the results store instead of fitting it again when the curve, the candidate, '
-        'the fit options (starts, seed, background, error scale) and the SASfit build are the same. Off: '
-        'every candidate is fitted again and the stored fit is replaced. Start value of the check box on the '
-        'pySASscout panel.',
+        'the fit options (starts, seed, background, error scale, q resolution) and the SASfit build are the '
+        'same. Off: every candidate is fitted again and the stored fit is replaced. Start value of the check '
+        'box on the pySASscout panel.',
     "scout.keep_runs":
         'Number of searches kept per curve in the results store (the newest ones; the fits themselves are '
         'kept independently of this). A stored search is the complete ranking with all curves, a few 10 kB.',
+    "scout.res.fwhm":
+        'Tick if the 4th column of your files is the full width at half maximum instead of σ_q '
+        '(FWHM = 2.3548 σ). It also applies to a constant σ_q/q entered on the panel.',
     # =================================================================== pyCADsas
     "cad.step.reader":
         "How pyCADsas reaches OpenCASCADE to read and tessellate STEP files. automatic: the first that works of "
@@ -837,6 +842,34 @@ HELP = {
         "Colour of the panel title bars: #rrggbb (e.g. #0078d7 Windows 10/11 blue, #2b579a Word blue, "
         "#1e3a5f dark blue) or a colour name (steelblue). The text turns white on dark colours, dark on "
         "light ones. An invalid value falls back to #0078d7.",
+    # =================================================================== pyPOREsas
+    "pore.scale_error":
+        "Relative error of the absolute intensity scale (calibration, sample thickness) that a new pyPOREsas window "
+        "starts with. It changes all invariants together and is usually the largest part of the error of the open "
+        "porosity; near a porosity of 0.5 its effect grows strongly. 0.05 means 5 %.",
+    "pore.porod_start":
+        "The Porod law K/q^4 (and the flat background, if it is fitted) is determined from the points above this "
+        "fraction of the largest q of each curve, unless a start is typed on the Analysis panel. Lower values use "
+        "more points but may include the oscillations of the structure peak.",
+    "pore.ms_warning":
+        "pyPOREsas warns when the mean number of scattering events per neutron, estimated from the curve, the "
+        "wavelength and the sample thickness, exceeds this value. 0.1 means that roughly every tenth neutron is "
+        "scattered; the invariant is then distorted by multiple scattering.",
+    "pore.voxels":
+        "Edge length in voxels of the 3D pore structure that a new pyPOREsas window starts with. 128 takes well under "
+        "a second; 256 needs about 1 GB of memory and several seconds.",
+    "pore.fine_voxels":
+        "For the panel Pore analysis the voxels of the 3D model are divided as long as the box has no more voxels per"
+        " edge than this, because the throats between the pores are only a few voxels wide. 256 takes about a minute "
+        "and 3.5 GB of memory; time and memory grow with the third power. The choice \"voxels of the 3D model\" on "
+        "the panel is the fast one.",
+    "pore.hg_gamma":
+        "Surface tension of mercury in the equation of Washburn, d = -4 gamma cos(theta)/p. It only converts the "
+        "diameters of the simulated curve into pressures. Usual values are 0.48 and 0.485 N/m.",
+    "pore.hg_angle":
+        "Contact angle of mercury in the equation of Washburn. Usual assumptions are 130 and 140 degrees: take the "
+        "value with which your measured curve was evaluated. It only converts the diameters of the simulated curve "
+        "into pressures.",
     # =================================================================== pyTOOLbox
     "toolbox.viewer.max_points":
         "Largest number of elements the HDF5 viewer reads for a plot or matrix view. Larger slices are "

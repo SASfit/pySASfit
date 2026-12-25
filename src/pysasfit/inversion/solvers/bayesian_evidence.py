@@ -134,7 +134,8 @@ class FastEvidence:
 
     #: relative residual of the normal equations above which a lambda is
     #: evaluated exactly (test.dat, j0 kernel: below 1e-11 the fast ln Z agrees
-    #: with the exact one to < 1e-3)
+    #: with the exact one to about 1e-3, up to 8e-3 with other BLAS builds, and
+    #: near the evidence maximum to < 1e-6)
     tol = 1e-11
 
     def __init__(self, K, b, sigma, L, ridge: float = 0.0):

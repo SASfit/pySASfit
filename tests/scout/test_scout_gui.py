@@ -181,6 +181,103 @@ def test_q_range_and_python_code(app, window, curve, tmp_path):
     assert ns["result"].best.label == "sphere + LogNorm" and ns["result"].data["q_max"] <= 0.2
 
 
+def test_the_legend_of_a_mixture_does_not_squeeze_the_plot(app, window, curve):
+    """Until 2026-12-25 the label of a mixture was one long line: the plot shrank to half of the panel."""
+    from types import SimpleNamespace
+
+    from pysasfit.scout.candidates import Component
+    from pysasfit.scout.search import Candidate, _label
+
+    w = window
+    w.load_file(curve)
+    q, I, _s = w._selection()
+    two = (Component("sphere", "lognormal"), Component("core-shell", "lognormal"))
+    c = Candidate(two, _label(two), success=True, chi2_red=1.0, q=q, I_fit=I, residuals=np.zeros(q.size))
+    w.result = SimpleNamespace(candidates=[c])
+    w._fill_table()
+    w.canvas.figure.set_size_inches(4.5, 6.0)      # a narrow panel
+    w.table.selectRow(0)
+    w._select(0)
+    w.canvas.draw()
+    texts = [t.get_text() for t in w.ax.get_legend().get_texts()]
+    assert "sphere + LogNorm\n+ core-shell sphere + LogNorm" in texts
+    assert w.ax.get_position().width > 0.6
+
+
+@pytest.fixture
+def curve_with_dq(tmp_path):
+    """Monodisperse spheres measured with 5 % resolution, dq in the 4th column."""
+    from pysasfit.core.resolution import PointResolution
+    from pysasfit.studio.model import ModelFunction, ScatteringContribution
+
+    reference.register()
+    q = np.geomspace(0.005, 0.3, 60)
+    m = ModelFunction([ScatteringContribution("ff_sphere", {"R": 60, "eta": 1})], background=0.0,
+                      resolution=PointResolution(0.05, size=60.0))  # fmt: skip
+    m.scales[0] = 1e-12
+    I = m(q)
+    s = 0.02 * I + 1e-3 * I[-1]
+    fn = tmp_path / "spheres_dq.dat"
+    np.savetxt(fn, np.column_stack([q, I + np.random.default_rng(0).normal(0, s), s, 0.05 * q]))
+    yield str(fn)
+    reference.unregister()
+
+
+def test_the_resolution_column_is_used(app, window, curve_with_dq, curve, tmp_path):
+    try:
+        from tests.pycode_util import run_script
+    except ImportError:
+        from pycode_util import run_script
+
+    w = window
+    column = w.resolution.model().item(w.resolution.findData("column"))
+    assert w.resolution.currentData() == "none" and not column.isEnabled() and not w.res_rel.isEnabled()
+    w.load_file(curve_with_dq)
+    assert w.resolution.currentData() == "column" and column.isEnabled() and "σ_q/q = 5" in w.file_label.text()
+    _fast(w)
+    w.form_boxes["rod"].setChecked(False)
+    w.run_features()
+    assert "q resolution: sigma_q/q = 5" in w.features_view.toPlainText()
+    w.run_search()
+    _wait(app, w)
+    assert w.result.best.label == "sphere" and "q resolution: sigma_q/q = 5" in w.features_view.toPlainText()
+    assert w.options().resolution == "auto" and "resolution=" not in w.python_code()
+    w._set_resolution("relative")
+    w.res_rel.setValue(5.0)
+    assert w.res_rel.isEnabled() and w.options().resolution == 0.05
+    ns = run_script(w.python_code(), tmp_path)
+    assert ns["result"].best.label == "sphere" and "constant" in ns["result"].data["resolution"]
+    w._set_resolution("none")
+    assert w.options().resolution is None and "resolution=None" in w.python_code()
+    # the choice belongs to the session; another file without dq has no 4th column to use
+    w.save_session()
+    from pysasfit.scout.gui import MainWindow
+
+    v = MainWindow()
+    try:
+        assert v.restore_session() and v.resolution.currentData() == "none" and v._have_dq()
+        v._set_resolution("column")
+        v.load_file(curve)
+        assert v.resolution.currentData() == "none" and "no q resolution" in v.file_label.text()
+        assert v.options().resolution is None and "resolution=" not in v.python_code()
+    finally:
+        v.close()
+
+
+def test_a_fwhm_column(window, curve_with_dq):
+    from pysasfit.core import settings as prefs
+
+    prefs.set_value("scout.res.fwhm", True)
+    try:
+        window.load_file(curve_with_dq)
+        assert window.options().resolution_fwhm and "FWHM/q = 5" in window.file_label.text()
+        assert "resolution_fwhm=True" in window.python_code()
+        window.run_features()
+        assert "sigma_q/q = 2.12" in window.features_view.toPlainText()
+    finally:
+        prefs.set_value("scout.res.fwhm", False)
+
+
 def test_session_restores_inputs_only(app, window, curve):
     from pysasfit.scout.gui import MainWindow
 

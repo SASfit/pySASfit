@@ -30,6 +30,28 @@ def test_parameter_names_are_unique():
     assert not dup, dup
 
 
+def test_renamed_parameters_still_work_by_their_old_name():
+    """Scripts written before a parameter was renamed (functions.RENAMED_PARAMETERS)."""
+    from pysasfit.studio.functions import RENAMED_PARAMETERS, SASfitFunction
+    from pysasfit.studio.model import ScatteringContribution
+
+    for name, names in RENAMED_PARAMETERS.items():
+        have = ports.get(name).parameters
+        for old, new in names.items():
+            assert new in have and old not in have, (name, old, new)   # else the old name is another parameter
+    f = SASfitFunction("ff_py_ba_pyramid4")
+    k = f.parameter_names.index("dihedral_deg")
+    assert f.parameter_vector(alpha_deg=55.0)[k] == 55.0 == f.parameter_vector(dihedral_deg=55.0)[k]
+    c = ScatteringContribution("ff_py_ba_pyramid4", {"alpha_deg": 55.0}, distributed="alpha_deg")
+    assert c.distributed == k and c.ff_p[k] == 55.0
+    with pytest.raises(KeyError, match="beta_deg"):
+        f.parameter_vector(beta_deg=1.0)
+    # the oriented version has both: alpha_deg is the Euler angle there
+    g = SASfitFunction("ff_py_ba_pyramid4_oriented")
+    v = g.parameter_vector(alpha_deg=30.0)
+    assert v[g.parameter_names.index("alpha_deg")] == 30.0 and v[g.parameter_names.index("dihedral_deg")] == 70.0
+
+
 @pytest.mark.parametrize("name", NAMES)
 def test_defaults_are_valid_and_finite(name):
     spec = ports.get(name)

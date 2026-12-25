@@ -88,13 +88,14 @@ a test case for the background models.
 
 ## Resolution: the same operator as the OZ tools
 
-The pinhole resolution (`pysasfit.core.resolution`) is the same linear operator as `pysasfit.oz.polydisperse_fit.Resolution`, and the weight matrices
-are identical:
+The pinhole resolution (`pysasfit.core.resolution`) is the linear operator that all tools use, `pysasfit.oz.polydisperse_fit.Resolution`
+included:
 
 - **Kernel:** Rician by default, because Q is broadened in the 2-D detector plane and then radially averaged:
   P(Q|Q₀) = (Q/σ²)·exp(−(Q²+Q₀²)/2σ²)·I₀(QQ₀/σ²). A Gaussian is available as an option.
 - **dQ:** the fourth data column is read as σ; pass `fwhm=True` for a FWHM.
-- **Model grid:** extended, including the measured Q, with trapezoid weights and normalised rows.
+- **Model grid:** follows the width of the resolution and the size of the particle ({doc}`theory`), and reaches 3σ beyond
+  the data. The fit takes the size from the Guinier estimate of r_max; give `Resolution(dq, size=…)` to set it.
 - **Background:** not smeared.
 
 The data loader (`pysasfit.core.io.load_data`) follows the OZ tools' `loadCurve` conventions: comment lines `#`, `%` and `//` are skipped, q ≤ 0 is

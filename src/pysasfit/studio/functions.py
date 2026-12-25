@@ -252,6 +252,21 @@ RENAMED = {
 }
 
 
+#: parameters renamed, {SASfit name of the function: {old name: new name}}: projects and scripts with the old name
+#: still work (:func:`renamed_parameters`)
+RENAMED_PARAMETERS = {
+    # 2026-12-24: the oriented pyramids also have the Euler angle alpha_deg, so the dihedral angle got its own name
+    name: {"alpha_deg": "dihedral_deg"}
+    for name in ("ff_ba_pyramid3", "ff_ba_pyramid4", "ff_ba_pyramid6", "ff_ba_bipyramid4")
+}
+
+
+def renamed_parameters(name):
+    """``{old name: new name}`` of the parameters of function ``name`` (``ff_x`` or ``ff_py_x``) that were renamed."""
+    kind, _, rest = str(name).partition("_")
+    return RENAMED_PARAMETERS.get(f"{kind}_{rest[3:]}" if rest.startswith("py_") else name, {})
+
+
 def _current_name(name):
     """The new name of a renamed function (also ``peaks_py_x`` -> ``ff_py_x``), if the new one is known."""
     kind, _, rest = name.partition("_")
@@ -343,7 +358,10 @@ class SASfitFunction:
             raise ValueError(f"at most {MAXPAR} parameters")
         p[: len(values)] = values
         names = self.parameter_names
+        renamed = renamed_parameters(self.name)
         for k, v in named.items():
+            if k not in names:
+                k = renamed.get(k, k)
             if k in names:
                 p[names.index(k)] = v
             elif k.startswith("p") and k[1:].isdigit():

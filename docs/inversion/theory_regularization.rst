@@ -110,9 +110,10 @@ Hansen (2000) eq. 19 (``hansen_eq19``, default)
     (:math:`\mathbf D` with rows :math:`(-\tfrac12,1,-\tfrac12)`) is
     five-diagonal and positive definite. The printed matrix and eq. 19 are
     therefore *not* the same penalty; both are offered. The normalized
-    evidence (below) prefers eq. 19 on test.dat (:math:`\ln Z=-153.0` vs
-    :math:`-236.2` on the 95-point grid, :math:`-118.8` vs :math:`-134.1`
-    with 20 B-splines), which made it the default.
+    evidence (below) prefers eq. 19 on test.dat (:math:`D_{max}=\pi/q_{min}`:
+    :math:`\ln Z=-153.0` vs :math:`-235.5` on the 95-point grid,
+    :math:`-118.8` vs :math:`-134.0` with 20 B-splines and logarithmic
+    knots), which made it the default.
 
 Eq. 19 with :math:`p(0)` free (``hansen_eq19_even``)
     For the lamella kernel, whose :math:`p_t(0)>0` and :math:`p_t'(0)=0`
@@ -176,9 +177,29 @@ Evidence
     For the :math:`\lambda` search the first term is replaced by
     :math:`\tfrac{N-1}{2}\ln\lambda` (Vestergaard & Hansen eq. 6; the
     remaining :math:`\lambda`-independent part of
-    :math:`\det\mathbf A_S` does not move the maximum). :math:`\lambda` is
-    the maximizer on a log grid of 60 values spanning
-    :math:`10^{\pm6}\,\mathrm{median}(s_i)^2` (:math:`s_i` singular values of :math:`\mathbf A`).
+    :math:`\det\mathbf A_S` does not move the maximum).
+
+Search for :math:`\lambda`
+    The evidence is evaluated on a logarithmic grid of 97 values, from 12
+    decades below to 4 decades above
+
+    .. math::
+       :label: lambdacentre
+
+       \lambda_c = \frac{\mathrm{tr}\,\mathbf B}{\mathrm{tr}\left(2\mathbf L^T\mathbf L\right)} ,
+
+    the :math:`\lambda` at which the data and the prior have the same
+    curvature on average. The maximum is then refined by a bounded search
+    in :math:`\ln\lambda` between the two neighbours of the best grid value
+    (to :math:`10^{-3}` in :math:`\ln\lambda`).
+
+    Until 2026-10-11 the grid had 60 values spanning
+    :math:`10^{\pm6}\,\mathrm{median}(s_i)^2` (:math:`s_i` singular values of
+    :math:`\mathbf A`). On a fine :math:`r` grid most singular values are at
+    the rounding level (:math:`\sim10^{-15}`), and all 60 values were then
+    far below the maximum of the evidence: the result was not regularized.
+    The old rule, the range, the number of values and the refinement can be
+    chosen in the preferences of pyINVersion (:doc:`../preferences`).
 
 Normalized evidence (penalty comparison)
     To compare *different* penalties, the full prior normalization must be
@@ -194,6 +215,16 @@ Normalized evidence (penalty comparison)
     :math:`\mathbf L^T\mathbf L` is singular (improper prior) and
     :math:`\ln Z` is not defined.
 
+    :math:`\ln Z=-\infty` ("lambda below the rounding level of the data")
+    is reported where the prior is lost in the rounding errors of
+    :math:`\mathbf B`: for :math:`2\lambda\le N\varepsilon\,\mu_{max}`
+    (:math:`\varepsilon` machine precision, :math:`\mu_{max}` the largest of
+    the :math:`\mu_j` of the fast evaluation below), or if the computed
+    determinant of :math:`2\lambda\mathbf L^T\mathbf L+\mathbf B` is not
+    positive. :math:`\mathbf B` of an ill-posed kernel is singular within
+    the rounding errors, so this determinant would be rounding noise, with
+    a sign that depends on the linear-algebra library.
+
 Unknown error scale (``noise_scale="estimate"``)
     If the errors are known only up to a common factor,
     :math:`\sigma_i\to s\,\sigma_i`, the likelihood normalization adds
@@ -205,15 +236,17 @@ Unknown error scale (``noise_scale="estimate"``)
 
        E(s) = \max_\lambda \ln P(\mathbf d\mid\lambda, s\boldsymbol\sigma) - M\ln s
 
-    over :math:`\ln s\in[\ln 0.01,\ln 100]` (bounded scalar search, the inner
-    maximum on an 80-point :math:`\lambda` grid over 16 decades) and then
+    over :math:`\ln s\in[\ln 0.01,\ln 100]` (bounded scalar search; the inner
+    maximum is searched as above, with the :math:`\lambda` grid two decades
+    wider at both ends, because :math:`s` moves the optimum) and then
     solves with :math:`s\boldsymbol\sigma`. This is the Bayesian analogue
     of estimating the noise level from the residuals corrected for the
     number of fitted parameters (MacKay: at the optimum
     :math:`\chi^2(s\boldsymbol\sigma)=M-\gamma`, :math:`\gamma` the
     effective number of parameters determined by the data). test.dat: with
     :math:`3\Delta I` or :math:`\Delta I/3` the estimate is
-    :math:`s=0.323` and :math:`2.91` (product 0.97), and :math:`p(r)` is
+    :math:`s=0.323` and :math:`2.91` (0.97 of the file errors in both
+    cases), and :math:`p(r)` is
     identical to the one with the file errors (correlation 1.0000); with
     errors from the local cubic fits :math:`s=0.91`. :math:`\chi^2_r` is
     reported for the unscaled :math:`\sigma`.
@@ -242,10 +275,15 @@ Fast evaluation over :math:`\lambda`
     digits at small :math:`\lambda`, and those :math:`\lambda` are
     evaluated directly (one Cholesky factorization of
     :math:`2\lambda\mathbf P+\mathbf B`, with the :math:`\lambda`-independent
-    parts precomputed). On test.dat (:math:`j_0`, 95 points) the result is
-    identical (:math:`|\Delta\ln Z|<5\cdot10^{-4}` on the grid, same
-    :math:`\lambda`), and the evidence solver with estimated error scale runs
-    in 0.4–0.6 s instead of 3–3.3 s.
+    parts precomputed). On test.dat (:math:`j_0`, 95 points) both
+    evaluations agree to :math:`|\Delta\ln Z|<10^{-6}` within two decades of
+    the maximum, so they choose the same :math:`\lambda`. The largest
+    difference is at the smallest :math:`\lambda` that still passes the
+    check, 6 to 7.5 decades below the maximum. It depends on the
+    linear-algebra library and the processor: :math:`10^{-4}` to
+    :math:`5\cdot10^{-3}` with OpenBLAS; :math:`8\cdot10^{-3}` was seen with
+    MKL on Windows. The evidence solver with estimated error scale runs in
+    0.4–0.6 s instead of 3–3.3 s.
 
 Number of good parameters
     .. math::

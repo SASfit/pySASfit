@@ -16,7 +16,8 @@
   `extern/oz`, with `build_windows.bat` per library (MSYS2/MinGW) and `build_linux.sh` for Linux/macOS (needs GSL).
   Select them per call with `backend="c"` (or `"auto"`: C if it loads, else Python), or for all calls with the
   environment variable `PYSASFIT_OZ_BACKEND=c|auto|python`. The libraries are looked for in the folders of
-  `PYSASFIT_OZ_LIB_DIR` and next to the wrappers in `src/pysasfit/oz`; they are not part of the package.
+  `PYSASFIT_OZ_LIB_DIR` and next to the wrappers in `src/pysasfit/oz`, only under the file name of the system in use
+  (`.dll` on Windows, `.dylib` or `.so` on macOS, `.so` elsewhere); they are not part of the package.
   `tests/oz/test_reference_backends.py` compares both backends (1e-9 or better) when the libraries are built.
 - **Grid consistency fix (2026-12-05)**: a one-component solve transforms on the type-4 (DST-IV) grid by default,
   but `getrArray()`/`getqArray()` (and `setPolydispersePotential()` for a single class) followed only an explicitly

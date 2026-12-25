@@ -5,7 +5,7 @@
 
 Also the "pySASscout" tab of the pySASfit launcher. Panels (View menu; each can be moved, stacked or detached):
 
-Data and search  the curve and its q range; the candidate space (form factors, size distribution, structure
+Data and search  the curve, its q range and q resolution; the candidate space (form factors, size distribution, structure
                  factor, mixtures) and the settings of the search; Features, Search, Stop
 Ranking          one row per candidate: chi2/dof, AICc, BIC, Akaike weight, number of parameters, warnings
 Fit              data and the candidate selected in the ranking, residuals below
@@ -38,6 +38,7 @@ from matplotlib.figure import Figure  # noqa: E402
 
 from ..core import settings as prefs  # noqa: E402
 from ..core.docking import DockMixin, plot_panel  # noqa: E402
+from ..core.resolution import dq_problem  # noqa: E402
 from ..resources import tool_icon  # noqa: E402
 from .candidates import DISTRIBUTIONS, FORMS, STRUCTURE_FACTORS  # noqa: E402
 from .search import ScoutOptions  # noqa: E402
@@ -152,7 +153,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         g = QtWidgets.QGroupBox("Data")
         f = QtWidgets.QFormLayout(g)
         self.load_btn = QtWidgets.QPushButton("Load data…")
-        self.load_btn.setToolTip("Text file with the columns q, I, sigma (a fourth column dq is read but not used yet)")
+        self.load_btn.setToolTip("Text file with the columns q, I, sigma and, if known, dq (q resolution)")
         self.load_btn.clicked.connect(self.on_load)
         self.file_label = QtWidgets.QLabel("no data")
         self.file_label.setWordWrap(True)
@@ -166,6 +167,27 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             e.editingFinished.connect(lambda: self.refresh_store())
         f.addRow("q min", self.q_min)
         f.addRow("q max", self.q_max)
+        self.resolution = QtWidgets.QComboBox()
+        for text, key in (("4th column of the file (σ_q)", "column"), ("constant σ_q/q", "relative"), ("none", "none")):
+            self.resolution.addItem(text, key)
+        self.resolution.setToolTip(
+            "q resolution folded into every model (Rician kernel, as in the other tools). Without it the search takes the "
+            "smearing of the instrument for a size distribution: 5 % resolution looks like a distribution 5 % wide.\n"
+            "A file with a fourth column gets it used. The column holds standard deviations; for FWHM values see "
+            "Settings → Preferences → pySASscout.")
+        self.res_rel = QtWidgets.QDoubleSpinBox()
+        self.res_rel.setRange(0.1, 50.0)
+        self.res_rel.setDecimals(1)
+        self.res_rel.setValue(5.0)
+        self.res_rel.setSuffix(" %")
+        self.res_rel.setToolTip("Constant relative resolution, for files without a dq column")
+        self.resolution.currentIndexChanged.connect(lambda _i: self._resolution_changed())
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(self.resolution, 1)
+        row.addWidget(self.res_rel)
+        f.addRow("resolution", row)
+        self._set_resolution("none")
+        self._resolution_changed()
         lay.addWidget(g)
 
         g = QtWidgets.QGroupBox("Candidates")
@@ -400,7 +422,15 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self.path = os.path.abspath(path)
         self.result = self.features = None
         q = self.data[0]
-        self.file_label.setText(f"{os.path.basename(path)}\n{q.size} points, q = {q[0]:.4g} … {q[-1]:.4g}")
+        if self._have_dq():
+            p = 100.0 * self.data[3] / q
+            res = f"{'FWHM' if prefs.get('scout.res.fwhm') else 'σ_q'}/q = {p.min():.3g} … {p.max():.3g} % (4th column)"
+        else:
+            res = f"no q resolution: {dq_problem(q, self.data[3])}"
+        self.file_label.setText(f"{os.path.basename(path)}\n{q.size} points, q = {q[0]:.4g} … {q[-1]:.4g}\n{res}")
+        if self._have_dq() or self.resolution.currentData() == "column":  # a file that has dq gets it used
+            self._set_resolution("column" if self._have_dq() else "none")
+        self._resolution_changed()
         self.file_label.setToolTip(self.path)
         self._fill_table()
         self.details.clear()
@@ -421,18 +451,38 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                 return None
         return val(self.q_min), val(self.q_max)
 
-    def _selection(self):
-        """(q, I, sigma) inside the q range, or None without data."""
-        if self.data is None:
-            return None
-        q, I, s = self.data[:3]
+    def _in_range(self):
+        """Mask of the points inside the q range."""
+        q = self.data[0]
         lo, hi = self._q_range()
         ok = np.ones(q.size, bool)
         if lo is not None:
             ok &= q >= lo
         if hi is not None:
             ok &= q <= hi
-        return q[ok], I[ok], s[ok]
+        return ok
+
+    def _selection(self):
+        """(q, I, sigma) inside the q range, or None without data."""
+        if self.data is None:
+            return None
+        ok = self._in_range()
+        return tuple(a[ok] for a in self.data[:3])
+
+    # ------------------------------------------------------------------ q resolution
+    def _have_dq(self):
+        return self.data is not None and not dq_problem(self.data[0], self.data[3])
+
+    def _dq(self):
+        """dq values of the points inside the q range, or None."""
+        return self.data[3][self._in_range()] if self._have_dq() else None
+
+    def _set_resolution(self, key):
+        self.resolution.setCurrentIndex(max(self.resolution.findData(key), 0))
+
+    def _resolution_changed(self):
+        self.resolution.model().item(self.resolution.findData("column")).setEnabled(self._have_dq())
+        self.res_rel.setEnabled(self.resolution.currentData() == "relative")
 
     def options(self):
         """:class:`ScoutOptions` of the panel."""
@@ -448,6 +498,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             error_scale="auto" if err == "auto" else float(err), jobs=self.jobs.value(),
             reference=self.reference.isChecked() or not available(),
             store=self.store_dir(), reuse=self.reuse.isChecked(), keep_runs=int(prefs.get("scout.keep_runs")),
+            resolution={"column": "auto", "relative": self.res_rel.value() / 100.0}.get(self.resolution.currentData()),
+            resolution_fwhm=bool(prefs.get("scout.res.fwhm")),
         )  # fmt: skip
 
     # ------------------------------------------------------------------ actions
@@ -462,16 +514,19 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
 
     def run_features(self):
         from .features import extract
+        from .search import resolution_text, resolve_resolution
 
         sel = self._selection()
         if sel is None:
             return
         try:
             self.features = extract(*sel)
+            opts, dq = self.options(), self._dq()
+            res = resolution_text(opts, resolve_resolution(opts, self.features, sel[0], dq), dq)
         except Exception as e:  # noqa: BLE001
             self._status(f"✖ features: {e}", "error")
             return
-        self.features_view.setPlainText(self.features.text())
+        self.features_view.setPlainText(self.features.text() + f"\nq resolution: {res}")
         self._raise("features")
         self._status("features of the curve")
 
@@ -492,13 +547,13 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         name = os.path.basename(self.path or "data")
         self.log(f"--- search: {name}, {sel[0].size} points, {len(opts.forms)} form factors, seed {opts.seed}")
         self._status("searching …", "run")
-        sig, cancel = self._signals, self._cancel
+        sig, cancel, data = self._signals, self._cancel, (*sel, self._dq())
 
         def work():
             from .search import search
 
             try:
-                res = search(sel, opts, name=name, path=self.path, cancel=cancel,
+                res = search(data, opts, name=name, path=self.path, cancel=cancel,
                              progress=lambda stage, i, n, label: sig.progress.emit(stage, i, n, label))
                 err = ""
             except Exception as e:  # noqa: BLE001
@@ -537,7 +592,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
 
     def _show_result(self, what):
         res = self.result
-        self.features_view.setPlainText(res.features.text() + ("\n\n" + "\n".join(f"note: {n}" for n in res.notes) if res.notes else ""))
+        self.features_view.setPlainText(res.features.text() + f"\nq resolution: {res.data.get('resolution', 'not used')}"
+                                        + ("\n\n" + "\n".join(f"note: {n}" for n in res.notes) if res.notes else ""))
         self._fill_table()
         for n in res.notes:
             self.log("note: " + n)
@@ -606,7 +662,9 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                 ax.errorbar(*sel, fmt=".", ms=3, lw=0.6, color="C0", label="data", zorder=2)
         c = self.selected()
         if c is not None and c.success:
-            ax.plot(c.q, c.I_fit, "-", color="C3", lw=1.4, label=c.label, zorder=3)
+            # one legend line per contribution: the label of a mixture is wider than the panel, and the layout made
+            # room for such a legend by shrinking the plot
+            ax.plot(c.q, c.I_fit, "-", color="C3", lw=1.4, label=c.label.replace("  +  ", "\n+ "), zorder=3)
             axr.plot(c.q, c.residuals, ".", ms=3, color="C3")
             axr.axhline(0.0, color="0.4", lw=0.8)
         ax.set_xscale("log")
@@ -656,6 +714,10 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                     "error_scale", "jobs"):
             if getattr(o, key) != getattr(d, key):
                 kw[key] = getattr(o, key)
+        if o.resolution != "auto" and (o.resolution is not None or self._have_dq()):  # the search uses a dq column by itself
+            kw["resolution"] = o.resolution
+        if o.resolution_fwhm and o.resolution is not None:
+            kw["resolution_fwhm"] = True
         if self.reference.isChecked():
             kw["reference"] = True
         kw["store"] = Code_path(path_lit(self.store_dir()))    # the results store of the panel (fits are reused)
@@ -692,6 +754,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                   "max_starts": self.max_starts.value(), "seed": self.seed.value(), "jobs": self.jobs.value(),
                   "errors": self.errors.currentData(), "background": self.background.isChecked(),
                   "reference": self.reference.isChecked(), "reuse": self.reuse.isChecked(),
+                  "resolution": self.resolution.currentData(), "resolution_percent": self.res_rel.value(),
                   "dock_state": self.dock_state()}
             p = self._session_path()
             os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -730,6 +793,9 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             self.reference.setChecked(bool(st.get("reference", False)))
             if "reuse" in st:
                 self.reuse.setChecked(bool(st["reuse"]))
+            self.res_rel.setValue(float(st.get("resolution_percent", 5.0)))
+            if st.get("resolution") in ("relative", "none") or (st.get("resolution") == "column" and self._have_dq()):
+                self._set_resolution(st["resolution"])
             self._session_layout = bool(self.restore_dock_state(st.get("dock_state")))
             self.draw()
             self.refresh_store()

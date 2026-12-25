@@ -291,6 +291,26 @@ SLD of materials and biomolecules for neutrons and X-rays (energy dependent acro
 volume, contrast, excess scattering length, H/D exchange and match points.
 :::
 
+:::{grid-item-card} pySASscout: model search
+:link: scout/index
+:link-type: doc
+
+```{image} pySASfit-logo-bundle/logos/pySASscout/svg/pySASscout-light.svg
+:alt: pySASscout
+:height: 40px
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pySASscout/svg/pySASscout-dark.svg
+:alt: pySASscout
+:height: 40px
+:class: card-icon only-dark
+```
+
+Proposes combinations of form factor, size distribution and structure factor for a measured curve, fits them and
+ranks them (AICc or BIC, Akaike weights, warnings); mixtures, results store.
+:::
+
 :::{grid-item-card} pyCADsas: scattering from CAD models
 :link: cad/index
 :link-type: doc
@@ -309,6 +329,26 @@ volume, contrast, excess scattering length, H/D exchange and match points.
 
 STL and STEP models: 3D view, orientation-averaged I(q) and 2D patterns with Wuttke's exact polyhedron form
 factor; voids, touching bodies, four ways of reading STEP (OCP, FreeCAD, step2stl, another Python).
+:::
+
+:::{grid-item-card} pyPOREsas: porosity
+:link: pore/index
+:link-type: doc
+
+```{image} pySASfit-logo-bundle/logos/pyPOREsas/svg/pyPOREsas-light.svg
+:alt: pyPOREsas
+:height: 40px
+:class: card-icon only-light
+```
+
+```{image} pySASfit-logo-bundle/logos/pyPOREsas/svg/pyPOREsas-dark.svg
+:alt: pyPOREsas
+:height: 40px
+:class: card-icon only-dark
+```
+
+Open and closed porosity from the scattering invariant and SANS contrast variation, with an error budget; 3D pore
+structure from the same curves.
 :::
 
 :::{grid-item-card} The launcher
@@ -375,7 +415,9 @@ pyATsas <atsas/index>
 pyDENsity <density/index>
 pyDENSSmulti <densitymulti/index>
 pySLDcalculator <sld/index>
+pySASscout <scout/index>
 pyCADsas <cad/index>
+pyPOREsas <pore/index>
 pyTOOLbox <toolbox/index>
 Preferences <preferences>
 Copy Python code <python_code>

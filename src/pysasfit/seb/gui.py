@@ -18,6 +18,8 @@ Also the "pySEBpolymers" tab of the pySASfit launcher. Panels (View menu; each c
 
 I(q) = scale * F(q) + background with the normalised form factor F (F(0) = 1), or scale * S(q) + background with
 the unnormalised S(q) = (sum beta)^2 F(q). Lengths are in the inverse unit of q (Å for q in 1/Å).
+The model (not the background) is smeared with the q resolution of the data: the 4th column of the file (standard
+deviation of q), or a constant sigma_q/q.
 """
 from __future__ import annotations
 
@@ -35,6 +37,8 @@ from matplotlib.figure import Figure  # noqa: E402
 
 from ..core import settings as prefs  # noqa: E402
 from ..core.docking import DockMixin, plot_panel  # noqa: E402
+from ..core.resolution import dq_problem  # noqa: E402
+from ..core.resolution_box import ResolutionBox, build_resolution, default_settings, describe  # noqa: E402
 from ..resources import tool_icon  # noqa: E402
 from . import templates as T  # noqa: E402
 
@@ -70,7 +74,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self.setWindowIcon(tool_icon("pySEBpolymers"))
         self.structure = None
         self.code_built = None
-        self.data = None                  # dict q, I, s, path
+        self.data = None                  # dict q, I, s, dq, path
+        self._resolution = None           # (settings, resolution object, data) in use, see resolution()
         self._fit_running = False
         self._signals = _Signals()
         self._signals.fitted.connect(self._on_fitted)
@@ -282,6 +287,9 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self.data_label.setWordWrap(True)
         f.addRow("data", self.data_label)
         lay.addLayout(f)
+        self.resolution_box = ResolutionBox()
+        self.resolution_box.changed.connect(self._resolution_changed)
+        lay.addWidget(self.resolution_box)
         row = QtWidgets.QHBoxLayout()
         self.fit_button = QtWidgets.QPushButton("Fit")
         self.fit_button.setToolTip("Least-squares fit of the ticked parameters to the data (weights 1/σ²)")
@@ -525,8 +533,29 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
 
     def model(self, q, values=None):
         v = self.values() if values is None else values
-        F = self.structure.form_factor(q, v, normalized=self.mode.currentIndex() == 0)
-        return v.get("scale", 1.0) * F + v.get("background", 0.0)
+        return _intensity(self.structure, q, v, self.mode.currentIndex() == 0, self.resolution())
+
+    def resolution(self):
+        """The q resolution (:class:`pysasfit.core.resolution.PointResolution`) chosen in the box, or None. The object
+        is kept while nothing changes, so its smearing matrices are used again."""
+        s = self.resolution_box.settings()
+        data = None if s["kind"] != "column" else self.data
+        key = (tuple(sorted(s.items())), id(data))
+        if self._resolution is None or self._resolution[0] != key:
+            self._resolution = (key, build_resolution(s, *((data["q"], data["dq"]) if data else (None, None))), data)
+        return self._resolution[1]
+
+    def set_resolution(self, kind="none", **values):
+        """``kind``: ``"none"``, ``"column"`` (the 4th column of the data file) or ``"relative"`` (``percent=``: constant
+        sigma_q/q); ``fwhm=True``: the values are full widths at half maximum. ValueError if the file has no column."""
+        s = default_settings(kind, **values)
+        q, dq = (self.data["q"], self.data["dq"]) if self.data else (None, None)
+        build_resolution(s, q, dq)
+        self.resolution_box.set_settings(s, q, dq)
+        self.schedule()
+
+    def _resolution_changed(self):
+        self.schedule()
 
     def schedule(self):
         if prefs.get("seb.auto"):
@@ -598,21 +627,30 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
     def load_file(self, path):
         from ..core.io import load_data
         try:
-            q, I, s, _dq = load_data(path)
+            q, I, s, dq = load_data(path)
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.critical(self, "Load data", f"{path}:\n{exc}")
             return False
-        self.data = {"q": q, "I": I, "s": s, "path": os.path.abspath(path), "name": os.path.basename(path)}
+        self.data = {"q": q, "I": I, "s": s, "dq": dq, "path": os.path.abspath(path), "name": os.path.basename(path)}
         self.data_label.setText(f"{self.data['name']}: {q.size} points, q = {q.min():.4g} … {q.max():.4g}")
         self.data_label.setStyleSheet("")
+        old = self.resolution_box.settings()       # the column of the file, if it has a usable one
+        kind = "relative" if old["kind"] == "relative" else "none"
+        self.resolution_box.set_settings({**old, "kind": kind if dq_problem(q, dq) else "column"}, q, dq)
         self.log(f"data {path}")
         self.recalc()
         return True
+
+    def _resolution_text(self):
+        data = (self.data["q"], self.data["dq"]) if self.data else ()
+        return describe(self.resolution_box.settings(), *data) or "not used"
 
     def remove_data(self):
         self.data = None
         self.data_label.setText("no data (File → Load data, Ctrl+L)")
         self.data_label.setStyleSheet("color: gray;")
+        s = self.resolution_box.settings()
+        self.resolution_box.set_settings({**s, "kind": "none" if s["kind"] == "column" else s["kind"]})
         self.recalc()
 
     # ------------------------------------------------------------------ fit
@@ -632,7 +670,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             return None
         rows = self.param_rows()
         args = (self.structure, dict(self.values()), free, [rows[k]["lo"] for k in free], [rows[k]["hi"] for k in free],
-                self.mode.currentIndex() == 0, self.data, int(prefs.get("seb.fit.max_nfev")))
+                self.mode.currentIndex() == 0, self.data, int(prefs.get("seb.fit.max_nfev")), self.resolution())
         self._fit_running = True
         self.fit_button.setEnabled(False)
         self.fit_status.setText("fitting …")
@@ -666,6 +704,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self.table.blockSignals(False)
         self.fit_status.setText(f"χ²_red = {res['chi2']:.4g} ({res['nfev']} evaluations)")
         self.log(f"fit: χ²_red = {res['chi2']:.5g}, {res['nfev']} evaluations, {res['message']}\n" +
+                 f"   q resolution: {self._resolution_text()}\n" +
                  "\n".join(f"   {k} = {_fmt(res['values'][k])} ± {_fmt(res['errors'].get(k), 3)}" for k in res["free"]))
         self.last_fit = res
         self.recalc()
@@ -697,7 +736,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
 
     def export_curve(self, path):
         q, I = self.curve
-        head = "pySEBpolymers model\n" + "\n".join(f"{k} = {_fmt(v)}" for k, v in self.values().items()) + "\nq I"
+        head = "pySEBpolymers model\n" + "\n".join(f"{k} = {_fmt(v)}" for k, v in self.values().items())
+        head += f"\nq resolution: {self._resolution_text()}\nq I"
         np.savetxt(path, np.column_stack([q, I]), header=head)
 
     # ------------------------------------------------------------------ 3D sketch
@@ -784,13 +824,31 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         norm = self.mode.currentIndex() == 0
         if self.data is not None:
             sc.imp("from pysasfit.core.io import load_data")
-            sc.add(f"q_data, I_data, s_data, _dq = load_data({pycode.path_lit(self.data['path'])})")
+            column = self.resolution_box.settings()["kind"] == "column"
+            sc.add(f"q_data, I_data, s_data, {'dq' if column else '_dq'} = load_data({pycode.path_lit(self.data['path'])})")
+        res = self.resolution()
+        sc.blank()
+        if res is not None:
+            sc.imp("from pysasfit.core.resolution import PointResolution")
+            kw = {"fwhm": True} if res.fwhm else {}
+            kw["size"] = float(f"{1.5 * _length_scale(self.values()):.3g}")
+            if res.q is not None:
+                code = pycode.call("PointResolution", pycode.Code("dq"), q=pycode.Code("q_data"), **kw)
+                sc.add(f"resolution = {code}   # dq: the 4th column of the file")
+            else:
+                sc.add(f"resolution = {pycode.call('PointResolution', res.dq, **kw)}   # constant sigma_q/q")
+            sc.add("", "def model(q):",
+                   "    x, W = resolution.setup(q)   # the model is smeared, the background is not",
+                   f"    F = s.form_factor(x, params, normalized={norm})",
+                   "    return params['scale'] * (W @ F) + params['background']", "")
+        else:
+            sc.add("", "def model(q):",
+                   f"    return params['scale'] * s.form_factor(q, params, normalized={norm}) + params['background']", "")
         q = self.q_model()
         sc.add(f"q = np.geomspace({q[0]!r}, {q[-1]!r}, {q.size})")
-        sc.add(f"I = params['scale'] * s.form_factor(q, params, normalized={norm}) + params['background']")
+        sc.add("I = model(q)")
         if self.data is not None:
-            sc.add(f"model = params['scale'] * s.form_factor(q_data, params, normalized={norm}) + params['background']",
-                   "chi2_red = np.sum(((I_data - model) / s_data) ** 2) / max(1, q_data.size - "
+            sc.add("chi2_red = np.sum(((I_data - model(q_data)) / s_data) ** 2) / max(1, q_data.size - "
                    f"{len(self._free())})",
                    'print(f"chi2_red = {chi2_red:.5g}")')
         plot = ["fig, ax = plt.subplots()"]
@@ -818,6 +876,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                 "source": "design" if self.code_built is not None and self.code_built == self._design_code else "code",
                 "mode": self.mode.currentIndex(), "qmin": self.qmin.text(), "qmax": self.qmax.text(),
                 "nq": self.nq.value(), "data": self.data["path"] if self.data else None,
+                "resolution": self.resolution_box.settings(),
                 "dock_state": self.dock_state()}
 
     def apply_state(self, st, calculate=True):
@@ -857,6 +916,11 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             self._fill_table(rows)
         if st.get("data") and os.path.isfile(st["data"]):
             self.load_file(st["data"])
+        # sessions from before 2026-12-25 have no resolution: their fits were not smeared
+        try:
+            self.set_resolution(**(st.get("resolution") or {}))
+        except ValueError:                        # the file has lost its 4th column
+            self.set_resolution()
         self.recalc()
 
     def save_session(self):
@@ -896,7 +960,22 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         super().closeEvent(event)
 
 
-def _run_fit(structure, values, free, lo, hi, normalized, data, max_nfev):
+def _length_scale(values):
+    """Upper limit of the size of the structure: all its lengths in a row. It sets the q grid of the smearing."""
+    return sum(abs(v) for k, v in values.items() if k not in EXTRA and not k.startswith("beta_") and np.isfinite(v))
+
+
+def _intensity(structure, q, values, normalized, resolution=None):
+    """scale * F(q) + background, F smeared with the q resolution."""
+    q = np.asarray(q, float)
+    x, W = q, None
+    if resolution is not None:
+        x, W = resolution.setup(q, min(_length_scale(values), np.pi / q.min()))
+    F = structure.form_factor(x, values, normalized=normalized)
+    return values.get("scale", 1.0) * (F if W is None else W @ F) + values.get("background", 0.0)
+
+
+def _run_fit(structure, values, free, lo, hi, normalized, data, max_nfev, resolution=None):
     """Least-squares fit (scipy, trust region reflective). Returns (result dict, None) or (None, traceback)."""
     try:
         from scipy.optimize import least_squares
@@ -905,8 +984,7 @@ def _run_fit(structure, values, free, lo, hi, normalized, data, max_nfev):
 
         def resid(x):
             v.update(zip(free, x))
-            F = structure.form_factor(q, v, normalized=normalized)
-            return (v["scale"] * F + v["background"] - I) / s
+            return (_intensity(structure, q, v, normalized, resolution) - I) / s
 
         x0 = np.array([values[k] for k in free], dtype=float)
         lo_, hi_ = np.array(lo, dtype=float), np.array(hi, dtype=float)

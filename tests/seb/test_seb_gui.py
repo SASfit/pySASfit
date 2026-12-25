@@ -154,6 +154,91 @@ def test_session_roundtrip(win, tmp_path, monkeypatch):
         w2.close()
 
 
+def _smeared_micelle(tmp_path, Rc=60.0, Rg=15.0, noise=0.02):
+    """Data with the q resolution (standard deviation) as 4th column; smeared by brute force."""
+    from scipy.special import i0e
+
+    s = T.build(T.code_for("Micelle (core + grafted chains)", {"n": 12}))
+    p = {"beta_core": 4.0, "R_core": Rc, "beta_chain": 0.1, "Rg_chain": Rg}
+    q = np.geomspace(0.003, 0.2, 90)
+    dq = np.where(q < 0.03, 0.0008, 0.003) + 0.03 * q
+    I = []
+    for a, b in zip(q, dq):
+        x = np.linspace(max(a - 6 * b, 1e-8), a + 6 * b, 3001)
+        w = x / b**2 * i0e(x * a / b**2) * np.exp(-0.5 * ((x - a) / b) ** 2)
+        I.append(np.sum(w * s.form_factor(x, p)) / np.sum(w))
+    I = 2.0 * np.array(I) + 1e-3
+    path = tmp_path / "smeared.dat"
+    np.savetxt(path, np.column_stack([q, I + np.random.default_rng(4).normal(0, noise * I), noise * I, dq]), fmt="%.10e")
+    return path, q, I
+
+
+def _micelle_fit(win, R=57.0):
+    win.template.setCurrentText("Micelle (core + grafted chains)")
+    win.opt_widgets["n"].setValue(12)
+    win.set_param("beta_core", 4.0)
+    win.set_param("beta_chain", 0.1)
+    win.set_param("R_core", R, fit=True, lo=40, hi=80)
+    win.set_param("Rg_chain", 17.0, fit=True, lo=2, hi=60)
+    win.set_param("scale", 1.8, fit=True, lo=0)
+    win.set_param("background", 0.0, fit=True)
+
+
+def test_the_4th_column_of_the_data_smears_the_model(win, tmp_path):
+    path, q, I = _smeared_micelle(tmp_path)
+    _micelle_fit(win)
+    assert win.load_file(str(path)) and win.resolution_box.kind.currentData() == "column"
+    exact = {**win.values(), "R_core": 60.0, "Rg_chain": 15.0, "scale": 2.0, "background": 1e-3}
+    np.testing.assert_allclose(win.model(q, exact), I, rtol=1e-3)
+    win.set_resolution("none")
+    assert np.max(np.abs(win.model(q, exact) / I - 1)) > 0.3                              # the minima of the core
+    without = win.fit(wait=True)
+    win.set_resolution("column")
+    _micelle_fit(win)
+    res = win.fit(wait=True)
+    assert 0.6 < res["chi2"] < 1.5 and without["chi2"] > 10 * res["chi2"]
+    assert res["values"]["R_core"] == pytest.approx(60.0, abs=4 * res["errors"]["R_core"])
+    assert res["values"]["Rg_chain"] == pytest.approx(15.0, abs=4 * res["errors"]["Rg_chain"])
+    assert "q resolution: sigma_q/q = " in win.log_view.toPlainText().replace("σ_q", "sigma_q")
+    win.recalc()
+    ns = run_script(win.python_code(), tmp_path)                                         # the same curve and chi2
+    np.testing.assert_allclose(ns["I"], win.curve[1], rtol=1e-3)
+    assert ns["chi2_red"] == pytest.approx(res["chi2"], rel=1e-2)
+    win.export_curve(str(tmp_path / "model.dat"))
+    assert "q resolution: σ_q/q = " in (tmp_path / "model.dat").read_text(encoding="utf-8", errors="replace").replace("Ï\x83", "σ")
+
+
+def test_constant_resolution_and_sessions(win, tmp_path, monkeypatch):
+    monkeypatch.setattr(MainWindow, "_session_path", staticmethod(lambda: str(tmp_path / "seb_session.json")))
+    _micelle_fit(win)
+    q = np.geomspace(0.005, 0.2, 50)
+    sharp = win.model(q)
+    win.set_resolution("relative", percent=8.0)                                          # without data
+    smeared = win.model(q)
+    assert np.max(np.abs(smeared / sharp - 1)) > 0.3
+    ns = run_script(win.python_code(), tmp_path)
+    np.testing.assert_allclose(ns["model"](q), smeared, rtol=1e-3)
+    win.load_file(str(_micelle_data(tmp_path)))                                          # 3 columns: stays as it is
+    assert win.resolution_box.kind.currentData() == "relative"
+    with pytest.raises(ValueError, match="4th column"):
+        win.set_resolution("column")
+    win.set_resolution("relative", percent=8.0 * 2.3548200450309493, fwhm=True)
+    np.testing.assert_allclose(win.model(q), smeared, rtol=1e-3)
+    win.load_file(str(_smeared_micelle(tmp_path)[0]))
+    assert win.resolution_box.settings()["kind"] == "column" and win.resolution_box.settings()["fwhm"]
+    win.set_resolution("column")
+    state = win.session_state()
+    curve = win.model(q)
+    win.remove_data()
+    assert win.resolution() is None and win.resolution_box.kind.currentData() == "none"
+    win.apply_state(state)
+    np.testing.assert_allclose(win.model(q), curve, rtol=1e-12)
+    del state["resolution"]                                                               # saved before 2026-12-25
+    win.apply_state(state)
+    np.testing.assert_allclose(win.model(q), sharp, rtol=1e-5)
+    assert "although the data have" in win.resolution_box.info.text()
+
+
 def test_launcher_hosts_the_tab():
     from pysasfit.gui.launcher import Launcher
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])

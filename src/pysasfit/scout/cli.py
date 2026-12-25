@@ -4,6 +4,7 @@
     pysasfit-scout sample.dat --json out.json      # also write the protocol of the run
     pysasfit-scout sample.dat --components 2       # allow a mixture of two contributions
     pysasfit-scout sample.dat --sq always --forms sphere core-shell
+    pysasfit-scout sample.dat --resolution 5%      # no dq column in the file: constant sigma_q/q
     pysasfit-scout --list                          # the candidate space
     pysasfit-scout sample.dat --features           # only the features and the data check
     pysasfit-scout sample.dat --store              # keep the fits in the results store and reuse them
@@ -37,9 +38,23 @@ def _list():
         print(f"  {k:14s} {s.function:26s} fitted: {', '.join([s.radius] + [p.name for p in s.fitted])}")
 
 
+def _resolution(text):
+    """``--resolution``: auto, none, 0.05 or 5%."""
+    t = text.strip().lower()
+    if t in ("auto", "none"):
+        return t if t == "auto" else None
+    try:
+        v = float(t[:-1]) / 100.0 if t.endswith("%") else float(t)
+    except ValueError:
+        v = -1.0
+    if not 0.0 < v < 1.0:
+        raise argparse.ArgumentTypeError(f"{text!r}: auto, none, or sigma_q/q as 0.05 or 5%")
+    return v
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="pysasfit-scout", description="Model search for small-angle scattering data.")
-    ap.add_argument("data", nargs="?", help="text file with the columns q, I, sigma")
+    ap.add_argument("data", nargs="?", help="text file with the columns q, I, sigma and, if known, dq (q resolution)")
     ap.add_argument("--list", action="store_true", help="show the candidate space and exit")
     ap.add_argument("--features", action="store_true", help="only the features of the data and the data check")
     ap.add_argument("--forms", nargs="+", metavar="KEY", help="form factors to try (default: all, see --list)")
@@ -53,6 +68,10 @@ def main(argv=None):
     ap.add_argument("--q-min", type=float)
     ap.add_argument("--q-max", type=float)
     ap.add_argument("--q-scale", type=float, default=1.0, help="factor on q (0.1: 1/nm -> 1/Angstrom)")
+    ap.add_argument("--resolution", type=_resolution, default="auto", metavar="auto|none|X",
+                    help="q resolution folded into the models: 'auto' (default) the 4th column of the file, 'none', or a "
+                         "constant sigma_q/q such as 0.05 or 5%%")
+    ap.add_argument("--dq-fwhm", action="store_true", help="the 4th column (or X) is a FWHM, not a standard deviation")
     ap.add_argument("--no-background", action="store_true", help="do not fit a constant background")
     ap.add_argument("--error-scale", default="1", help="factor on the stated errors, or 'auto' (from the scatter of the data)")
     ap.add_argument("--jobs", type=int, default=1, help="worker processes")
@@ -85,11 +104,14 @@ def main(argv=None):
     from ..core.io import load_data
     from ..studio import available
     from . import ScoutOptions, extract, search
+    from .search import resolution_text, resolve_resolution
     from .store import default_dir
 
-    q, I, s, _dq = load_data(a.data, q_scale=a.q_scale, qmin=a.q_min, qmax=a.q_max)
+    q, I, s, dq = load_data(a.data, q_scale=a.q_scale, qmin=a.q_min, qmax=a.q_max)
     if a.features:
-        print(extract(q, I, s).text())
+        feat, opt = extract(q, I, s), ScoutOptions(resolution=a.resolution, resolution_fwhm=a.dq_fwhm)
+        print(feat.text())
+        print("q resolution:", resolution_text(opt, resolve_resolution(opt, feat, q, dq), dq))
         return 0
     reference = a.reference or not available()
     if reference and not a.reference:
@@ -99,8 +121,9 @@ def main(argv=None):
         starts=a.starts, max_starts=a.max_starts, seed=a.seed, max_components=a.components, background=not a.no_background,
         error_scale="auto" if a.error_scale == "auto" else float(a.error_scale), jobs=a.jobs, time_limit=a.time_limit,
         reference=reference, store=None if a.store is None else (a.store or default_dir()), reuse=not a.refit,
+        resolution=a.resolution, resolution_fwhm=a.dq_fwhm,
     )  # fmt: skip
-    result = search((q, I, s), options, name=os.path.basename(a.data), path=os.path.abspath(a.data))
+    result = search((q, I, s, dq), options, name=os.path.basename(a.data), path=os.path.abspath(a.data))
     print(result.text(a.top))
     if result.store:
         print("results store:", result.store["folder"])

@@ -5,14 +5,14 @@ from __future__ import annotations
 import numpy as np
 
 from . import geometry as geo
-from ..core.resolution import NoResolution
+from ..core.resolution import NoResolution, for_size
 
 __all__ = ["intensity_from_profile", "homogeneous", "core_shell", "simulate"]
 
 
 def intensity_from_profile(q, rho_func, r_max, geometry="sphere", n=4000, resolution=None):
     """Exact (fine-shell) intensity of an arbitrary radial profile rho_func(r), 0 <= r <= r_max."""
-    res = NoResolution() if resolution is None else resolution
+    res = NoResolution() if resolution is None else for_size(resolution, r_max)
     qf, R = res.setup(np.asarray(q, float))
     e = geo.shell_edges(r_max, n)
     rho = rho_func(0.5 * (e[1:] + e[:-1]))

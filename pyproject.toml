@@ -46,6 +46,10 @@ toolbox = ["h5py>=3.8", "openpyxl"]
 # pySASmorph: 3D panel (pyqtgraph + PyOpenGL, pure Python), HDF5 and TIFF-stack export; scikit-image
 # (faster, smoother marching cubes) is optional -- under MSYS2 install it with pacman, not pip
 morph = ["pyqtgraph>=0.13", "PyOpenGL", "h5py>=3.8", "tifffile"]
+# pyPOREsas: 3D panel and export (as pySASmorph)
+pore = ["pyqtgraph>=0.13", "PyOpenGL", "tifffile"]
+# pyPOREsas, panel "Pore analysis": mercury intrusion and pore sizes of the 3D model (PoreSpy needs Python >= 3.11)
+pore-analysis = ["porespy>=3.3; python_version >= '3.11'"]
 # optional separate PyVista/VTK window of pySASmorph (needs VTK wheels: standard python.org Python)
 morph-pyvista = ["pyvista>=0.46.5", "pyvistaqt"]
 # pyATsas: 3D panel of bead models and envelopes (pyqtgraph + PyOpenGL); ATSAS itself is installed separately
@@ -80,6 +84,7 @@ pysasfit-oz = "pysasfit.oz.gui.main_window:main"
 pysasfit-sasred = "pysasfit.sasred.gui:main"
 pysasfit-toolbox = "pysasfit.toolbox.gui:main"
 pysasfit-morph = "pysasfit.morph.gui:main"
+pysasfit-pore = "pysasfit.pore.gui:main"
 pysasfit-scatter = "pysasfit.scatter.gui:main"
 pysasfit-seb = "pysasfit.seb.gui:main"
 pysasfit-atsas = "pysasfit.atsas.gui:main"

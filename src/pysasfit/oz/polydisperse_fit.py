@@ -64,6 +64,9 @@ import time
 
 import numpy as np
 
+from ..core.resolution import FWHM
+from ..core.resolution import Resolution as PinholeResolution
+
 
 class FitAborted(Exception):
     """Raised out of the residual function when the user interrupts.
@@ -137,8 +140,13 @@ def loadCurve(path, qmin=None, qmax=None, withResolution=False):
 
 
 # ----------------------------------------------------------------------
-class Resolution:
+class Resolution(PinholeResolution):
     """Q-resolution smearing as a fixed linear operator.
+
+    The kernel and its grid are those of ``pysasfit.core.resolution`` (the same
+    operator in all tools), bound to the measured points: ``Qext`` is the grid
+    on which the model is evaluated, ``resolution(I_model(Qext))`` the smeared
+    curve at ``Q``.
 
     TWO KERNELS: ``kernel="rician"`` (the default) or ``"gaussian"``.
 
@@ -173,6 +181,12 @@ class Resolution:
     Mechanically::
 
         I_smeared(Q_i) = sum_j W_ij I_model(Qext_j)
+
+    The grid follows the width of the resolution, so a narrow kernel at low Q
+    gets the nodes it needs also when the points are spaced logarithmically.
+    It must resolve the oscillations of the form factor as well: give the
+    largest radius as ``size`` (it matters where size*dQ > 5). ``oversample``
+    is the smallest number of nodes per data point.
 
     W is built ONCE from (Q, dQ), so applying it during a fit is a single
     matrix-vector product -- microseconds, against the tenths of a second an
@@ -218,28 +232,12 @@ class Resolution:
     """
 
     def __init__(self, Q, dQ, fwhm=False, nSigma=3.0, oversample=3,
-                 kernel="rician"):
+                 kernel="rician", size=None):
         #kernel: "rician" (default) or "gaussian".
         #
-        #WHY RICIAN. A small-angle instrument broadens the scattering vector
-        #in the DETECTOR PLANE, in two dimensions, and the data are then
-        #radially averaged. If the broadening is isotropic Gaussian with
-        #width sigma, the distribution of the MAGNITUDE |Q| about a true Q0
-        #is not Gaussian but Rician,
-        #
-        #    P(Q|Q0) = (Q/sigma^2) exp(-(Q^2+Q0^2)/2 sigma^2) I0(Q Q0/sigma^2)
-        #
-        #with I0 the modified Bessel function of the first kind. A plain
-        #Gaussian in Q is the large-Q0/sigma limit of this, and it is a good
-        #approximation wherever dQ/Q is small.
-        #
-        #It is NOT small here. For the spherical-shell data this was written
-        #against, dQ/Q reaches 0.55 at the lowest measured point, where the
-        #Gaussian puts appreciable weight at NEGATIVE Q -- which does not
-        #exist. The Rician form has the factor Q in front, so its weight
-        #vanishes at the origin and is identically zero below it: the
-        #unphysical region is excluded by construction rather than by a
-        #guard.
+        #The Rician form has the factor Q in front, so its weight vanishes at
+        #the origin: the unphysical region Q < 0 is excluded by construction
+        #rather than by a guard.
         #
         #This does NOT by itself tame a divergent model. For a Porod-like
         #Q^(-4+d) the product with the leading Q still diverges, which is why
@@ -251,69 +249,12 @@ class Resolution:
         dQ = np.asarray(dQ, float)
         if dQ.shape != Q.shape:
             raise ValueError("dQ must have the same shape as Q")
-        if fwhm:
-            dQ = dQ/2.3548200450309493
-        if kernel not in ("rician", "gaussian"):
-            raise ValueError(f"kernel must be 'rician' or 'gaussian', "
-                             f"got {kernel!r}")
-        self.Q = Q
-        self.dQ = dQ
-        self.kernel = kernel
-
-        #The extended grid must reach BELOW Q.min(): smearing the lowest
+        super().__init__(dQ, kernel, fwhm, nSigma, oversample, size)
+        self.dQ = dQ/FWHM if self.fwhm else dQ      # sigma of the kernel
+        #Q, Qext and W. The grid reaches BELOW Q.min(): smearing the lowest
         #measured point pulls in model values at smaller Q, and a structure
-        #factor can vary steeply there. Clipped at a small positive value
-        #because Q <= 0 is meaningless. With the Rician kernel the clip is
-        #barely felt -- the weight there is already going to zero -- whereas
-        #with the Gaussian its exact value mattered a great deal.
-        lo = max(float(np.min(Q - nSigma*dQ)), float(Q.min())*1e-3)
-        hi = float(np.max(Q + nSigma*dQ))
-        n = max(int(oversample*Q.size), Q.size + 2)
-        #The measured Q are INCLUDED in the grid. Without them the dQ -> 0
-        #limit does not reproduce the unsmeared curve: a kernel narrower than
-        #the grid spacing collapses to nearest-neighbour, and the nearest
-        #linspace node is not the measured point. Measured error before this
-        #fix: 4.4e-2 relative at dQ/Q = 1e-9, where it must be zero. With the
-        #points included it is 1.1e-16, and it costs nothing.
-        self.Qext = np.unique(np.concatenate([np.linspace(lo, hi, n), Q]))
-
-        #Trapezoid weights, so the kernel integrates correctly on a grid that
-        #need not be uniform.
-        dq = np.gradient(self.Qext)
-        if kernel == "gaussian":
-            z = (self.Qext[None, :] - Q[:, None])/dQ[:, None]
-            W = np.exp(-0.5*z*z)*dq[None, :]
-        else:
-            #Rician. Written with the EXPONENTIALLY SCALED Bessel function
-            #i0e(x) = exp(-|x|) I0(x): for the wide-resolution points here
-            #the argument Q*Q0/sigma^2 reaches several hundred, where I0
-            #overflows a double long before the exponential prefactor
-            #cancels it. Factoring gives
-            #
-            #   P = (Q/s^2) exp(-(Q-Q0)^2/2s^2) i0e(Q Q0/s^2)
-            #
-            #which is the same function with every large factor removed.
-            from scipy.special import i0e
-            s2 = (dQ[:, None])**2
-            Qe = self.Qext[None, :]
-            Q0 = Q[:, None]
-            x = Qe*Q0/s2
-            W = (Qe/s2)*np.exp(-0.5*((Qe - Q0)**2)/s2)*i0e(x)*dq[None, :]
-            #Q <= 0 has no weight at all: the factor Qe already vanishes
-            #there, and this makes it exact rather than merely small.
-            W = np.where(Qe > 0.0, W, 0.0)
-        W = np.where(np.isfinite(W), W, 0.0)
-        norm = W.sum(axis=1, keepdims=True)
-        #A dQ so small that the kernel falls between grid points would give a
-        #zero row; fall back to nearest-neighbour rather than dividing by
-        #zero. Exact, because Q is in Qext.
-        bad = (norm[:, 0] <= 0) | ~np.isfinite(norm[:, 0])
-        if np.any(bad):
-            for i in np.where(bad)[0]:
-                W[i] = 0.0
-                W[i, int(np.argmin(np.abs(self.Qext - Q[i])))] = 1.0
-            norm = W.sum(axis=1, keepdims=True)
-        self.W = W/norm
+        #factor can vary steeply there.
+        self.setup(Q)
 
     def __call__(self, Iext):
         """Smear a model already evaluated on self.Qext."""

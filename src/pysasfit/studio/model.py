@@ -21,7 +21,9 @@ functions follow :func:`pysasfit.studio.library.configure_precision`.
 A :class:`ModelFunction` sums contributions (with scale factors) and an
 optional background (a :class:`pysasfit.core.background.Background` or a
 constant), and optionally applies an instrumental resolution from
-:mod:`pysasfit.core.resolution` (Rician pinhole, slit, ...).
+:mod:`pysasfit.core.resolution` (Rician pinhole, slit, ...) to the scattering of the
+particles; the background is not smeared. ``PointResolution(dq, q=q)`` belongs to the data
+points of a file with a 4th column (standard deviation of q) and works for any other q too.
 
 ``transform`` (SASfit's transform menu, :mod:`pysasfit.studio.hankel`) turns the
 scattering of the particles into what an instrument measures:
@@ -68,10 +70,10 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .functions import SASfitFunction, function
+from .functions import SASfitFunction, function, renamed_parameters
 from .integration import size_integral
 
-__all__ = ["ScatteringContribution", "ModelFunction", "Pipeline", "FitResult"]
+__all__ = ["ScatteringContribution", "ModelFunction", "Pipeline", "FitResult", "length_scale"]
 
 APPROACHES = ("monodisperse", "decoupling", "lma")
 
@@ -86,6 +88,16 @@ def _as_function(f):
     if f is None or isinstance(f, SASfitFunction):
         return f
     return function(f)
+
+
+def length_scale(contributions, q):
+    """The largest length of the contributions, for the q grid of a resolution: the form factor of a particle of the
+    size R oscillates with the period pi/R in q. At most pi/q_min, the largest distance that data from q_min on show;
+    this is also the answer if the contributions tell nothing."""
+    q = np.asarray(q, dtype=float)
+    top = np.pi / float(np.min(q[q > 0]))
+    sizes = [c.length_scale() for c in contributions if hasattr(c, "length_scale")]
+    return min(max(sizes), top) if sizes and max(sizes) > 0 else top
 
 
 class ScatteringContribution:
@@ -142,6 +154,8 @@ class ScatteringContribution:
     @staticmethod
     def _index(f, key):
         if isinstance(key, str):
+            if key not in f.parameter_names:
+                key = renamed_parameters(f.name).get(key, key)
             if key in f.parameter_names:
                 return f.parameter_names.index(key)
             if key.startswith("p") and key[1:].isdigit():
@@ -195,6 +209,28 @@ class ScatteringContribution:
             r = math.log1p(self.snap)
             lo, hi = math.exp(math.floor(math.log(lo) / r) * r), math.exp(math.ceil(math.log(hi) / r) * r)
         return lo, hi
+
+    def length_scale(self):
+        """The largest parameter of the form factor and the structure factor that is a length, or may be one (judged by
+        its name); a distributed parameter counts with the upper end of its distribution. 0 if there is none."""
+        from .ports.params import guess_kind
+
+        out = [0.0]
+        for role in ("ff", "sq"):
+            f, p = self.function_for(role), self.vector(role)
+            for i, name in enumerate(f.parameter_names[: len(p)] if f is not None else ()):
+                if guess_kind(name) not in ("length", "dimensionless"):
+                    continue
+                v = abs(float(p[i]))
+                if role == "ff" and self.sd is not None and i == self.distributed:
+                    try:
+                        x = np.linspace(*self.support(), 60)
+                        w = np.abs(self.sd.evaluate_p(x, self.sd_p)) * np.abs(x) ** self.x_power
+                        v = float(np.max(np.abs(x[w > 0.01 * np.max(w)])))
+                    except ValueError:  # no distribution with these parameters
+                        pass
+                out.append(v)
+        return max(v for v in out if np.isfinite(v))
 
     def amplitude_index(self):
         """Index of the amplitude ``N`` among the size-distribution parameters (the intensity is proportional to it)."""
@@ -429,6 +465,19 @@ class ModelFunction:
         """``"q"`` or ``"delta"`` (SESANS: the model is evaluated at spin-echo lengths)."""
         return getattr(self._transform, "domain", "q")
 
+    def smearing(self, q):
+        """``(x, W)`` of the resolution for the points ``q``: the particles are evaluated at ``x``, ``W @ I(x)`` is the
+        smeared curve. ``(q, None)`` without a resolution and with SESANS (its resolution is part of the transform).
+
+        A resolution without a ``size`` gets the length scale of the model, whose oscillations its grid has to resolve."""
+        q = np.asarray(q, dtype=float)
+        r = self.resolution
+        if r is None or self.domain == "delta":
+            return q, None
+        if getattr(r, "size", 0) is None:
+            return r.setup(q, length_scale([c for i, c in enumerate(self.contributions) if self.is_active(i)], q))
+        return r.setup(q)
+
     def include(self, contribution, scale=1.0, active=True):
         self.contributions.append(contribution)
         self.scales.append(float(scale))
@@ -488,7 +537,7 @@ class ModelFunction:
             k, Wt = t.weights(q)
             raw, _bg = self._raw_components(k, unit_amplitude, None)
             return [Wt @ v for v in raw], self._offset()
-        qe, W = (q, None) if self.resolution is None else self.resolution.setup(q)
+        qe, W = self.smearing(q)
         parts = self._raw_components(qe, unit_amplitude, W)[0]
         pf = self.particle_factor(q)
         if pf is not None:
@@ -532,15 +581,13 @@ class ModelFunction:
                 G = t.g_from(q, lambda k: np.asarray(self.particles(k), dtype=float)) + self._offset()
                 return t.finish(q, G)
             # MSAS: multiple scattering of the particles, then resolution and background
-            qe, Wr = (q, None) if self.resolution is None else self.resolution.setup(q)
+            qe, W = self.smearing(q)
             k, _r, _w = t.weights(qe)
-            Ims = t.multiple(qe, np.asarray(self.particles(k), dtype=float), np.asarray(self.particles(qe), dtype=float))
-            Ip = Ims if Wr is None else Wr @ Ims
-        elif self.resolution is not None:
-            qe, W = self.resolution.setup(q)
-            Ip = W @ self.particles(qe)
+            Ip = t.multiple(qe, np.asarray(self.particles(k), dtype=float), np.asarray(self.particles(qe), dtype=float))
         else:
-            Ip = self.particles(q)
+            qe, W = self.smearing(q)
+            Ip = self.particles(qe)
+        Ip = Ip if W is None else W @ Ip
         pf = self.particle_factor(q)
         return (Ip if pf is None else Ip * pf) + self._background(q)
 

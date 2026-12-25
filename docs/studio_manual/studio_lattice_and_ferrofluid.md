@@ -92,6 +92,13 @@ form-factor parameters in the laboratory frame, independent of the lattice (the 
 decoupling approximation); non-oriented polyhedra are drawn with Euler angles 0. For other form factors, and for rods,
 layers and bicontinuous lattices (Lamellae, cylinders, Gyroid, ...), the generic drawing is used: spheres of 0.3 of the
 nearest-neighbour distance, rods, layers or the surface.
+
+The dihedral angle of the pyramids and of the bipyramid (`ff_py_ba_pyramid3`, `_pyramid4`, `_pyramid6`,
+`_bipyramid4`) is `dihedral_deg`. Until 2026-12-24 it was called `alpha_deg`, like the Euler angle of the oriented
+versions. Projects and scripts with the old name still work; only projects with an *oriented* pyramid saved before
+that date do not contain the dihedral angle (two parameters had the same name): set it again after loading
+(default 70°).
+
 Python: `from pysasfit.studio.lattice_view import show, draw`;
 `show(lattice=6, a=20.0, orientation=1, u=0, v=0, w=1)`; `draw(...)` returns a matplotlib figure for saving.
 

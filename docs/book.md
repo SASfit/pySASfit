@@ -30,7 +30,9 @@ pyATsas <atsas/index>
 pyDENsity <density/index>
 pyDENSSmulti <densitymulti/index>
 pySLDcalculator <sld/index>
+pySASscout <scout/index>
 pyCADsas <cad/index>
+pyPOREsas <pore/index>
 pyTOOLbox <toolbox/index>
 Preferences <preferences>
 Copy Python code <python_code>

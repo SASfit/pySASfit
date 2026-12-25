@@ -31,7 +31,7 @@ detached):
 |---|---|
 | Designer | the structure drawn as a graph (see below); above it the template and its options |
 | Code | the Python code of the structure, written by the designer; typed code is built with **Build** (Ctrl+B) and drawn in the designer |
-| Parameters | `beta_<tag>` and the sizes of the structure, plus `scale` and `background`: value, fit, lower and upper bound, error after a fit; model (normalised F or unnormalised S), q grid; **Fit**, **Calculate**, **Copy Python** |
+| Parameters | `beta_<tag>` and the sizes of the structure, plus `scale` and `background`: value, fit, lower and upper bound, error after a fit; model (normalised F or unnormalised S), q grid, q resolution; **Fit**, **Calculate**, **Copy Python** |
 | I(q) | model, data with error bars and normalised residuals (I − model)/σ, χ²_red |
 | 3D sketch | one random realisation of the structure (random-walk chains, rods, bodies in random orientations, random surface points), one colour per tag; **New realisation** |
 | Components | sub-units, kinds, tags and the junctions |
@@ -76,8 +76,15 @@ loops, and *Custom*. The model is
 $$ I(q) = \mathrm{scale}\cdot F(q) + \mathrm{background} \quad\text{or}\quad
    I(q) = \mathrm{scale}\cdot S(q) + \mathrm{background}, $$
 
-with lengths in the inverse unit of q (Å for q in 1/Å). Data files have the columns q, I, σ (File → *Load data*,
-Ctrl+L). The fit is a bounded least-squares fit (Trust Region Reflective, weights 1/σ²) of the ticked parameters;
+with lengths in the inverse unit of q (Å for q in 1/Å). Data files have the columns q, I, σ and, if known, σ_q (File →
+*Load data*, Ctrl+L).
+
+The **Resolution** box says how F or S is smeared with the q resolution of the instrument: with the 4th column of the file
+(standard deviation of q at every point; used when the file has it), with a constant σ_q/q, or not at all. *FWHM*: the
+values are full widths at half maximum. The background is not smeared. The kernel is the Rician one of all tools
+({doc}`../core_api`). Sessions saved before 2026-12-25 come back without smearing.
+
+The fit is a bounded least-squares fit (Trust Region Reflective, weights 1/σ²) of the ticked parameters;
 errors from the Jacobian, scaled by χ²_red. File → *Open / Save structure code* reads and writes the code,
 *Export model curve* the curve, *Copy Python code* (Ctrl+Shift+C) a script that repeats the calculation.
 Preferences (Settings → Preferences → pySEBpolymers): automatic recalculation, points of the orientational

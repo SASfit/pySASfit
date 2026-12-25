@@ -218,3 +218,26 @@ def test_fit_with_rician_resolution():
     f0 = DensityProfileFit(q, I, s, n=40)  # ignoring the resolution fits worse
     sol0, _ = f0.best_alpha(5.0)
     assert sol0.chi2 > sol.chi2
+
+
+def test_large_sphere_with_a_narrow_resolution():
+    """R = 300, dq/q = 1 %, log-spaced points: on the linear q grid used until 2026-12-25 chi2/M was 13."""
+    from pysasfit.core.resolution import smearing_matrix
+    from pysasfit.sldprofile import Resolution
+
+    def sphere(x):
+        return (3.0 * (np.sin(x) - x * np.cos(x)) / x**3) ** 2
+
+    q = np.geomspace(0.003, 0.3, 120)
+    qf, W = smearing_matrix(q, 0.01 * q, size=600.0, per_sigma=10.0, nSigma=6.0, min_nodes=2500)     # the "measurement"
+    I = W @ sphere(300.0 * qf)
+    s = 0.01 * I + 1e-6 * I.max()
+    f = DensityProfileFit(q, I + np.random.default_rng(1).normal(size=q.size) * s, s, n=30, resolution=Resolution(0.01 * q))
+    assert f._size == pytest.approx(450.0, rel=0.1) and f.resolution.size is None                    # 1.5 x Guinier radius
+    sol, _ = f.best_alpha(300.0)
+    assert sol.chi2 / q.size < 1.3
+    np.testing.assert_allclose(sol.intensity(q, resolution=f.resolution),
+                               f.model(sol.rho, 300.0, with_background=False), rtol=4e-3)
+    n = f.qf.size
+    f._amp(1500.0)                                                                                    # far beyond that size
+    assert f._size == 2250.0 and f.qf.size > n and f._amp(1500.0).shape[0] == f.qf.size

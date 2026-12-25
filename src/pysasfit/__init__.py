@@ -18,6 +18,8 @@ sasred      SANS data reduction for SINQ SANS-I with exact error propagation,
             with a Qt GUI (pySASred)
 morph       pySASmorph: representative 3D two-phase morphologies from SAS data
             (clipped Gaussian random fields, SAXSMorph method), with a Qt GUI
+pore        pyPOREsas: open and closed porosity from the scattering invariant and
+            SANS contrast variation, 3D pore structure, with a Qt GUI
 atsas       pyATsas: the ATSAS programs (installed separately) from Python and
             as a launcher tab (Guinier, p(r), CRYSOL, DAMMIF, PRIMUS ...)
 density     pyDENsity: electron-density maps with DENSS (installed separately),
@@ -40,7 +42,7 @@ import importlib
 
 __version__ = "0.2.0"
 
-_SUBPACKAGES = ("core", "sldprofile", "inversion", "studio", "scout", "oz", "sasred", "morph", "toolbox", "atsas", "density", "densitymulti", "seb", "cad", "gui")
+_SUBPACKAGES = ("core", "sldprofile", "inversion", "studio", "scout", "oz", "sasred", "morph", "toolbox", "atsas", "density", "densitymulti", "seb", "cad", "pore", "gui")
 
 __all__ = list(_SUBPACKAGES)
 

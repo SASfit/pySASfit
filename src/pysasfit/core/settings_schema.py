@@ -127,7 +127,7 @@ register(T, TT, "Quadrature", [
 ])
 register(T, TT, "Instrumental resolution", [
     S("sldprofile.res.n_sigma", 3.0, "pinhole: kernel width (± n·σ_q)", "", lo=1, hi=10),
-    S("sldprofile.res.oversample", 3, "pinhole: extended q grid oversampling", "", kind="int", lo=1, hi=50),
+    S("sldprofile.res.oversample", 3, "pinhole: q nodes per data point (at least)", "", kind="int", lo=1, hi=50),
     S("sldprofile.res.slit_nodes", 16, "slit: Gauss–Hermite nodes (half range)", "", kind="int", lo=2, hi=200),
 ])
 
@@ -195,7 +195,7 @@ register(T, TT, "EM, MaxEnt, GCV", [
 ])
 register(T, TT, "Instrumental resolution (4th data column σ_Q)", [
     S("inversion.res.n_sigma", 3.0, "kernel width (± n·σ_Q)", "", lo=1, hi=10),
-    S("inversion.res.oversample", 3, "extended q grid oversampling", "", kind="int", lo=1, hi=50),
+    S("inversion.res.oversample", 3, "q nodes per data point (at least)", "", kind="int", lo=1, hi=50),
     S("inversion.res.fwhm", False, "4th column is a FWHM (not σ_Q)", "", kind="bool"),
 ])
 register(T, TT, "Grid, errors, bootstrap", [
@@ -261,7 +261,7 @@ register(T, TT, "Polydisperse (any potential) tab", [
     S("oz.generic.alpha_accept", 1e-3, "α accepted as consistent when |residual| < value · χ⁻¹", "",
       lo=1e-10, hi=1, log=True),
     S("oz.generic.res_n_sigma", 3.0, "resolution: kernel width (± n·σ_Q)", "", lo=1, hi=10),
-    S("oz.generic.res_oversample", 3, "resolution: extended Q grid oversampling", "", kind="int", lo=1, hi=50),
+    S("oz.generic.res_oversample", 3, "resolution: Q nodes per data point (at least)", "", kind="int", lo=1, hi=50),
 ])
 register(T, TT, "RY Polydisperse Yukawa tab", [
     S("oz.ry.alpha_lo", 0.02, "α search: lower bracket", "", lo=1e-8, hi=10, log=True),
@@ -476,6 +476,9 @@ register(T, TT, "Results store", [
     S("scout.reuse", True, "reuse stored fits (start value)", "", kind="bool"),
     S("scout.keep_runs", 20, "searches kept per curve", "", kind="int", lo=1, hi=10000),
 ])
+register(T, TT, "q resolution (4th data column)", [
+    S("scout.res.fwhm", False, "4th column is a FWHM (not σ_q)", "", kind="bool"),
+])
 
 # ---------------------------------------------------------------------------
 # pyCADsas (scattering from CAD models)
@@ -518,6 +521,24 @@ register(T, TT, "Calculation (CPU or GPU)", [
       "single: the edge terms in float32 (faster on GeForce cards, which compute double precision 32-64 times "
       "slower), deviations about 1e-6 of the maximum intensity", kind="choice",
       choices=[("double", "double"), ("single", "single (float32 edge terms)")]),
+])
+
+# ---------------------------------------------------------------------------
+# pyPOREsas
+# ---------------------------------------------------------------------------
+T, TT = "pore", "pyPOREsas"
+register(T, TT, "Analysis and 3D model (pyPOREsas)", [
+    S("pore.scale_error", 0.05, "relative error of the absolute scale (start value)", "", lo=0, hi=1),
+    S("pore.porod_start", 0.5, "start of the Porod window (× largest q)", "", lo=0.05, hi=0.95),
+    S("pore.ms_warning", 0.1, "warn of multiple scattering above τ =", "", lo=0.001, hi=10),
+    S("pore.voxels", 128, "voxels per edge of the 3D model (start value)", "", kind="choice",
+      choices=[(n, str(n)) for n in (64, 96, 128, 192, 256)]),
+])
+register(T, TT, "Pore analysis: mercury intrusion, pore sizes, tortuosity", [
+    S("pore.fine_voxels", 256, "fine voxels: largest number per edge of the box", "", kind="choice",
+      choices=[(n, str(n)) for n in (128, 192, 256, 320, 384, 512)]),
+    S("pore.hg_gamma", 0.485, "surface tension of mercury (N/m)", "", lo=0.1, hi=1),
+    S("pore.hg_angle", 130.0, "contact angle of mercury (degrees)", "", lo=91, hi=180),
 ])
 
 # ---------------------------------------------------------------------------

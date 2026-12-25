@@ -1875,6 +1875,13 @@ class GenericPolydisperseTab(PolydisperseTabControls, QtWidgets.QWidget):
             self.fitResult = fit if ("Q" in fit and "fit" in fit) else None
 
     # ------------------------------------------------------------------
+    @staticmethod
+    def _largestRadius(p):
+        """Upper end of the size distribution: the Q grid of the resolution
+        has to resolve the oscillations of the largest particles."""
+        shell = p["shell"] if p["ff"] == "Core-shell" else 0.0
+        return p["meanRadius"]*(1.0 + 3.0*p["srel"]) + shell
+
     def _onLoadData(self):
         path = askopenfilename(
             title="Load measured I(Q)",
@@ -2385,7 +2392,8 @@ class GenericPolydisperseTab(PolydisperseTabControls, QtWidgets.QWidget):
             p["resolution"] = Resolution(Q, self.dQ,
                                          kernel=self.kernelVar.get(),
                                          nSigma=prefs.get("oz.generic.res_n_sigma"),
-                                         oversample=prefs.get("oz.generic.res_oversample"))
+                                         oversample=prefs.get("oz.generic.res_oversample"),
+                                         size=self._largestRadius(p))
         p["solverClass"] = self.selectedSolverClass()
         #Damping for the Picard/Mann iteration. Read here so it is carried
         #with the rest of the parameter set and recorded in the session:
@@ -2457,7 +2465,8 @@ class GenericPolydisperseTab(PolydisperseTabControls, QtWidgets.QWidget):
             sc.imp("from pysasfit.oz.polydisperse_fit import Resolution")
             sc.comment("Q resolution: the model on the extended grid, smeared onto the data Q")
             sc.add(call("resolution = Resolution", Code("Qd"), Code("dQd"), kernel=self.kernelVar.get(),
-                        nSigma=prefs.get("oz.generic.res_n_sigma"), oversample=prefs.get("oz.generic.res_oversample")),
+                        nSigma=prefs.get("oz.generic.res_n_sigma"), oversample=prefs.get("oz.generic.res_oversample"),
+                        size=self._largestRadius(p)),
                    "Q, Qmodel, smear = resolution.Q, resolution.Qext, resolution")
         else:
             sc.comment("Q grid of the plot")

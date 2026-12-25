@@ -1,7 +1,11 @@
-"""Save and reload of an explorer session (needs PySide6 and the mock SASfit libraries)."""
+"""Save and reload of an explorer session (needs PySide6).
+
+The two SASfit functions of the session are stand-ins in Python, so that the tests run without a C compiler (Windows);
+where there is one, they run a second time with the mock SASfit library."""
 
 import json
 import os
+import shutil
 
 import numpy as np
 import pytest
@@ -10,17 +14,49 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
-@pytest.fixture
-def explorer(studio_lib):
+def _sphere(q, p):
+    """ff_sphere as in mock_sasfit/libsasfit.c."""
+    x = np.asarray(q, float) * p[0]
+    with np.errstate(all="ignore"):
+        f = np.where(np.abs(x) < 1e-4, 1.0 / 3.0, (np.sin(x) - x * np.cos(x)) / x**3)
+    return (p[3] * 4.0 * np.pi * p[0] ** 3 * f) ** 2
+
+
+def _lognorm(x, p):
+    """sd_LogNorm as in mock_sasfit/libsasfit.c."""
+    x = np.asarray(x, float)
+    N, s, P, R = p[:4]
+    with np.errstate(all="ignore"):
+        c = 1.0 / np.sqrt(2.0 * np.pi) / np.abs(s) / R ** (1.0 - P) / np.exp(0.5 * (s * (1.0 - P)) ** 2)
+        return np.where(x > 0, N * c * x**-P * np.exp(-0.5 * (np.log(x / R) / s) ** 2), 0.0)
+
+
+_sphere.vectorized = _lognorm.vectorized = True  # one call for all points
+_STAND_INS = {"ff_sphere": (_sphere, ("R", "dummy1", "dummy2", "eta")), "sd_LogNorm": (_lognorm, ("N", "s", "p", "mu"))}
+
+
+@pytest.fixture(params=["python", "library"] if shutil.which("gcc") or shutil.which("cc") else ["python"])
+def explorer(request, isolated_settings, monkeypatch):
     from PySide6 import QtWidgets
 
     from pysasfit.studio import explorer as E
+    from pysasfit.studio import functions, library, paths
 
+    if request.param == "library":
+        request.getfixturevalue("studio_lib")
+    else:
+        monkeypatch.setattr(library, "_LIB", None)
+        monkeypatch.setattr(paths, "lib_dir_sources", lambda *_a, **_k: [])  # no SASfit library of this computer
+        for name, (f, parameters) in _STAND_INS.items():
+            functions.register_python_function(name, f, parameters=parameters)
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     w = E.ModelExplorer("ff_sphere")
     yield w
     w.close()
     w.deleteLater()
+    if request.param == "python":
+        for name in _STAND_INS:
+            functions.unregister_python_function(name)
 
 
 def _session(w):
@@ -88,6 +124,91 @@ def test_loaded_model_gives_the_same_curve(explorer, tmp_path):
         assert np.allclose(other.build_model()(q), expected, rtol=1e-9)
     finally:
         other.close()
+
+
+def _as_before_2026_12_24(text):
+    return text.replace("dihedral_deg", "alpha_deg")
+
+
+def test_a_renamed_parameter_keeps_its_value(explorer):
+    """The dihedral angle of the pyramids was called alpha_deg until 2026-12-24. Projects store the parameters by
+    name: from an older project the angle, its fit mark and its bounds were dropped without a message, and the
+    default (70 degrees) was used."""
+    from pysasfit.studio import explorer as E
+    from pysasfit.studio import project
+
+    explorer.add_contribution("ff_py_ba_pyramid4", None, None)
+    explorer.add_contribution("ff_py_ba_pyramid4_oriented", None, None)  # alpha_deg is an Euler angle here
+    row = {r.name: r for r in explorer.panels()[1].param_rows["ff"]}["dihedral_deg"]
+    row.set_value(55.0)
+    row.lower.setText("40")
+    row._on_bounds()
+    row.set_fit(True, emit=True)
+    rows3 = {r.name: r for r in explorer.panels()[2].param_rows["ff"]}
+    rows3["dihedral_deg"].set_value(65.0)
+    rows3["alpha_deg"].set_value(30.0)
+    explorer.fit_panel.constraints.setPlainText("c2_ff_dihedral_deg < 80")
+    new = json.loads(json.dumps(project.to_dict(explorer)))
+    old = json.loads(json.dumps(new))
+    old["contributions"][1] = json.loads(_as_before_2026_12_24(json.dumps(old["contributions"][1])))
+    old["fit"]["constraints"] = _as_before_2026_12_24(old["fit"]["constraints"])
+    assert old != new
+
+    other = E.ModelExplorer("ff_sphere")
+    try:
+        project.load_dict(other, old)
+        again = json.loads(json.dumps(project.to_dict(other)))
+        assert again["contributions"] == new["contributions"]
+        assert again["fit"]["constraints"] == "c2_ff_dihedral_deg < 80"
+        assert other.fit_selection() == explorer.fit_selection()
+    finally:
+        other.close()
+
+
+def test_a_renamed_parameter_in_all_parts_of_a_project():
+    """Rows, distributed parameter, separate values per data set, constraints, priors and links; other contributions
+    and a project with the present names stay as they are."""
+    from pysasfit.studio.project import _current_parameter_names
+
+    def pyramid(angle):
+        return {"ff": "ff_py_ba_pyramid4", "sd": "sd_LogNorm", "sq": None, "distributed": angle,
+                "parameters": {"ff": {"a": 1, "H": 2, angle: 3, "eta": 4}, "sd": {"mu": 5}, "sq": {}}}
+
+    def project(angle, k, texts, others=()):
+        return {"contributions": [*others, pyramid(angle)],
+                "fit": {"constraints": texts[0], "priors": texts[1], "links": texts[2],
+                        "local": [f"{k}.ff.H", f"{k}.ff.{angle}"]},
+                "overrides": {"1": {f"{k}.ff.{angle}": 58.0, "background": 0.1}}}
+
+    one = [t.replace("ANGLE", "alpha_deg") for t in ("ff_ANGLE < 80\nff_H < 2*ff_ANGLE", "c1_ff_ANGLE 60 5", "ff.ANGLE = 10 * P1")]
+    old = project("alpha_deg", 0, one)
+    kept = json.dumps(old)
+    want = project("dihedral_deg", 0, [t.replace("alpha_deg", "dihedral_deg") for t in one])
+    got = _current_parameter_names(old)
+    assert got == want and list(got["contributions"][0]["parameters"]["ff"]) == ["a", "H", "dihedral_deg", "eta"]
+    assert json.dumps(old) == kept  # the dictionary passed in is not changed
+    assert _current_parameter_names(got) is got
+
+    # second of two contributions: the Euler angle alpha_deg of the first one (oriented) is not touched
+    oriented = {"ff": "ff_py_ba_pyramid4_oriented", "sd": None, "sq": None, "distributed": None,
+                "parameters": {"ff": {"dihedral_deg": 70, "alpha_deg": 30}, "sd": {}, "sq": {}}}
+    two = ["c1_ff_alpha_deg < 80\nc2_ff_ANGLE < 80", "c2.ff.ANGLE 60 5", "c1.ff.alpha_deg = P1\nc2.ff.ANGLE[1] = 10 * P1"]
+    old = project("alpha_deg", 1, [t.replace("ANGLE", "alpha_deg") for t in two], [oriented])
+    want = project("dihedral_deg", 1, [t.replace("ANGLE", "dihedral_deg") for t in two], [oriented])
+    assert _current_parameter_names(old) == want
+
+
+def test_the_stand_ins_agree_with_the_mock_library(explorer):
+    """In Python and in C (where there is a compiler) the session has the same curve."""
+    _session(explorer)
+    q = np.array([0.02, 0.05, 0.1, 0.2])
+    p1, p2 = explorer.panels()
+    for p, R, eta in (p1, 25.0, 1e-3), (p2, 25.0, 2e-3):
+        rows = {r.name: r for r in p.param_rows["ff"]}
+        rows["R"].set_value(R)
+        rows["eta"].set_value(eta)
+    I = explorer.build_model()(q)
+    np.testing.assert_allclose(I, [479018.53, 151338.25, 6219.1626, 365.53838], rtol=1e-6)
 
 
 def test_the_file_is_plain_json_without_the_installation(explorer, tmp_path):

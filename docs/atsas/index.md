@@ -33,7 +33,9 @@ are disabled.
 pyATsas works on Windows (native or MSYS2 Python), Linux and macOS. The installation is looked for in this order:
 
 1. **Settings → Preferences → pyATsas → ATSAS installation folder** (or `atsas_dir=` in scripts), the root folder
-   or its `bin/`;
+   or its `bin/`. A folder given here is the only one that is used: if there is no ATSAS in it, the **ATSAS** panel
+   says so and names the folder (a script gets an `AtsasError`), and no other installation is taken instead. Leave
+   the field empty for steps 2 to 4;
 2. the environment variables `PYATSAS_DIR` and `ATSAS`; on Windows also the `ATSAS` value the installer writes to
    the registry, which a Python started from MSYS2 or an IDE may not have in its environment;
 3. `autorg` on the `PATH` (Linux packages);

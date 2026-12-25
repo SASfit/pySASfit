@@ -18,4 +18,5 @@ pySEBpolymers <../seb/api>
 pyATsas <../atsas/api>
 pyDENsity <../density/api>
 pyDENSSmulti <../densitymulti/api>
+pySASscout <../scout/api>
 ```

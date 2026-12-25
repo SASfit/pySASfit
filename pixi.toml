@@ -38,6 +38,7 @@ pip = "*"
 [pypi-dependencies]
 pysasfit = { path = ".", editable = true }
 denss = ">=1.8.7, <2"
+porespy = ">=3.3"
 
 [tasks]
 gui = "pysasfit-gui"
@@ -90,6 +91,7 @@ pyopengl = "*"
 h5py = ">=3.8"
 tifffile = "*"
 scikit-image = "*"
+porespy = ">=3.3"
 
 [feature.sld.dependencies]
 periodictable = ">=2.0"

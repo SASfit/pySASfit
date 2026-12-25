@@ -65,7 +65,10 @@ python tools/studio_screenshots.py
 ```
 
 `python tools/release.py` does this as one step of a release (tests, screenshots, HTML documentation, package), so
-the published pictures always show the current GUI.
+these pictures always show the current GUI. Four pictures need more preparation than the script does and are taken
+by hand: the background tab and the data with a contribution subtracted ({doc}`models`), and the two pictures of the
+plugin wizard ({doc}`plugins`). `BY_HAND` in the script says what each of them shows; take them again when that part
+of the GUI has changed.
 
 The code examples are the scripts in `examples/studio/` (`01_evaluate_functions.py` … `05_open_explorer.py`). They are
 included into the pages from those files, so what you read is what runs; `tests/studio/test_examples.py` checks

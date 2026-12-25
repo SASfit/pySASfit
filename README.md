@@ -13,12 +13,16 @@ from the raw detector data (reduction with exact error propagation) to models, f
 | `pysasfit.studio` | the SASfit plugin and libsasfit model functions (form factors, structure factors, size distributions, peaks) via ctypes, combined into models (polydispersity, monodisperse/decoupling/LMA structure factors, resolution) and fitted; from SASstudio, see `docs/studio.md` | `pysasfit-explorer` (model explorer and fit panel), `pysasfit-studio` (command line) |
 | `pysasfit.oz` | Ornstein–Zernike solvers and closures, polydisperse/multicomponent structure factors, SAS models, analytic references (MSA, RMSA, Robertus, Gazzillo), fitting; from pyOZgui, GUI ported from Tk to Qt (see `docs/oz/README.md`) | `pysasfit-oz` |
 | `pysasfit.morph` | **pySASmorph**: representative 3D two- and multi-phase morphologies from SAXS/SANS data (multi-level cut of one Gaussian field, contrast series with one common g(r)) (clipped Gaussian random fields, the SAXSMorph method of Ingham et al. 2011, reimplemented): extrapolation, γ(r), g(r), f(k), FFT or random-wave field, voxel structure with its back-calculated I(q), S/V, percolation, bicontinuity; VTK/HDF5/TIFF/STL export, 3D panel (pyqtgraph/OpenGL, optional PyVista window); see `docs/morph/` | `pysasfit-morph` |
+| `pysasfit.scatter` | **pySCAtter**: scattering patterns of particles, lattices and orientation distributions with the hypergeometric-function algorithms of Wagener & Förster (2023), worm-like chains, power-law shells and structure factors; fits to 1D and 2D data; see `docs/scatter/` | `pysasfit-scatter` |
 | `pysasfit.seb` | **pySEBpolymers**: form factors of structures built from linked sub-units (Gaussian chains and loops, rods, spheres, shells, disks, rings, cylinders, spheroids) — micelles, stars, dendrimers, bottle brushes, rod–coil copolymers; Svaneborg–Pedersen formalism as in the Scattering Equation Builder (SEB), pure Python, linear in the number of sub-units; graphical designer (sub-units, arrays, chains, generations, components), 3D sketch, fits to 1D data | `pysasfit-seb` |
 | `pysasfit.atsas` | **pyATsas**: the programs of an ATSAS installation (EMBL Hamburg / BIOSAXS, installed separately with its own licence) on pySASfit curves: AUTORG, DATGNOM, GNOM, CRYSOL / CRYSON, DAMMIF with plots and a results table; starts PRIMUS, CHROMIXS, PEAK, …; finds ATSAS on Windows, Linux and macOS; see `docs/atsas/` | `pysasfit-atsas` |
 | `pysasfit.density` | **pyDENsity**: electron-density maps from SAXS/SANS curves with DENSS (T. D. Grant 2018; GPL-3.0, installed separately with `pip install denss`, run as a separate process; NumPy-2 shim for DENSS 1.8.7): single and averaged maps (denss-all, FSC resolution), isosurfaces, slices; see `docs/density/` | `pysasfit-density` |
 | `pysasfit.densitymulti` | **pyDENSSmulti**: 3D maps from several contrasts (SANS contrast variation, SANS + SAXS) with pySASfit's own DENSS-type iteration (no DENSS installation): volume fractions of the components with a per-voxel bounded least-squares combination through the contrast matrix (match points, H/D exchange, identifiability check), or a DENSS-Multiple-type averaged SLD map (Sumner & Qian 2022) for comparison; several maps aligned and averaged; see `docs/densitymulti/` | `pysasfit-densitymulti` |
 | `pysasfit.sld` | **pySLDcalculator**: scattering length densities for neutrons (per isotope, absorption with the wavelength) and X-rays (f′, f″ against the energy, Chantler or Henke table, absorption edges) from a formula with density or molecular volume, or from a protein / DNA / RNA sequence (residue volumes, exchange of the labile hydrogen with the solvent); molecular volume, electron density, cross sections, transmissions, contrast and excess scattering length to a matrix, D₂O match points; see `docs/sld/` | `pysasfit-sld` |
-| `pysasfit.gui` | one launcher window with every tool as a tab (pySASred, pySASstudio, pySLDprofile, pyINVersion, pyOZsolver, pySASmorph, pySCAtter, pySEBpolymers, pyATsas, pyDENsity, pyDENSSmulti, pySLDcalculator, pyTOOLbox); every tab can be detached into its own window and attached again | `pysasfit-gui` |
+| `pysasfit.scout` | **pySASscout**: model search for a measured curve: proposes combinations of form factor, size distribution and structure factor, fits them (multistart, variable projection, q resolution of the data) and ranks them with AICc or BIC, Akaike weights and warnings; mixtures; every fit is kept in a results store and reused; see `docs/scout/` | `pysasfit-scout-gui`, `pysasfit-scout` (command line) |
+| `pysasfit.cad` | **pyCADsas**: scattering of CAD models (STL, STEP): 3D view, bodies and voids with their own SLDs, orientation-averaged I(q) and 2D patterns with Wuttke's exact polyhedron form factor; see `docs/cad/` | `pysasfit-cad` |
+| `pysasfit.pore` | **pyPOREsas**: open and closed porosity from the scattering invariant and SANS contrast variation (curvature, match point and minimum of ⟨Δρ²⟩ against the solvent SLD), error budget (counting, Porod window, absolute scale), multiple-scattering warning, partial structure factors and a representative 3D pore structure with simulated mercury curve, pore sizes (optional package PoreSpy) and tortuosity; see `docs/pore/` | `pysasfit-pore` |
+| `pysasfit.gui` | one launcher window with every tool as a tab (pySASred, pySASstudio, pySLDprofile, pyINVersion, pyOZsolver, pySASmorph, pySCAtter, pySEBpolymers, pyATsas, pyDENsity, pyDENSSmulti, pySLDcalculator, pySASscout, pyCADsas, pyPOREsas, pyTOOLbox); every tab can be detached into its own window and attached again | `pysasfit-gui` |
 
 Every tool copies a Python script that repeats its current calculation to the clipboard (*Copy Python* button,
 File → *Copy Python code*, Ctrl+Shift+C): data files, all settings and the preference values used; see
@@ -54,7 +58,15 @@ pysasfit-sldprofile [datafile]
 pysasfit-inversion
 pysasfit-oz
 pysasfit-morph [datafile]        # 3D two-phase morphology from I(q)
+pysasfit-scatter                 # scattering patterns of particles and ordered structures
+pysasfit-seb [datafile]          # form factors of linked sub-units
+pysasfit-atsas [datafile]        # the ATSAS programs (installed separately)
+pysasfit-density [datafile]      # electron-density maps with DENSS (installed separately)
+pysasfit-densitymulti [datafile] # 3D maps from several contrasts
 pysasfit-sld [formula -d density] # SLD calculator: window, or values on the command line with arguments
+pysasfit-scout-gui [datafile]    # model search (command line: pysasfit-scout datafile)
+pysasfit-cad [model.stl]         # scattering of CAD models (STL, STEP)
+pysasfit-pore [series | files]   # porosity from the invariant and contrast variation
 pysasfit-explorer [ff_sphere]   # studio: plot, adjust and fit SASfit models (docs/studio.md)
 python run_gui.py [datafile]     # without installing (finds ./src itself)
 ```
@@ -142,7 +154,7 @@ S = studio.function("sq_HardSphere")(q, RHS=50, fp=0.3)
 ## Tests
 
 ```bash
-pytest                      # all tools (about 15 min)
+pytest                      # all tools (about 3 h on Windows)
 pytest tests/sldprofile     # one tool
 pytest tests/studio         # studio: needs PySide6; GUI tests run offscreen, those needing libsasfit skip without it
 pytest tests/morph                  # pySASmorph (seconds)
@@ -167,6 +179,12 @@ src/pysasfit/
     morph/              transforms, extrapolation, correlation (level cut), grf, statistics, scattering,
                         pipeline (two phases), multiphase (N phases, contrast series), export, surface (meshes, STL), view3d_gl (3D panel), view3d (PyVista),
                         io, gui (pySASmorph)
+    scatter/            shapes, lattices, orientation distributions, detector, fits, gui (pySCAtter)
+    seb/                structure (linked sub-units), subunits, chains, builders, templates, editor, gui (pySEBpolymers)
+    scout/              features.py, candidates.py, search.py, scoring.py, store.py (results store), reference.py
+                        (Python versions of the candidate functions), cli.py, gui.py (pySASscout)
+    cad/                io (STL, STEP), polyhedron, bodies, overlaps, formfactor, gpu, viewer, cli, gui (pyCADsas)
+    pore/               core.py (invariants, porosity, errors), model3d.py (partials, 3D structure), analysis.py (mercury, tortuosity), series.py, gui.py (pyPOREsas)
     sldprofile/         geometry, density, regularization, models, gui
     inversion/          kernels, solvers/, regularization, background, io_utils, ... ; gui/app.py
     studio/             headers.py (catalogue), library.py (loader), functions.py, model.py, integration.py,
@@ -183,19 +201,20 @@ src/pysasfit/
     gui/launcher.py
     resources/          tool icons and logos (copied from docs/pySASfit-logo-bundle by tools/sync_logos.py)
     sasbox/             old name of toolbox (forwards to it)
-tests/                  sldprofile/, inversion/ (+ data/), studio/ (+ mock SASfit C sources), oz/, oz_gui/, gui/,
-                        core/, sasred/, toolbox/, morph/
+tests/                  one folder per tool (studio/ with the mock SASfit C sources, inversion/ with data/), gui/ (launcher),
+                        core/; test_cad*.py and conftest.py (own preferences folder of a run, clean-up of the windows)
 extern/oz/              C sources of the optional OZ reference libraries (build_windows.bat, build_linux.sh);
                         by default the Python ports in studio/ports/sqliquid.py are used
 examples/sldprofile/    demo_hansen2016.py and test data
 examples/studio/        01_evaluate_functions.py ... 05_open_explorer.py (included in the studio manual),
                         example_script.py, oz_example.py, data/ (SASstudio / FitBenchmarking data sets)
+examples/pores/         SANS of controlled pore glasses (digitised) for pyPOREsas
 tools/                  release.py (tests, screenshots, HTML documentation, package), studio_screenshots.py,
                         sasred_screenshots.py, and older SANS helper scripts (not part of the package;
                         hdf_meta_lister.py is now pyTOOLbox's metadata lister)
-docs/                   one Sphinx project (conf.py, index.md): launcher.md, sasred/, toolbox/, sldprofile/,
-                        inversion/, oz/, studio_manual/, studio.md (reference), studio_api.md, installation.md,
-                        preferences.md, core_api.md, _static/studio/, _static/sasred/, _static/toolbox/ (screenshots)
+docs/                   one Sphinx project (conf.py, index.md): launcher.md, one folder per tool (studio_manual/ for
+                        pySASstudio), studio.md (reference), studio_api.md, installation.md, preferences.md,
+                        core_api.md, _static/ (screenshots)
 docs/oz/latex/          OZ report (build_report.sh) and manuscript (manuscript/build.sh), LaTeX; REVIEW.md lists
                         what no longer matches the code
 docs/inversion/report_build/  PDF report of the inversion pages (Sphinx LaTeX builder)

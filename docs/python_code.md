@@ -33,16 +33,25 @@ result = run_solver('bayesian_evidence', A, I_sub, sigma, spline=None)
 |---|---|---|
 | pySASred | Reduction ("Reduce selected") | reads the raw files of the selected runs, applies the name/role corrections, the mask of the configuration (embedded, compressed), the beam centre, the beam profile (Qdev), the q bins, the normalisation and the sector; `reduce_run_1d` per run (and per SANS-LLB panel) |
 | pySASred | Reduction table | the table (`ReductionTable.from_dict`), the raw files it uses, mask, beam profile and instrument per row, `reduce_row_2d` and `average` per sample row (time-series rows point by point); the selected rows, or all rows. With the focus in the table, `Ctrl+Shift+C` copies this script |
-| pySASstudio | model explorer | the contributions (form factor, size distribution, structure factor, integration settings), the curve of the plot (q grid, P·S / P / S); with data sets also their files, the model of each data set and the fit as set up in the Fit panel (parameters, bounds, global parameters, links, constraints, priors, method) |
+| pySASstudio | model explorer | the contributions (form factor, size distribution, structure factor, integration settings), the q resolution, the curve of the plot (q grid, P·S / P / S); with data sets also their files, the model of each data set and the fit as set up in the Fit panel (parameters, bounds, global parameters, links, constraints, priors, method) |
 | pySLDprofile | fit panel | data, q units and range, resolution, background terms, the model (geometry, shells or B-splines, grid, regularisation, prior), r_max, and the direct or the two-step method |
 | pyINVersion | solve panel | data, error model, background (fixed or fitted), kernel, r grid, resolution, solver and its options, optional Monte-Carlo errors |
 | pyOZsolver | every tab | OZ solver: the `ozLib.solve` call; polydisperse tab: form factor, `GenericPolydisperseSAS`, resolution, scale, background, power law and, with loaded data and ticked parameters, the `PolydisperseFit`; RY tab: classes, consistent α, S(Q) matrices; mixture validation: the analytic references and the solver on two grids. The solver preferences are set first (`settings.reset()` then the changed values, in memory only) |
 | pySASmorph | main window and anisotropic window | the curves with SLDs, weights and backgrounds, the parameters, and Correlations or (after one) Reconstruct |
 | pySCAtter | model panel | the parameters that differ from the defaults, I(q), the 2D pattern; with data selected its model and the fit of the ticked parameters |
+| pySEBpolymers | main window | the structure (the code of the Structure panel), the parameters, the q resolution, I(q); with data loaded the model at the data points and χ² |
+| pyATsas | main window | the curve and its point range, the flat background, `atsas.autorg`, `atsas.datgnom` and `atsas.gnom` with the options of the panel |
+| pyDENsity | main window | the curve, its flat background, one DENSS map; the averaged map (slow) as a comment |
+| pyDENSSmulti | main window | the components, the contrasts with their files, the settings that differ from the defaults, the reconstruction (several maps: aligned and averaged) |
+| pySLDcalculator | main window | the materials, neutron wavelength, X-ray energy and table, matrix and exchange; the result table |
+| pySASscout | main window | `scout.search` with the file, the q range, the q resolution and the settings that differ from the defaults; the folder of the results store, so stored fits are reused |
+| pyCADsas | main window | the CAD file with unit and reader, the SLDs, hidden bodies and overlaps, I(q) and the 2D pattern |
+| pyPOREsas | main window | the curves with their SLDs, backgrounds and SESANS data, the options, the analysis; if they were calculated, the 3D model and the mercury curve, pore sizes and tortuosity of its pores |
 | pyTOOLbox | merge, 2D data, 1D data, HDF5 viewer, metadata lister | merge: files, grouping, cuts, method, scaling; 2D data: images with their geometry and mask, the analysis of the Averages tab; 1D data: the selected data sets the way they were made (files read, then the operations in order); viewer: the data set shown (the slice); lister: the files of the number range and the ticked entries |
 
 Data that exist only in memory (pySASred results passed to the merge or the 1D data tool) are written into
 the script as values; 2D images from memory are left out with a note: save them as files first.
 
-The scripts are tested: for every tool the test suite runs the copied script and compares its result with
-the GUI's (`tests/*/test_python_code.py`).
+The scripts are tested: the test suite runs the copied script and checks its result (most tools:
+`tests/*/test_python_code.py`, the newer ones in their GUI tests). pyATsas and pyDENsity are the exception,
+because their programs are installed separately: there the tests only check that the script is valid Python.

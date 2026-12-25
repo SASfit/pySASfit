@@ -5,7 +5,7 @@ suggest one) structure factor from the SASfit catalogue, fits each with the Stud
 them with criteria that penalise parameters:
 
     from pysasfit import scout
-    result = scout.search("sample.dat")          # or (q, I, sigma)
+    result = scout.search("sample.dat")          # or (q, I, sigma) or (q, I, sigma, dq)
     print(result.text())                         # features of the data, ranking, parameters, warnings
     result.save("sample_scout.json")             # the protocol of the run (inputs, seed, versions, all candidates)
     model = result.model(0)                      # studio.ModelFunction of the best candidate
@@ -19,6 +19,9 @@ Steps (this first version covers the core search):
 5. the ranking with warnings and the JSON protocol;
 6. :mod:`~pysasfit.scout.store` -- the results store: with ``search(..., store=folder)`` every fit and search is
    kept on disk and reused, so a search can be repeated, continued or extended without fitting again.
+
+The q resolution (4th column of the file, dq) is folded into every model (option ``resolution``): without it the
+smearing of the instrument is taken for a size distribution.
 
 The result is a ranking with uncertainty, not a statement about the true model: several candidates often fit
 equally well, and the Akaike weights and the notes say so. Command line: ``pysasfit-scout DATA [options]``;

@@ -260,7 +260,8 @@ def test_subtract_from_data(ex, tmp_path):
     assert np.allclose(yr, _guinier(np.asarray(xq), [20.0, 1.0]), rtol=1e-8)
     files = ex.export_subtracted(str(tmp_path / "sub.dat"))
     a = np.loadtxt(files[0])
-    assert a.shape == (q.size, 4) and np.allclose(a[:, 1], Is) and np.allclose(a[:, 3], I)
+    assert a.shape == (q.size, 5) and np.allclose(a[:, 1], Is) and np.allclose(a[:, 4], I)
+    assert not a[:, 3].any()  # sigma_q as in every data file: not known here
     # nothing ticked: open symbols and dashed curve disappear
     p1.set_subtracted(False)
     ex.bg_panel.sub_box.setChecked(False)

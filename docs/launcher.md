@@ -20,16 +20,23 @@
 | **py**SLD**profile** | radial SLD profiles ({doc}`sldprofile/index`) | `pysasfit-sldprofile` |
 | **py**INV**ersion** | size distributions and p(r) ({doc}`inversion/index`) | `pysasfit-inversion` |
 | **py**OZ**solver** | Ornstein–Zernike structure factors ({doc}`oz/index`) | `pysasfit-oz` |
+| **py**SAS**morph** | representative 3D two- and multi-phase morphologies from SAS data ({doc}`morph/index`) | `pysasfit-morph` |
 | **py**SCA**tter** | scattering patterns of particles and ordered structures, fits to 1D / 2D data ({doc}`scatter/index`) | `pysasfit-scatter` |
 | **py**SEB**polymers** | form factors of structures of linked sub-units (micelles, stars, dendrimers, bottle brushes …), fits to 1D data ({doc}`seb/index`) | `pysasfit-seb` |
 | **py**AT**sas** | the ATSAS programs (installed separately): Guinier, p(r), CRYSOL, DAMMIF; starts PRIMUS, CHROMIXS, PEAK … ({doc}`atsas/index`) | `pysasfit-atsas` |
 | **py**DEN**sity** | electron-density maps with DENSS (installed separately): single and averaged maps, isosurfaces, slices ({doc}`density/index`) | `pysasfit-density` |
 | **py**DENSS**multi** | 3D maps from several contrasts (SANS contrast variation, SANS + SAXS) ({doc}`densitymulti/index`) | `pysasfit-densitymulti` |
-| **py**TOOL**box** | small helpful tools: HDF5 viewer and metadata lister ({doc}`toolbox/index`) | `pysasfit-toolbox` |
+| **py**SLD**calculator** | scattering length densities, contrasts and match points for neutrons and X-rays ({doc}`sld/index`) | `pysasfit-sld` |
+| **py**SAS**scout** | model search: proposes, fits and ranks models for a measured curve ({doc}`scout/index`) | `pysasfit-scout-gui` |
+| **py**CAD**sas** | scattering of CAD models (STL, STEP): I(q) and 2D patterns ({doc}`cad/index`) | `pysasfit-cad` |
+| **py**PORE**sas** | open and closed porosity from the invariant and SANS contrast variation, 3D pore structure with mercury curve, pore sizes and tortuosity ({doc}`pore/index`) | `pysasfit-pore` |
+| **py**TOOL**box** | small helpful tools: HDF5 viewer, metadata lister, merging of curves, 1D and 2D data ({doc}`toolbox/index`) | `pysasfit-toolbox` |
 
 Each tool has its menu icon (one colour per tool, also used for the tool's window and task-bar entry) and
 its name as in the logos: grey *py*, the bold core in the tool's colour (red pySASred, blue pySASstudio, magenta
-pySLDprofile, green pyINVersion, violet pyOZsolver, sienna pySCAtter, olive pySEBpolymers, teal pyATsas, blue pyDENsity, orange pyTOOLbox) and the word ending in the grey of *py*
+pySLDprofile, green pyINVersion, violet pyOZsolver, navy pySASmorph, sienna pySCAtter, olive pySEBpolymers, teal
+pyATsas, deep blue pyDENsity, teal blue pyDENSSmulti, purple pySLDcalculator, amber pySASscout, graphite pyCADsas,
+wine-red pyPOREsas, orange pyTOOLbox) and the word ending in the grey of *py*
 (lighter colours on a dark system theme). A tool that cannot be loaded (for
 example a missing optional dependency) shows the error message in its place instead of stopping the launcher.
 
@@ -50,8 +57,12 @@ come back, and the tool calculates when its button is pressed:
 | pySCAtter | parameters and data, no model curve | **Calculate 2D** (or a parameter change with *I(q) follows*) |
 | pySEBpolymers | structure and data, no curve, no 3D sketch | **Calculate** |
 | pySASmorph | curves and parameters | **Correlations** |
+| pySASscout | the curve and the settings of the search, no ranking | **Search** (**Load last result** shows the stored one) |
 | pyATsas | the ATSAS folder of the preferences or of the last search | **Search again** (a run searches if none was found yet) |
 | pyDENsity | the DENSS Python of the last search, no Python is started | **Search again** (a run searches if none was found yet) |
+| pyDENSSmulti | contrasts, components and settings, the maps of earlier runs (from their folders) | **Run** |
+| pyCADsas | the CAD model (its file is read again), SLDs and settings, no curve | **Calculate I(q)**, **Calculate 2D pattern** |
+| pyPOREsas | curves and settings, no result | **Calculate**, **Build 3D model** |
 
 The installations found by *Search again* are kept in `installations.json` next to the preferences file
 ({mod}`pysasfit.core.installcache`); the Preferences dialog shows them without searching either.
@@ -67,10 +78,16 @@ The tools' own menu bars are hidden in the launcher; the launcher's menus act on
   shortcuts work as in the stand-alone window.
 * **View**: the tool's own View entries (*Sliders* of pySASstudio), the panels of the tool in front (show / hide,
   panel border, *Arrange panels*, *Dock all panels*, *Reset layout*), the detach / attach entries described below, and under **Tools** one
-  entry per tool with its icon: it brings the tool to the front, also when it is detached (**Alt+1** … **Alt+6**
-  in the order of the side bar).
+  entry per tool with its icon: it brings the tool to the front, also when it is detached (**Alt+1** … **Alt+9**
+  for the first nine tools in the order of the side bar).
 * **Settings**: *Preferences…* (opens on the page of the tool in front), *Forget last session (all tools)*, and
   the tool's own settings entries (for example *SASfit installation…* and *Integration…* of pySASstudio).
+* **Plugins**: the Plugins menu of the tool in front. pySASstudio has one: the plugin wizard (*New plugin…*,
+  *Edit plugin…*), *Reload plugins*, the folders of the plugins and the *SasView marketplace…*
+  ({doc}`studio_manual/plugins`).
+* **Help**: *pySASfit documentation* opens the start page of these pages in the web browser, followed by the help
+  entries of the tool in front (pySASstudio: *Help on the function under the mouse*, **F1**, the *Function reference
+  sheets* and the manual). The pages are read from the built HTML documentation ({doc}`installation`).
 
 ## Panels: active frame, borders, arrangement
 

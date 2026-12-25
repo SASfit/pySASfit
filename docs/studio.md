@@ -588,6 +588,16 @@ set MPLBACKEND=Agg
 python -m pytest tests/studio -q
 ```
 
+With pixi: `pixi run -e dev pytest tests/studio -q`. The whole suite, all tools, is
+`pixi run -e dev pytest tests -q`; it takes about 3 hours on Windows.
+
+`tests/conftest.py` holds what the tests of all tools share: a run has an empty preferences folder of its own
+(`PYSASFIT_SETTINGS`), so it neither reads nor changes your preferences; installations found by an earlier test
+(ATSAS, DENSS) are forgotten before every test; windows a test leaves open are closed and deleted after it.
+
+The main files in `tests/studio` (the Python ports of the SASfit plugins have their own, `test_*ports*.py`, see
+[Python ports](studio_manual/python_ports.md)):
+
 | File                            | Covers                                                                          |
 | ------------------------------- | ------------------------------------------------------------------------------- |
 | `conftest.py`, `mock_sasfit/`   | Fixtures: mock libsasfit (compiled by `build.py`), isolated settings file, Qt shutdown |
@@ -667,7 +677,7 @@ Optional backends (NLopt, iminuit, bumps, cma, dfols) are skipped when not insta
 - **GUI:**
   - ~~add a studio tab to `pysasfit-gui`~~ (done: the *pySASstudio* tab, see {doc}`launcher`);
   - fit several data sets in the explorer (the engine can do it already);
-  - use the resolution (dq) in the explorer's fit.
+  - ~~use the resolution (dq) in the explorer's fit~~ (done: the *Resolution* box, see {doc}`studio_manual/explorer`).
 - **Testing:**
   - test against a real Linux build of SASfit (`libsasfit.so`);
   - benchmark the optimisers on real SASfit models (for example with FitBenchmarking) to choose the defaults.

@@ -188,10 +188,10 @@ click into its field. The texts are kept in `src/pysasfit/core/settings_help.py`
 #### Instrumental resolution
 
 - **pinhole: kernel width (± n·σ_q)** — `sldprofile.res.n_sigma` · factory: **3** · range: 1 … 10  
-  Pinhole resolution: the model is evaluated on an extended q grid reaching ± n·σ_q beyond the measured range, and the kernel is truncated there. 3 covers 99.7 % of a Gaussian.
+  Pinhole resolution: the model is evaluated up to n·σ_q beyond the first and the last data point, and the kernel is truncated there. 3 covers 99.7 % of a Gaussian.
 
-- **pinhole: extended q grid oversampling** — `sldprofile.res.oversample` · factory: **3** · range: 1 … 50  
-  Pinhole resolution: density of the extended q grid, as a multiple of the number of data points.
+- **pinhole: q nodes per data point (at least)** — `sldprofile.res.oversample` · factory: **3** · range: 1 … 50  
+  Pinhole resolution. The q grid on which the model is evaluated before smearing follows the width of the resolution and the size of the particles. This is the smallest number of its nodes per data point; there is normally no need to raise it.
 
 - **slit: Gauss–Hermite nodes (half range)** — `sldprofile.res.slit_nodes` · factory: **16** · range: 2 … 200  
   Slit smearing: number of Gauss–Hermite nodes on the positive half of the slit profile. The default integrates a Gaussian slit to better than 1e-6; increase it only for very long slits combined with sharp features in the model.
@@ -324,8 +324,8 @@ click into its field. The texts are kept in `src/pysasfit/core/settings_help.py`
 - **kernel width (± n·σ_Q)** — `inversion.res.n_sigma` · factory: **3** · range: 1 … 10  
   Resolution from the 4th column σ_Q: the kernel is evaluated on an extended q grid ± n·σ_Q beyond the data and the smearing kernel is truncated there.
 
-- **extended q grid oversampling** — `inversion.res.oversample` · factory: **3** · range: 1 … 50  
-  Resolution from the 4th column σ_Q: density of the extended q grid on which the kernel is evaluated before smearing, as a multiple of the number of data points. Increase it for sharp features (narrow distributions, large particles) where the default grid under-samples the kernel.
+- **q nodes per data point (at least)** — `inversion.res.oversample` · factory: **3** · range: 1 … 50  
+  Resolution from the 4th column σ_Q. The q grid on which the kernel is evaluated before smearing follows the width of the resolution and the size of the particles. This is the smallest number of its nodes per data point; there is normally no need to raise it.
 
 - **4th column is a FWHM (not σ_Q)** — `inversion.res.fwhm` · factory: **off** · range: on/off  
   Tick if the 4th column of your files is the full width at half maximum instead of σ_Q (FWHM = 2.3548 σ).
@@ -433,8 +433,8 @@ click into its field. The texts are kept in `src/pysasfit/core/settings_help.py`
 - **resolution: kernel width (± n·σ_Q)** — `oz.generic.res_n_sigma` · factory: **3** · range: 1 … 10  
   Polydisperse tab, resolution from σ_Q: the smearing kernel is evaluated on an extended Q grid ± n·σ_Q beyond the data and truncated there. 3 covers 99.7 % of a Gaussian; raise it for very wide resolution near steep features.
 
-- **resolution: extended Q grid oversampling** — `oz.generic.res_oversample` · factory: **3** · range: 1 … 50  
-  Polydisperse tab, resolution from σ_Q: density of the extended Q grid on which the model is evaluated before smearing, as a multiple of the number of data points. Increase it for sharp structure-factor peaks.
+- **resolution: Q nodes per data point (at least)** — `oz.generic.res_oversample` · factory: **3** · range: 1 … 50  
+  Polydisperse tab, resolution from σ_Q. The q grid on which the model is evaluated before smearing follows the width of the resolution and the size of the particles. This is the smallest number of its nodes per data point; there is normally no need to raise it.
 
 #### RY Polydisperse Yukawa tab
 
@@ -685,10 +685,15 @@ Formerly pySASbox: values saved under `sasbox.…` are read as `toolbox.…`.
   Folder of the results store of pySASscout. Every fitted candidate and every search is written there (one small file per fit, grouped by curve), and fits found there are reused: repeating a search, continuing one that was stopped, or adding models only fits what is new. The folder has relative paths only, so it can be copied or moved (also to a network drive or a cluster) and then named here; two stores are merged by copying one into the other. Empty: scout_store next to the pySASfit preferences file.
 
 - **reuse stored fits (start value)** — `scout.reuse` · factory: **on** · switch  
-  Take a candidate from the results store instead of fitting it again when the curve, the candidate, the fit options (starts, seed, background, error scale) and the SASfit build are the same. Off: every candidate is fitted again and the stored fit is replaced. Start value of the check box on the pySASscout panel.
+  Take a candidate from the results store instead of fitting it again when the curve, the candidate, the fit options (starts, seed, background, error scale, q resolution) and the SASfit build are the same. Off: every candidate is fitted again and the stored fit is replaced. Start value of the check box on the pySASscout panel.
 
 - **searches kept per curve** — `scout.keep_runs` · factory: **20** · range: 1 … 10000  
   Number of searches kept per curve in the results store (the newest ones; the fits themselves are kept independently of this). A stored search is the complete ranking with all curves, a few 10 kB.
+
+#### q resolution (4th data column)
+
+- **4th column is a FWHM (not σ_q)** — `scout.res.fwhm` · factory: **off** · range: on/off  
+  Tick if the 4th column of your files is the full width at half maximum instead of σ_q (FWHM = 2.3548 σ). It also applies to a constant σ_q/q entered on the panel.
 
 ### pyCADsas
 
@@ -716,6 +721,33 @@ Formerly pySASbox: values saved under `sasbox.…` are read as `toolbox.…`.
 
 - **GPU precision** — `cad.compute.precision` · factory: **double** · double, single  
   Precision of the edge sums on the GPU. double: identical to the CPU to rounding. single: sin, cos and the products of the edge terms in float32, accumulated in double, phases relative to the face centre; at small q r_max the sums stay in double. Deviations about 1e-6 of the maximum intensity. Worth it on GeForce / RTX cards, which compute double precision 32 to 64 times slower than single; data-centre GPUs (A100, H100) are fast in double.
+
+### pyPOREsas
+
+#### Analysis and 3D model (pyPOREsas)
+
+- **relative error of the absolute scale (start value)** — `pore.scale_error` · factory: **0.05** · range: 0 … 1  
+  Relative error of the absolute intensity scale (calibration, sample thickness) that a new pyPOREsas window starts with. It changes all invariants together and is usually the largest part of the error of the open porosity; near a porosity of 0.5 its effect grows strongly. 0.05 means 5 %.
+
+- **start of the Porod window (× largest q)** — `pore.porod_start` · factory: **0.5** · range: 0.05 … 0.95  
+  The Porod law K/q^4 (and the flat background, if it is fitted) is determined from the points above this fraction of the largest q of each curve, unless a start is typed on the Analysis panel. Lower values use more points but may include the oscillations of the structure peak.
+
+- **warn of multiple scattering above τ =** — `pore.ms_warning` · factory: **0.1** · range: 0.001 … 10  
+  pyPOREsas warns when the mean number of scattering events per neutron, estimated from the curve, the wavelength and the sample thickness, exceeds this value. 0.1 means that roughly every tenth neutron is scattered; the invariant is then distorted by multiple scattering.
+
+- **voxels per edge of the 3D model (start value)** — `pore.voxels` · factory: **128** · one of: 64, 96, 128, 192, 256  
+  Edge length in voxels of the 3D pore structure that a new pyPOREsas window starts with. 128 takes well under a second; 256 needs about 1 GB of memory and several seconds.
+
+#### Pore analysis: mercury intrusion, pore sizes, tortuosity
+
+- **fine voxels: largest number per edge of the box** — `pore.fine_voxels` · factory: **256** · one of: 128, 192, 256, 320, 384, 512  
+  For the panel Pore analysis the voxels of the 3D model are divided as long as the box has no more voxels per edge than this, because the throats between the pores are only a few voxels wide. 256 takes about a minute and 3.5 GB of memory; time and memory grow with the third power. The choice "voxels of the 3D model" on the panel is the fast one.
+
+- **surface tension of mercury (N/m)** — `pore.hg_gamma` · factory: **0.485** · range: 0.1 … 1  
+  Surface tension of mercury in the equation of Washburn, d = -4 gamma cos(theta)/p. It only converts the diameters of the simulated curve into pressures. Usual values are 0.48 and 0.485 N/m.
+
+- **contact angle of mercury (degrees)** — `pore.hg_angle` · factory: **130** · range: 91 … 180  
+  Contact angle of mercury in the equation of Washburn. Usual assumptions are 130 and 140 degrees: take the value with which your measured curve was evaluated. It only converts the diameters of the simulated curve into pressures.
 
 ### pySLDcalculator
 

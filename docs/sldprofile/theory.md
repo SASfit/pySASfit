@@ -20,14 +20,20 @@ c(q_i) a(q_i) a(q_i)ᵀ exactly, so the package uses the analytic shell integral
 the p(r) discretisation error (the paper uses N_P = 160). With smearing,
 C_i = Σ_m R_im c(q'_m) a(q'_m) a(q'_m)ᵀ, where the model is evaluated on a fine q′ grid and smeared with a matrix R:
 
-* `Resolution(dq, kernel="rician"|"gaussian", fwhm=False)`: pinhole resolution. It is the same operator as pyOZgui's
-  `polydisperse_fit.Resolution`; the weight matrices agree exactly. The Rician kernel
+* `Resolution(dq, kernel="rician"|"gaussian", fwhm=False)`: pinhole resolution, the same operator as in pyOZsolver,
+  pyINVersion and pySASscout. The Rician kernel
   P(Q|Q₀) = (Q/σ²)·exp(−(Q²+Q₀²)/2σ²)·I₀(QQ₀/σ²) is the default. It describes 2-D isotropic broadening in the detector
   plane followed by radial averaging, and is evaluated with the scaled Bessel function `i0e`. The Gaussian kernel is
   its large-Q/σ limit and puts weight at Q < 0 when σ/Q is large. Other details:
   * dQ is σ (`fwhm=True` divides by 2.3548);
-  * the extended grid is linspace(max(min(Q−3σ), 10⁻³Q_min), max(Q+3σ), 3M) plus the measured Q, so dQ → 0 is exact;
-  * trapezoid weights, rows normalised to 1;
+  * the q′ grid follows the width of the resolution. Points whose kernels overlap share their nodes: 2.5 per σ of the
+    narrowest kernel at each place and at most 1/r_max apart, because the form factor oscillates with the period
+    π/r_max, with trapezoid weights. Points with a narrow kernel get 3 to 21 Gauss–Hermite nodes of their own where
+    that takes fewer. The grid ends 3σ beyond the first and the last point (at 10⁻³Q_min at the latest);
+  * rows normalised to 1; dQ → 0 gives the unsmeared curve;
+  * until 2026-12-25 the grid was linear with 3 nodes per data point (as in the separate program pyOZgui). For data
+    with logarithmic spacing that is too coarse at low q: spheres of r = 300 with σ/Q = 3 % came out up to 14 % wrong
+    in the minima, now 0.1 %;
   * the background is not smeared.
 
   `RicianResolution` and `GaussianResolution` are shortcuts for the two kernels.

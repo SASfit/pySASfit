@@ -34,6 +34,16 @@ m = ModelFunction([sc], background=0.1, bg_corr="sq_py_solid_angle_correction",
                   bg_corr_p={"lambda": 0.6, "T0": 0.5}, bg_corr_target="background")   # or "all"
 ```
 
+The q resolution of a data file (4th column) smears the model, but not the background:
+
+```python
+from pysasfit.core import load_data
+from pysasfit.core.resolution import PointResolution
+
+q, I, s, dq = load_data("data.dat")
+m = ModelFunction([sc], background=0.1, resolution=PointResolution(dq, q=q))   # PointResolution(0.05): 5 % everywhere
+```
+
 ## Fit with the engine
 
 `03_fit_with_engine.py` ({doc}`fitting`) fits the bimodal sphere data of SASfit with bounds, a constraint and a prior

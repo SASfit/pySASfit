@@ -43,7 +43,7 @@ from . import geometry as geo
 from ..core.background import Background, Constant
 from .bspline import BSplineBasis, BSplines
 from .regularization import MaxEnt, Smoothness
-from ..core.resolution import NoResolution
+from ..core.resolution import NoResolution, for_size
 
 __all__ = ["DensityProfileFit", "ProfileSolution", "ProfileResult"]
 
@@ -116,7 +116,7 @@ class ProfileSolution:
     def intensity(self, q, rho=None, resolution=None):
         """Model intensity (without background) at arbitrary q."""
         rho = self.rho if rho is None else rho
-        res = NoResolution() if resolution is None else resolution
+        res = NoResolution() if resolution is None else for_size(resolution, self.r_max)
         qf, R = res.setup(np.asarray(q, float))
         a = geo.amplitude_matrix(qf, self.r_max, self.n, self.geometry, self.basis, self.grid)
         If = geo.prefactor(qf, self.geometry) * (a @ rho) ** 2
@@ -363,17 +363,28 @@ class DensityProfileFit:
         self.nb = self.bg.n_free
         self.fit_background = self.nb > 0
         self.resolution = NoResolution() if resolution is None else resolution
-        self.qf, self.R = self.resolution.setup(self.q)
-        self.pref = geo.prefactor(self.qf, geometry)
+        size = np.inf
+        if getattr(self.resolution, "size", 0) is None:  # a grid that has to know the size of the particle
+            try:
+                size = 1.5 * self.guess_r_max()
+            except (ValueError, np.linalg.LinAlgError):
+                size = np.pi / self.q.min()
+        self._setup_q(size)
         self.sw = 1.0 / self.sigma
         self.grid = self._make_grid(grid)
         self._smooth = (Smoothness(self.n, outer, ridge=self.opt["ridge"], grid=self.grid)
                         if regularization == "smooth" else None)
-        self._cache = {}
         #: optional progress hook, called as progress(message_or_None). It is
         #: called once per alpha step (message None) and once per r_max (text);
         #: raising an exception from it aborts the fit (used by the GUI's Stop button).
         self.progress = None
+
+    def _setup_q(self, size):
+        """q grid of the model and smearing matrix for particles up to the radius ``size``."""
+        self._size = float(size)
+        self.qf, self.R = for_size(self.resolution, size).setup(self.q)
+        self.pref = geo.prefactor(self.qf, self.geometry)
+        self._cache = {}
 
     def _make_grid(self, grid):
         if isinstance(grid, BSplines):
@@ -494,6 +505,8 @@ class DensityProfileFit:
     # forward model
     # ------------------------------------------------------------------ #
     def _amp(self, r_max):
+        if r_max > 2.0 * self._size:  # beyond the size the q grid was made for
+            self._setup_q(1.5 * r_max)
         key = float(r_max)
         if key not in self._cache:
             if len(self._cache) > 64:

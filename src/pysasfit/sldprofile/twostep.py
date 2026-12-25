@@ -48,7 +48,7 @@ from scipy import linalg, optimize, special
 
 from . import geometry as geo
 from .density import DensityProfileFit, ProfileResult
-from ..core.resolution import NoResolution
+from ..core.resolution import NoResolution, for_size
 
 __all__ = ["shannon_points", "resample_pddf", "ift_kernel", "pddf_matrices", "PDDFResult", "indirect_ft", "DeconvolutionFit",
            "TwoStepResult", "two_step_fit"]
@@ -312,7 +312,6 @@ def indirect_ft(q, I, sigma, geometry="sphere", D_max=None, D_range=None, n_D=15
     I = np.asarray(I, float)
     sigma = np.asarray(sigma, float)
     resolution = NoResolution() if resolution is None else resolution
-    qf, R = resolution.setup(q)
 
     def solve_D(D):
         if background is True:
@@ -342,6 +341,7 @@ def indirect_ft(q, I, sigma, geometry="sphere", D_max=None, D_range=None, n_D=15
             guess = DensityProfileFit(q, np.clip(I, 1e-300, None), sigma, geometry=geometry, n=4).guess_r_max()
             D_range = (0.7 * 2 * guess, 1.5 * 2 * guess)
         Ds = np.linspace(D_range[0], D_range[1], int(n_D))
+    qf, R = for_size(resolution, 0.5 * float(np.max(Ds))).setup(q)
     if n_r is None:
         n_r = shannon_points(np.max(q), np.max(Ds))
     n_r = int(n_r)

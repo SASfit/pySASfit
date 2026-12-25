@@ -11,7 +11,11 @@ Used by several tools: data loading, instrumental resolution, background models,
 
 ## Instrumental resolution
 
-The pinhole operator is the same as in the OZ tools (Rician kernel by default, Gaussian as an option).
+All tools use the same pinhole operator (Rician kernel by default, Gaussian as an option) on a q grid that follows the
+width of the resolution (`smearing_matrix`). `Resolution` takes the values of dq at the data points; `PointResolution`
+also knows their q and interpolates, so that a model can be smeared at any other q. The grid must resolve the oscillations
+of the form factor as well, so tell them the radius of the particles (`size`) if it is large. The windows do that, and a
+{class}`~pysasfit.studio.model.ModelFunction` takes it from its parameters.
 
 ```{eval-rst}
 .. automodule:: pysasfit.core.resolution

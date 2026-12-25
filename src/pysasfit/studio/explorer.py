@@ -39,6 +39,9 @@ G(δ)-G(0) or P/P0 at spin-echo lengths δ (``.ses`` files), or the intensity wi
 (MSAS) of a sample of given thickness (:mod:`pysasfit.studio.hankel`). Every data set has its own transform settings
 (SESANS files bring theirs); the box shows those of the current data set.
 
+The "Resolution" box smears the model with the q resolution of the data set before it is compared with the data: the
+standard deviation of q at every point (4th column of the file, used when it is there) or a constant σ_q/q.
+
 Requires PySide6 and matplotlib (``pip install pysasfit[gui]``).
 """
 
@@ -81,6 +84,9 @@ from .transform_panel import LENGTH_OF_Q_UNIT, TransformBox, build_transform, de
 from .polarisation_panel import PolarisationBox, build_polarisation  # noqa: E402
 from ..resources import tool_icon  # noqa: E402
 from ..core.docking import DockMixin  # noqa: E402
+from ..core.resolution import PointResolution, dq_problem  # noqa: E402
+from ..core.resolution_box import ResolutionBox, build_resolution, describe  # noqa: E402
+from ..core.resolution_box import default_settings as default_resolution  # noqa: E402
 
 __all__ = ["ModelExplorer", "ParameterRow", "explore", "main"]
 
@@ -322,6 +328,8 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         self.overrides = {}  # data set -> {address: value}: values of parameters fitted separately per data set
         self._tr_global = default_settings()  # transform settings without data (with data: per data set)
         self._pol_global = None  # polarisation setting without data (with data: per data set "polarisation")
+        self._res_global = default_resolution()  # q resolution without data (with data: per data set "resolution")
+        self._res_objs = {}  # data set (or "g") -> (settings, resolution object): keeps the smearing matrices
         self._tr_objs = {}  # data set (or "g") -> (settings key, transform object): keeps the weight matrices
         self._ranges = {}  # domain ("q" / "delta") -> (min text, max text) of the curve
         self._shown_domain = "q"
@@ -372,7 +380,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
             act.setShortcut(key)
             act.triggered.connect(slot)
         act = menu.addAction("Export subtracted data…")
-        act.setToolTip("the data minus the contributions ticked 'subtract from data' (q, I − subtracted, sigma, I)")
+        act.setToolTip("the data minus the contributions ticked 'subtract from data' (q, I − subtracted, sigma, σ_q, I)")
         act.triggered.connect(lambda: self.export_subtracted())
         from ..core import pycode
         pycode.install(self, self.python_code, status=lambda m: self._status(m))
@@ -453,6 +461,10 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         self.transform_box = TransformBox()
         self.transform_box.changed.connect(self._transform_edited)
         lv.addWidget(self.transform_box)
+        self.resolution_box = ResolutionBox(from_file=True)
+        self.resolution_box.changed.connect(self._resolution_edited)
+        self.resolution_box.file_wanted.connect(self._choose_dq_file)
+        lv.addWidget(self.resolution_box)
         self.polarisation_box = PolarisationBox()
         self.polarisation_box.changed.connect(self._polarisation_edited)
         lv.addWidget(self.polarisation_box)
@@ -1407,6 +1419,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         """``(model, intensity)`` for the 2D map: a copy of the mixture and I(q) of it in the plot mode (no Qt)."""
         mode = self.mode_combo.currentData()
         model = _copy_model(self.model_for(None))
+        model.resolution = None  # the map shows the model itself, not smeared
         if mode == "S":
             p = self.current_panel()
             c = p.contrib if p is not None else None
@@ -1553,12 +1566,14 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
                     parts = [None] * n
                 return total, parts
             parts = []
+            x, W = model.smearing(q)  # q resolution of the data set
             for i, (sc, c) in enumerate(zip(model.scales, model.contributions)):
                 if not model.is_active(i):
                     parts.append(None)
                     continue
                 with model._pol_active():  # polarised neutrons: the quantity of the data set
-                    parts.append(sc * model._contribution_intensity(c, q))
+                    v = sc * model._contribution_intensity(c, x)
+                parts.append(v if W is None else W @ v)
             pf = model.particle_factor(q) if hasattr(model, "particle_factor") else None
             if pf is not None:  # correction factor C(q) on the whole model: also on the parts shown
                 parts = [None if pt is None else pt * pf for pt in parts]
@@ -1725,7 +1740,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
             msg += f" ({infos[0]['method']}, {sum(i['neval'] for i in infos)} evaluations of the form factor)"
         if fit_note:
             msg += f" - {fit_note}"
-        msg += self._transform_note()
+        msg += self._transform_note() + self._resolution_note()
         bad = int(np.count_nonzero(~np.isfinite(I)))
         if bad:
             msg += f" - {bad} non-finite values"
@@ -1825,6 +1840,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
             self._apply_observable(self.current_ds)
         if domain_of(new) != self._shown_domain:
             self._set_domain(domain_of(new))
+        self._show_resolution()
         self._update_labels()
         self._schedule()
         return True
@@ -1837,6 +1853,107 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         if d.get("observable") != obs:
             d["I"], d["sigma"], d["observable"] = np.asarray(y, float), np.asarray(sig, float), obs
             self._draw_dataset_points(k)
+
+    # ------------------------------------------------------------- q resolution
+    def _res_settings(self, k=None):
+        """Resolution settings of data set ``k`` (None: the current one; without data those of the box)."""
+        if k is None:
+            k = self.current_ds if self.datasets else None
+        if k is None or not 0 <= k < len(self.datasets):
+            return self._res_global
+        return self.datasets[k].setdefault("resolution", default_resolution())
+
+    def resolution_for(self, k=None):
+        """The q resolution of data set ``k`` (None: current / box) as an object of :mod:`pysasfit.core.resolution`, or
+        None (also with SESANS). It is kept while the settings stay the same, so its smearing matrices are reused."""
+        if self.domain(k) == "delta":
+            return None
+        if k is None and self.datasets:
+            k = self.current_ds
+        d = self.datasets[k] if k is not None and 0 <= k < len(self.datasets) else None
+        s = self._res_settings(k)
+        if s["kind"] == "none":
+            return None
+        key, slot = tuple(sorted(s.items())), "g" if d is None else id(d)
+        if self._res_objs.get(slot, (None,))[0] != key:
+            self._res_objs[slot] = (key, build_resolution(s, *((None, None) if d is None else (d["q"], d.get("dq")))))
+        return self._res_objs[slot][1]
+
+    def set_resolution(self, kind=None, k=None, dq=None, **values):
+        """Set the q resolution of data set ``k`` (None: current / without data): ``kind`` ``"none"``, ``"column"`` (σ_q of
+        every point, the 4th column of the data) or ``"relative"`` (constant σ_q/q), and values (``percent``, ``fwhm``).
+        ``dq``: σ_q of every point for a data set that has no such column. ValueError if the data set has none."""
+        if k is None and self.datasets:
+            k = self.current_ds
+        d = self.datasets[k] if k is not None and 0 <= k < len(self.datasets) else None
+        if d is not None and d.get("domain") == "delta":
+            raise ValueError("SESANS data: their resolution is set in the Transform box")
+        if dq is not None:
+            if d is None:
+                raise ValueError("dq belongs to the points of a data set: load data first")
+            dq = np.broadcast_to(np.asarray(dq, float), d["q"].shape).copy()
+        new = {**self._res_settings(k), **values, **({"kind": kind} if kind else {})}
+        have = dq if dq is not None else (d or {}).get("dq")
+        build_resolution(new, None if d is None else d["q"], have)  # raises for impossible settings
+        if dq is not None:
+            d["dq"], d["dq_from_file"] = dq, False
+        if d is None:
+            self._res_global = new
+        else:
+            d["resolution"] = new
+            self._res_objs.pop(id(d), None)
+        self._show_resolution()
+        self._schedule()
+
+    def load_dq(self, path, k=None):
+        """σ_q of data set ``k`` (None: the current one) from the 4th column of a data file, e.g. in a project saved
+        without it: the values at the same q, interpolated for other q. ValueError if the file does not fit."""
+        from ..core.io import load_data
+
+        d = self.datasets[self.current_ds if k is None else k]
+        try:
+            scale = float(self.fit_panel.q_scale.text().replace(",", "."))
+        except ValueError:
+            scale = 1.0
+        q, _I, _s, dq = load_data(path, q_scale=scale)
+        name = os.path.basename(str(path))
+        problem = dq_problem(q, dq)
+        if problem:
+            raise ValueError(f"{name}: {problem}")
+        if d["q"].min() < 0.99 * q.min() or d["q"].max() > 1.01 * q.max():
+            raise ValueError(f"{name} covers q = {q.min():.4g} … {q.max():.4g}, the data set {d['q'].min():.4g} … "
+                             f"{d['q'].max():.4g}: another file, or another unit of q (q × in the Fit panel)?")
+        self.set_resolution("column", k, dq=PointResolution(dq, q=q).sigma(d["q"]))
+
+    def _choose_dq_file(self):
+        fn, _ = QtWidgets.QFileDialog.getOpenFileName(self, "σ_q (4th column) from a data file", "",
+                                                      "Data files (*.dat *.txt *.csv *.*);;All files (*)")  # fmt: skip
+        if fn:
+            try:
+                self.load_dq(fn)
+            except (ValueError, OSError) as exc:
+                self._status(str(exc), error=True)
+
+    def _show_resolution(self):
+        """The settings of the current data set (without data: those of the window) in the box; none for SESANS."""
+        d = self.datasets[self.current_ds] if self.datasets else None
+        self.resolution_box.set_settings(self._res_settings(None), *((d["q"], d.get("dq")) if d is not None else ()))
+        self.resolution_box.setVisible(self.domain(None) != "delta")
+
+    def _resolution_edited(self, *_):
+        new = self.resolution_box.settings()
+        if self.datasets:
+            self.datasets[self.current_ds]["resolution"] = new
+        else:
+            self._res_global = new
+        self._schedule()
+
+    def _resolution_note(self):
+        """Status text of the resolution of the current data set."""
+        if self.mode_combo.currentData() == "S" or self.resolution_for(None) is None:
+            return ""
+        d = self.datasets[self.current_ds] if self.datasets else {}
+        return f" - smeared, {describe(self._res_settings(None), d.get('q'), d.get('dq')).split(', ')[0]}"
 
     # ------------------------------------------------------------- polarised neutrons
     def _pol_settings(self, k=None):
@@ -1898,6 +2015,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         self.transform_box.set_settings(s, self._file_lambda(d))
         if domain_of(s) != self._shown_domain:
             self._set_domain(domain_of(s))
+        self._show_resolution()
         self._update_labels()
 
     def _set_domain(self, new):
@@ -2014,8 +2132,9 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         return "; ".join(notes)
 
     def export_subtracted(self, path=None):
-        """Write the data minus the subtracted contributions (q, I − subtracted, sigma, I) of every data set to text
-        files; ``path``: a file (one data set) or a folder; None asks. Returns the files written."""
+        """Write the data minus the subtracted contributions (q, I − subtracted, sigma, σ_q, I) of every data set to text
+        files; ``path``: a file (one data set) or a folder; None asks. Returns the files written. The 4th column is the
+        q resolution as in every data file (0: not known)."""
         if not self._subtracted:
             self._status("nothing subtracted: tick 'subtract from data' in a contribution or the background tab, with "
                          "data loaded", error=True)  # fmt: skip
@@ -2036,8 +2155,10 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
             fn = path if not os.path.isdir(path) else os.path.join(
                 path, os.path.splitext(os.path.basename(d["name"]))[0] + "_subtracted.dat")
             header = (f"{d['name']} minus {label} (pySASstudio model explorer, values of the model at the time of the "
-                      f"export)\nq I_subtracted sigma I_data")  # fmt: skip
-            np.savetxt(fn, np.column_stack([qd, Is, sd, np.asarray(d["I"], float)]), header=header)
+                      f"export)\nq I_subtracted sigma sigma_q I_data")  # fmt: skip
+            res = self.resolution_for(k)  # as used for the model, in standard deviations
+            np.savetxt(fn, np.column_stack([qd, Is, sd, np.zeros(qd.size) if res is None else res.sigma(qd),
+                                            np.asarray(d["I"], float)]), header=header)  # fmt: skip
             out.append(fn)
         self._status(f"subtracted data written: {', '.join(os.path.basename(f) for f in out)}")
         return out
@@ -2075,7 +2196,8 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         self.clear_data()
         return self.add_dataset(q, I, sigma, name)
 
-    def add_dataset(self, q, I, sigma, name="data", bg=None, transform=None, sesans=None, polarisation=None):
+    def add_dataset(self, q, I, sigma, name="data", bg=None, transform=None, sesans=None, polarisation=None, dq=None,
+                    resolution=None):  # fmt: skip
         """Add a data set (shown with its model curve and fitted together with the others); returns its index.
 
         ``transform``: its transform settings (see :mod:`pysasfit.studio.transform_panel`; default: those shown,
@@ -2083,15 +2205,28 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         ``{"G": (y, sigma), "P": (y, sigma), "lam": wavelengths}`` (I, sigma are those of the transform's observable).
         ``polarisation``: what the data set measures with polarised neutrons (settings of
         :mod:`pysasfit.studio.polarisation_panel`; default: from the file, :func:`pysasfit.studio.polarisation.from_file`,
-        else not polarised).
+        else not polarised). ``dq``: the q resolution of every point (4th column of the file, standard deviation).
+        ``resolution``: how the model is smeared (settings of :mod:`pysasfit.core.resolution_box`; default: with
+        ``dq`` if there is a usable one, else the constant σ_q/q of the data set shown if it has one, else not).
         """
         q, I = np.asarray(q, float), np.asarray(I, float)
         sigma = np.full(q.shape, np.nan) if sigma is None else np.asarray(sigma, float)
+        dq = None if dq is None or sesans else np.broadcast_to(np.asarray(dq, float), q.shape)
         ok = np.isfinite(q) & np.isfinite(I) & (q > 0)
         if not ok.any():
             raise ValueError("no data points with q > 0")
         q, I, sigma = q[ok], I[ok], sigma[ok]
+        dq = None if dq is None else dq[ok]
         domain = "delta" if sesans else "q"
+        cur, usable = self._res_settings(None), not dq_problem(q, dq)
+        if resolution is not None:
+            res = {**default_resolution(), **dict(resolution)}
+            if res["kind"] == "column" and not usable:
+                res["kind"] = "none"
+        elif usable:
+            res = default_resolution("column", fwhm=cur["kind"] == "column" and cur["fwhm"])
+        else:
+            res = dict(cur) if cur["kind"] == "relative" and domain == "q" else default_resolution()
         if sesans:
             sesans = dict(sesans)
             for key in ("G", "P"):
@@ -2119,7 +2254,8 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         if bg is not None and k == self.current_ds:
             self.bg_panel.set_state(bg)
         d = {"q": q, "I": I, "sigma": sigma, "name": os.path.basename(str(name)), "bg": dict(bg or first), "path": str(name),
-             "artist": None, "line": None, "res": None, "domain": domain, "transform": tr, "sesans": sesans}  # fmt: skip
+             "artist": None, "line": None, "res": None, "domain": domain, "transform": tr, "sesans": sesans,
+             "dq": dq, "dq_from_file": os.path.isfile(str(name)), "resolution": res}  # fmt: skip
         if polarisation is None and os.path.isfile(str(name)):
             from .polarisation import from_file
 
@@ -2170,6 +2306,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         self._store_bg()
         d = self.datasets.pop(k)
         self._tr_objs.pop(id(d), None)
+        self._res_objs.pop(id(d), None)
         for key in ("artist", "line", "res", "sub"):
             if d.get(key) is not None:
                 d[key].remove()
@@ -2273,7 +2410,8 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         bg = self.background_of(k)
         return ModelFunction(
             [p.contrib for p in ms], scales=[p.scale_row.value for p in ms], active=active,
-            transform=self.transform_for(k), polarisation=self.polarisation_for(k), **background_kwargs(bg),
+            transform=self.transform_for(k), polarisation=self.polarisation_for(k), resolution=self.resolution_for(k),
+            **background_kwargs(bg),
         )  # fmt: skip
 
     def overrides_for(self, k):
@@ -2588,6 +2726,19 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
             kw["per_decade"] = int(s["per_decade"])
         return call("make_transform", kind, **kw)
 
+    def _resolution_code(self, k=None, dq="dq", q="q_data"):
+        """``PointResolution(...)`` of data set ``k`` (None: current / box) as code, or None. ``dq``, ``q``: names of the
+        variables with the 4th column and q of the data."""
+        from ..core.pycode import Code, call
+
+        r = self.resolution_for(k)
+        if r is None:
+            return None
+        kw = {"q": Code(q)} if r.q is not None else {}
+        if r.fwhm:
+            kw["fwhm"] = True
+        return call("PointResolution", Code(dq) if r.q is not None else r.dq, **kw)
+
     def _python_snippet(self):
         ms = self.models()
         lines = ["from pysasfit.studio import ModelFunction, ScatteringContribution"]
@@ -2618,6 +2769,10 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         ps = self._pol_settings(None)
         if ps:
             bg += f", polarisation={ps!r}"
+        rc = self._resolution_code(None)
+        if rc is not None:
+            lines[0:0] = ["from pysasfit.core.resolution import PointResolution"]
+            bg += f", resolution={rc}"
         lines += ["", f"model = ModelFunction([{names}], scales=[{scales}], {bg})", "I = model(q)"]
         return "\n".join(lines)
 
@@ -2670,14 +2825,12 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         sc.add(*body)
         while sc.body and not sc.body[-1].strip():
             sc.body.pop()
-        # the curve of the plot
+        # the curve of the plot; smeared with the 4th column of a data set, it needs the data and comes after them
+        cur = self.current_ds if self.datasets else None
+        res_cur = self._resolution_code(cur)
+        after_data = res_cur is not None and self._res_settings(cur)["kind"] == "column"
         lo, hi = float(self.qmin.text()), float(self.qmax.text())
         n = self.npoints.value()
-        if self._shown_domain == "delta":
-            sc.comment(f"the curve of the plot (spin-echo lengths in {LENGTH_OF_Q_UNIT.get(self.units.currentText(), '')})")
-        else:
-            sc.comment(f"the curve of the plot (q in {self.units.currentText()})")
-        sc.add(f"q = np.{'geomspace' if self.logx.isChecked() else 'linspace'}({lit(lo)}, {lit(hi)}, {n})")
         bg = self.background_of(None)
         mkw = dict(scales=[p.scale_row.value for p in ms], **_background_code_kwargs(bg))
         if not all(p.enabled() for p in ms):
@@ -2686,7 +2839,6 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         for k, d in enumerate(self.datasets):
             if d.get("sesans") and self._file_lambda(d) is not None:
                 lam_vars[k] = (f"lam{k + 1}", f"q{k + 1}")
-        cur = self.current_ds if self.datasets else None
         tr = self._transform_code(None, *(lam_vars.get(cur, (None, None))))
         if tr is not None:
             sc.imp("from pysasfit.studio.hankel import make_transform")
@@ -2696,31 +2848,45 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         ps = self._pol_settings(cur)
         if ps:  # polarised neutrons: what the data set measures (studio.polarisation)
             mkw["polarisation"] = Code(repr(ps))
-        sc.add(call("model = ModelFunction", Code("[" + ", ".join(names) + "]"), **mkw))
+        if res_cur is not None:
+            sc.imp("from pysasfit.core.resolution import PointResolution")
+            mkw["resolution"] = Code(f"model{cur + 1}.resolution" if after_data else res_cur)
         mode = self.mode_combo.currentData()
-        if mode == "S":
-            p = self.current_panel()
-            i = ms.index(p) if p in ms else 0
-            sc.add(f"I = np.asarray({names[i]}.sq.evaluate_p(q, {names[i]}.sq_p), float)   # structure factor S(q) of {names[i]}")
-            ylabel = "S(q)"
-        elif mode == "P":
-            sc.add("",
-                   "def without_structure_factor(c, q):",
-                   "    sq, c.sq = c.sq, None",
-                   "    try:",
-                   "        return c.intensity(q)",
-                   "    finally:",
-                   "        c.sq = sq",
-                   "",
-                   "# P(q): the contributions without their structure factors",
-                   "I = sum(s * without_structure_factor(c, q) for s, c in zip(model.scales, model.contributions))",
-                   *(["I = I * model.particle_factor(q)   # correction factor C(q) on the whole model"]
-                     if bg["bg_corr"] and bg["bg_corr_target"] == "all" else []),
-                   "I = I + model.background_intensity(q)   # background (times its correction factor)")
-            ylabel = "P(q)"
-        else:
-            sc.add("I = model(q)")
-            ylabel = "I(q)"
+        ylabel = {"S": "S(q)", "P": "P(q)"}.get(mode, "I(q)")
+
+        def add_curve():
+            if self._shown_domain == "delta":
+                sc.comment(f"the curve of the plot (spin-echo lengths in {LENGTH_OF_Q_UNIT.get(self.units.currentText(), '')})")
+            else:
+                sc.comment(f"the curve of the plot (q in {self.units.currentText()})")
+            sc.add(f"q = np.{'geomspace' if self.logx.isChecked() else 'linspace'}({lit(lo)}, {lit(hi)}, {n})")
+            sc.add(call("model = ModelFunction", Code("[" + ", ".join(names) + "]"), **mkw))
+            if mode == "S":
+                p = self.current_panel()
+                i = ms.index(p) if p in ms else 0
+                sc.add(f"I = np.asarray({names[i]}.sq.evaluate_p(q, {names[i]}.sq_p), float)   # structure factor S(q) of {names[i]}")
+            elif mode == "P":
+                sc.add("",
+                       "def without_structure_factor(c, q):",
+                       "    sq, c.sq = c.sq, None",
+                       "    try:",
+                       "        return c.intensity(q)",
+                       "    finally:",
+                       "        c.sq = sq",
+                       "",
+                       "# P(q): the contributions without their structure factors",
+                       *(["x, W = model.smearing(q)   # q resolution",
+                          "I = W @ sum(s * without_structure_factor(c, x) for s, c in zip(model.scales, model.contributions))"]
+                         if res_cur is not None else
+                         ["I = sum(s * without_structure_factor(c, q) for s, c in zip(model.scales, model.contributions))"]),
+                       *(["I = I * model.particle_factor(q)   # correction factor C(q) on the whole model"]
+                         if bg["bg_corr"] and bg["bg_corr_target"] == "all" else []),
+                       "I = I + model.background_intensity(q)   # background (times its correction factor)")
+            else:
+                sc.add("I = model(q)")
+
+        if not after_data:
+            add_curve()
         plot = ["fig, ax = plt.subplots()", f"ax.plot(q, I, label={ylabel!r})"]
         if self.datasets:
             sc.imp("from pysasfit.core.io import load_data")
@@ -2741,15 +2907,22 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
                            f"q{j}, I{j}, s{j}, lam{j} = q{j}[ok], I{j}[ok], s{j}[ok], lam{j}[ok]")
                 elif d.get("path") and os.path.isfile(d["path"]) and not d.get("sesans"):
                     qs = d.get("q_scale", 1.0)
-                    sc.add(f"q{k + 1}, I{k + 1}, s{k + 1}, *_ = load_data({path_lit(d['path'])}"
+                    with_dq = self._res_settings(k)["kind"] == "column" and d.get("dq_from_file")
+                    sc.add(f"q{k + 1}, I{k + 1}, s{k + 1}, {f'dq{k + 1}' if with_dq else '*_'} = load_data({path_lit(d['path'])}"
                            + (f", q_scale={lit(qs)})" if qs != 1.0 else ")"))
                     sc.add(f"ok = np.isfinite(q{k + 1}) & np.isfinite(I{k + 1}) & (q{k + 1} > 0)",
                            f"q{k + 1}, I{k + 1}, s{k + 1} = q{k + 1}[ok], I{k + 1}[ok], s{k + 1}[ok]")
+                    if with_dq:
+                        sc.add(f"dq{k + 1} = dq{k + 1}[ok]   # 4th column: the q resolution")
+                    elif self._res_settings(k)["kind"] == "column":
+                        sc.add(f"dq{k + 1} = {lit(d['dq'])}   # the q resolution, from another file")
                 else:
                     sc.add(f"# {d['name']}: no file (from a project); the values as stored",
                            f"q{k + 1} = {lit(d['q'])}", f"I{k + 1} = {lit(d['I'])}", f"s{k + 1} = {lit(d['sigma'])}")
                     if k in lam_vars:
                         sc.add(f"lam{k + 1} = {lit(np.asarray(d['sesans']['lam'], float))}")
+                    if self._res_settings(k)["kind"] == "column":
+                        sc.add(f"dq{k + 1} = {lit(d['dq'])}   # the q resolution")
                 bgk = self.background_of(k)
                 kw = dict(scales=[p.scale_row.value for p in ms], **_background_code_kwargs(bgk))
                 active = [p.active_for(k, len(self.datasets)) for p in ms]
@@ -2761,8 +2934,14 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
                     kw["transform"] = Code(trk)
                 if d.get("polarisation"):
                     kw["polarisation"] = Code(repr(d["polarisation"]))
+                rc = self._resolution_code(k, f"dq{k + 1}", f"q{k + 1}")
+                if rc is not None:
+                    sc.imp("from pysasfit.core.resolution import PointResolution")
+                    kw["resolution"] = Code(rc)
                 sc.add(call(f"model{k + 1} = ModelFunction", Code("[" + ", ".join(names) + "]"), **kw))
                 plot.append(f"ax.errorbar(q{k + 1}, I{k + 1}, s{k + 1}, fmt='o', ms=3, label={d['name']!r})")
+            if after_data:
+                add_curve()
             self.fit_panel.python_fit_code(sc, len(self.datasets))
             for k in range(len(self.datasets)):
                 plot.append(f"ax.plot(q{k + 1}, model{k + 1}(q{k + 1}), '-', label='model {k + 1}')")
@@ -2791,6 +2970,8 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
             return
         q, I = self._last
         head = [self._python_snippet(), "", f"q ({self.units.currentText()})    I(q)"]
+        if self.datasets and self._resolution_code(None) is not None and self._res_settings(None)["kind"] == "column":
+            head[1:1] = [f"(q_data, dq: q and the 4th column of {self.datasets[self.current_ds]['name']})"]
         try:
             np.savetxt(fn, np.column_stack([q, I]), header="\n".join(head), fmt="%.8g")
             self._status(f"saved {fn}")

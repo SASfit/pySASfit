@@ -9,3 +9,9 @@ img.card-icon {
   float: left;
   margin: 0.15rem 0.75rem 0.25rem 0;
 }
+
+/* Read the Docs theme: cells of a table are not wrapped, a wide table is cut off at the edge of the text */
+.wy-table-responsive table td,
+.wy-table-responsive table th {
+  white-space: normal;
+}

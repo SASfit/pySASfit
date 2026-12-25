@@ -47,6 +47,7 @@ pip install -e ".[gui,fit,export]"  # + studio: optional optimisers (nlopt, bump
 pip install -e ".[gui,sasred]"  # + pySASred: SANS reduction (h5py, pyyaml)
 pip install -e ".[gui,toolbox]"  # + pyTOOLbox: HDF5 viewer and metadata lister (h5py, openpyxl)
 pip install -e ".[gui,scatter]"  # + pySCAtter: mpmath for the excluded-volume chain (h5py for 2D NXcanSAS data)
+pip install -e ".[gui,pore,pore-analysis]"  # + pyPOREsas: 3D panel; PoreSpy for the mercury curve and pore sizes of the 3D model
 pip install -e .                # library only (numpy, scipy)
 pip install -e ".[docs]"        # Sphinx, MyST and the theme, to build this documentation
 ```
@@ -97,10 +98,20 @@ Both are optional; without them every tool computes the same results with NumPy/
 |---|---|
 | `pysasfit-gui [datafile \| project.pysasfit]` | all tools as tabs of one window ({doc}`launcher`) |
 | `pysasfit-sasred [raw-data folder]` | pySASred, SANS data reduction |
-| `pysasfit-toolbox [file.hdf …]` | pyTOOLbox, HDF5 viewer and metadata lister |
+| `pysasfit-toolbox [file.hdf …]` | pyTOOLbox, HDF5 viewer, metadata lister, merging of curves, 1D and 2D data |
 | `pysasfit-sldprofile [datafile \| project.pysasfit]` | SLD profile |
 | `pysasfit-inversion [datafile \| project.pysasfit]` | size distribution / p(r) |
 | `pysasfit-oz` | Ornstein–Zernike tabs |
+| `pysasfit-morph [datafile …]` | pySASmorph, 3D morphologies from I(q) |
+| `pysasfit-scatter` | pySCAtter, scattering patterns of particles and ordered structures |
+| `pysasfit-seb [datafile]` | pySEBpolymers, form factors of linked sub-units |
+| `pysasfit-atsas [datafile …]` | pyATsas, the ATSAS programs (installed separately) |
+| `pysasfit-density [datafile …]` | pyDENsity, electron-density maps with DENSS (installed separately) |
+| `pysasfit-densitymulti [datafile …]` | pyDENSSmulti, 3D maps from several contrasts |
+| `pysasfit-sld [formula -d density]` | pySLDcalculator; with a formula or sequence the values on the command line ({doc}`sld/index`) |
+| `pysasfit-scout-gui [datafile]` | pySASscout, model search; `pysasfit-scout datafile` on the command line ({doc}`scout/index`) |
+| `pysasfit-cad [model.stl \| model.step]` | pyCADsas; `info`, `calc`, `pattern`, … on the command line ({doc}`cad/index`) |
+| `pysasfit-pore [series.pores \| datafile …]` | pyPOREsas, porosity from the invariant and contrast variation ({doc}`pore/index`) |
 | `pysasfit-explorer [ff_sphere]` | studio model explorer with fit panel (also `pysasfit-studio explore`) |
 | `pysasfit-studio` | studio command line (`list`, `search`, `info`, `eval`, `tree`, `status`, `new-plugin`, ...) |
 | `python run_gui.py [datafile]` | the launcher without installing (finds `./src` itself) |

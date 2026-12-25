@@ -216,5 +216,5 @@ button writes the transform and the `load_sesans` call of every SESANS data set.
 ## Not yet
 
 - a fit box for the thickness in the explorer (the engine can fit `transform.thickness`);
-- a wavelength distribution for MSAS, and the resolution (dq) together with MSAS in the explorer;
+- a wavelength distribution for MSAS;
 - a native port of SASfit's BESTLIME (usable now through sasfit_hankel).

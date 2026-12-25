@@ -7,9 +7,11 @@ data file moves.  The SASfit installation is *not* stored (it is a property of t
 
 from __future__ import annotations
 
+import copy
 import json
 import math
 import os
+import re
 
 import numpy as np
 
@@ -117,6 +119,7 @@ def to_dict(ex):
         "datasets": [], "current_ds": ex.current_ds,
         "transform": _tr(getattr(ex, "_tr_global", None)),
         "polarisation": getattr(ex, "_pol_global", None),
+        "resolution": dict(getattr(ex, "_res_global", None) or {"kind": "none"}),
         "overrides": {str(k): v for k, v in ex.overrides.items()},
     }  # fmt: skip
     ex._store_bg()
@@ -129,6 +132,11 @@ def to_dict(ex):
             item["transform"] = _tr(dt["transform"])
         if dt.get("polarisation"):  # polarised neutrons (studio.polarisation)
             item["polarisation"] = dict(dt["polarisation"])
+        if dt.get("dq") is not None:  # the q resolution of the points (4th column of the file)
+            item["dq"] = [_num(v) for v in dt["dq"]]
+            item["dq_from_file"] = bool(dt.get("dq_from_file"))
+        if dt.get("resolution"):  # how the model is smeared with it; projects without it: not at all
+            item["resolution"] = dict(dt["resolution"])
         ses = dt.get("sesans")
         if ses:
             item["domain"] = "delta"
@@ -162,12 +170,46 @@ def save(ex, path):
     return path
 
 
+def _current_parameter_names(d):
+    """Project ``d`` with the present names of the parameters that were renamed since it was written
+    (:data:`.functions.RENAMED_PARAMETERS`): the parameter rows, the distributed parameter, the fit addresses and the
+    constraint, prior and link texts. Without this a value under its old name is ignored and the default is used.
+    Returns ``d`` itself if nothing was renamed, else a changed copy."""
+    from .functions import renamed_parameters
+
+    n, copied = len(d["contributions"]), False
+    for i in range(n):
+        for role in ROLES:
+            for old, new in renamed_parameters(d["contributions"][i].get(role) or "").items():
+                rows = d["contributions"][i]["parameters"].get(role, {})
+                if old not in rows or new in rows:
+                    continue  # written with the present name
+                if not copied:
+                    d, copied = copy.deepcopy(d), True
+                c = d["contributions"][i]
+                c["parameters"][role] = {new if k == old else k: v for k, v in c["parameters"][role].items()}
+                if role == "ff" and c.get("distributed") == old:
+                    c["distributed"] = new
+                a_old, a_new = f"{i}.{role}.{old}", f"{i}.{role}.{new}"
+                f = d.setdefault("fit", {})
+                f["local"] = [a_new if a == a_old else a for a in f.get("local", [])]
+                d["overrides"] = {k: {a_new if a == a_old else a: v for a, v in ov.items()}
+                                  for k, ov in (d.get("overrides") or {}).items()}
+                # labels (c2.ff.R, with one contribution also ff.R) and identifiers (c2_ff_R) in the texts
+                pre = rf"(?:c{i + 1}[._]){'?' if n == 1 else ''}{role}[._]"
+                for key in ("constraints", "priors", "links"):
+                    if f.get(key):
+                        f[key] = re.sub(rf"(?<![\w.])({pre}){re.escape(old)}(?!\w)", rf"\g<1>{new}", f[key])
+    return d
+
+
 def load_dict(ex, d):
     """Rebuild the session of explorer ``ex`` from a dictionary written by :func:`to_dict`."""
     if d.get("format") != FORMAT:
         raise ValueError("not a pySASfit studio project file")
     if int(d.get("version", 1)) > VERSION:
         raise ValueError(f"the project was written by a newer version (format {d['version']})")
+    d = _current_parameter_names(d)
     pl = d.get("plot", {})
     if "integration" in d:
         ex.integration = {**ex.integration, **d["integration"]}
@@ -213,6 +255,8 @@ def load_dict(ex, d):
         ex._tr_global.update(d["transform"])
     if hasattr(ex, "_pol_global"):
         ex._pol_global = d.get("polarisation")
+    if hasattr(ex, "set_resolution"):
+        ex._res_global = {**ex._res_global, "kind": "none", **(d.get("resolution") or {})}
     for dt in sets:
         ses = None
         if dt.get("sesans"):
@@ -224,7 +268,12 @@ def load_dict(ex, d):
             kw = {"transform": dt.get("transform"), "sesans": ses}
         if dt.get("polarisation"):
             kw["polarisation"] = dt["polarisation"]
+        if hasattr(ex, "set_resolution"):  # projects from before 2026-12-25 have no resolution: their fits were not smeared
+            kw["dq"] = nan(dt["dq"]) if dt.get("dq") else None
+            kw["resolution"] = dt.get("resolution") or {"kind": "none"}
         ex.add_dataset(nan(dt["q"]), nan(dt["I"]), nan(dt["sigma"]), dt.get("name", "data"), bg=dt.get("bg"), **kw)
+        if dt.get("dq"):
+            ex.datasets[-1]["dq_from_file"] = bool(dt.get("dq_from_file"))
     if sets:
         ex.current_ds = 0
         if sets[0].get("bg") is None:      # version 1: the background rows hold that of the one data set

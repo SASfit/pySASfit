@@ -13,7 +13,7 @@ Fast start: the launcher only creates the tabs. A tool is imported and built whe
 needed -- its tab is opened, it is detached, a project of it is opened, Alt+n -- and its last
 session is restored then. Nothing is recalculated or rescanned at the start: the tools show the
 inputs of the last session and calculate when their button is pressed (pySASred reads the last
-raw-data folder on Rescan, pySCAtter on Calculate 2D, pySEBpolymers on Calculate, pySASmorph on
+raw-data folder on Rescan, pySCAtter on Calculate 2D, pySEBpolymers and pyPOREsas on Calculate, pySASmorph on
 Correlations, pySASstudio on Calculate, pySASscout on Search); pyATsas and pyDENsity show the installation found by the
 last search (Search again searches, see :mod:`pysasfit.core.installcache`).
 
@@ -61,6 +61,7 @@ TOOLS = [
     ("pySLDcalculator", "pysasfit.sld.gui", "MainWindow"),
     ("pySASscout", "pysasfit.scout.gui", "MainWindow"),
     ("pyCADsas", "pysasfit.cad.gui", "MainWindow"),
+    ("pyPOREsas", "pysasfit.pore.gui", "MainWindow"),
     ("pyTOOLbox", "pysasfit.toolbox.gui", "MainWindow"),
 ]
 
@@ -68,7 +69,7 @@ TOOLS = [
 _TOOL_KEYS = {"pySLDprofile": "sldprofile", "pyINVersion": "inversion", "pyOZsolver": "oz",
              "pySASred": "sasred", "pyTOOLbox": "toolbox", "pySCAtter": "scatter", "pySEBpolymers": "seb", "pyATsas": "atsas",
              "pyDENsity": "density", "pyDENSSmulti": "densitymulti", "pySASscout": "scout", "pyCADsas": "cad",
-             "pySLDcalculator": "sld"}
+             "pySLDcalculator": "sld", "pyPOREsas": "pore"}
 
 # tab title -> logo bundle name (pysasfit.resources)
 # (the tab titles are the tool names of the logo bundle; other titles may name their logo here)
@@ -98,6 +99,7 @@ _TOOL_INFO = {
     "pySASscout": "model search: proposes and ranks form factor, size distribution and structure factor (also "
                   "mixtures) for a measured curve, with AICc/BIC, Akaike weights and warnings",
     "pyCADsas": "scattering from CAD models (STL, STEP): 3D view, orientation-averaged I(q) and 2D patterns with Wuttke's exact polyhedron form factor",
+    "pyPOREsas": "open and closed porosity from the scattering invariant and SANS contrast variation, 3D pore structure",
     "pyTOOLbox": "small helpful tools: HDF5 viewer, metadata lister, merging of reduced curves, 2D data (masks, averages, sums), 1D data arithmetic",
 }
 
