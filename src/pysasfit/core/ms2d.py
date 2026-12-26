@@ -9,11 +9,14 @@ link everything that is measured in the small-angle limit (small phase shifts; S
 
 * measured pattern: I_meas <-> S(r) = c [exp(phi) - 1], c = 1 (data divided by the transmission of the direct beam,
   "transmission") or exp(-tau) (per neutron that is not absorbed, "incident"); inverse phi = ln(1 + S/c)
-* SESANS with the spin-echo length delta along the direction chi: ln P = phi(delta, chi) - phi(0)
+* SESANS with the spin-echo length delta along the direction chi: ln P = phi(delta, chi) - phi(0). A detector of limited size
+  truncates the Hankel transform at q_max = 4 pi/lambda sin(theta_max/2): Kohlbrecher & Studer, J. Appl. Cryst. 50 (2017) 1395, for
+  weak scattering. In general the multiply scattered intensity, with the direct beam, is what is truncated: Kusmin, Bouwman,
+  van Well & Pappas, Nucl. Instrum. Methods A 856 (2017) 119, eq. C.24; here also for rectangular detectors and textured samples
 
 Patterns are handled in polar coordinates, I(q, psi) with I(-q) = I(q): a Fourier series in psi (even orders n) and a
-Hankel transform of order n for every coefficient (FFTLog, :func:`scipy.fft.fht`). A logarithmic q grid covers the many
-decades that a square grid cannot.
+Hankel transform of order n for every coefficient (:func:`pysasfit.core.hankel.on_grid`; FFTLog by default, :data:`METHOD`). A
+logarithmic q grid covers the many decades that a square grid cannot.
 
 Arrays ``I``: shape (k.size, n_psi) for the angles psi_j = 180 deg * j/n_psi from q_x towards q_y; ``k`` logarithmic.
 q in 1/nm, I in 1/cm, wavelength in nm, thickness in cm, lengths in nm (or 1/Å, 1/cm, Å, cm, Å).
@@ -22,16 +25,19 @@ q in 1/nm, I in 1/cm, wavelength in nm, thickness in cm, lengths in nm (or 1/Å,
 from __future__ import annotations
 
 import numpy as np
-from scipy.fft import fht
 
-__all__ = ["log_grid", "psi_grid", "transform", "multiple_pattern", "single_pattern", "extend", "sesans_log_p",
-           "sesans_polarisation", "polar_map", "at", "angular_tail"]
+from .hankel import near_zero, on_grid, reciprocal
+
+__all__ = ["log_grid", "psi_grid", "transform", "multiple_pattern", "single_pattern", "extend", "sesans_log_p", "sesans_missed",
+           "sesans_polarisation", "polar_map", "at", "angular_tail", "isotropic", "steep", "start", "total", "EDGE"]
 
 NORMS = ("transmission", "incident")
+METHOD = "fftlog"                                              # strategy of the transforms ("filon": slower, for checks)
 
 
-#: the grid goes this far below and above the q range of the data; FFTLog is periodic, so its ends are not usable
-BELOW, ABOVE = 1e4, 1e3
+#: the grid goes this far below and above the q range of the data; FFTLog is periodic, so its ends are not usable. With these values
+#: the error at r = 0.1/q_max is about 1e-7 of F(0) (1e3 instead of 1e5: 1e-2)
+BELOW, ABOVE = 1e4, 1e5
 
 
 def log_grid(q_min, q_max, n=1024):
@@ -39,21 +45,36 @@ def log_grid(q_min, q_max, n=1024):
     return np.geomspace(q_min / BELOW, q_max * ABOVE, n)
 
 
+def _far(k, D):
+    """D(q) continued as q^-4 far above the data (cusp of the transformed function at r = 0)."""
+    j = int(np.searchsorted(k, 3 * k[-1] / ABOVE))
+    D[j:] = D[j] * (k[j] / k[j:, None]) ** 4
+    return D
+
+
 def _forward(k, f):
-    """(r, F, F(0)) as :func:`transform`; at r far below 1/q_max, where the periodic FFTLog fails, F = F(0) - const r^2."""
+    """(r, F, F(0)) as :func:`transform`, with :func:`pysasfit.core.hankel.near_zero`."""
     r, F = transform(k, f)
-    F0 = _zero(k, f)
-    j = int(np.searchsorted(r, 0.1 * ABOVE / k[-1]))
-    F[:j] = F0 - (F0 - F[j]) * (r[:j, None] / r[j]) ** 2
+    F0 = total(k, f)
+    F = near_zero(r, F, F0, 0.1 * ABOVE / k[-1])
     return r, np.minimum(F, F0) if np.all(f >= 0) else F, F0
 
 
 def _backward(k, g):
-    """(2 pi)^2 times the transform of g(r) on the q grid ``k``; far above the data as q^-4 (cusp of g at r = 0)."""
-    _k, D = transform(1.0 / k[::-1], g)
-    j = int(np.searchsorted(k, 3 * k[-1] / ABOVE))
-    D[j:] = D[j] * (k[j] / k[j:, None]) ** 4
-    return (2 * np.pi) ** 2 * D
+    """(2 pi)^2 times the transform of g(r) on the q grid ``k``, with :func:`_far`."""
+    _k, D = transform(reciprocal(k), g)
+    return (2 * np.pi) ** 2 * _far(k, D)
+
+
+def isotropic(k, f, back=False):
+    """Transforms of isotropic functions, one in every column of ``f(k)``: (r, F, F(0)) with F = 1/(2 pi) int f J0(q r) q dq on the
+    reciprocal grid r, or, with ``back``, D(k) = 2 pi int f(r) J0(q r) r dr for ``f`` on that grid."""
+    if back:
+        _k, D = on_grid(reciprocal(k), f.T, np.zeros(f.shape[1], int))
+        return _far(k, 2 * np.pi * D.T)
+    r, F = on_grid(k, f.T, np.zeros(f.shape[1], int))
+    F0 = np.trapezoid(k[:, None] ** 2 * f, np.log(k), axis=0) / (2 * np.pi)
+    return r, near_zero(r, F.T / (2 * np.pi), F0, 0.1 * ABOVE / k[-1]), F0
 
 
 def psi_grid(n):
@@ -72,22 +93,18 @@ def _check(k, f):
 
 
 def transform(k, f):
-    """(r, F) with F(r, chi) = 1/(2 pi)^2 int f(q, psi) cos(q.r) d^2q; r = 1/k in increasing order.
+    """(r, F) with F(r, chi) = 1/(2 pi)^2 int f(q, psi) cos(q.r) d^2q; r = :func:`pysasfit.core.hankel.reciprocal` of k.
 
     The same function with r for q, times (2 pi)^2, is the inverse."""
-    k, f, dln = _check(k, f)
-    r = 1.0 / k[::-1]
-    c = np.fft.rfft(f, axis=1)                                 # order n = 2 m
-    out = np.empty_like(c)
-    for m in range(c.shape[1]):
-        a = (k * c[:, m])
-        g = fht(a.real, dln, 2 * m, offset=0.0) + 1j * fht(a.imag, dln, 2 * m, offset=0.0)
-        out[:, m] = (-1) ** m * g / r / (2 * np.pi)
-    return r, np.fft.irfft(out, f.shape[1], axis=1)
+    k, f, _dln = _check(k, f)
+    c = np.fft.rfft(f, axis=1)
+    m = np.arange(c.shape[1])                                  # order n = 2 m
+    r, g = on_grid(k, c.T, 2 * m, METHOD)
+    return r, np.fft.irfft(g.T * (-1.0) ** m / (2 * np.pi), f.shape[1], axis=1)
 
 
-def _zero(k, f):
-    """phi(0)/(lambda^2 t): exact integral on the logarithmic grid."""
+def total(k, f):
+    """phi(0)/(lambda^2 t) of the pattern ``f``: exact integral on the logarithmic grid."""
     return float(np.trapezoid(k**2 * f.mean(1), np.log(k)) / (2 * np.pi))
 
 
@@ -206,6 +223,30 @@ def polar_map(qx, qy, I, n_q=60, n_psi=36, passes=3, max_gap=30.0):
     return qc[rows], M
 
 
+def steep(k, q, I):
+    """The columns of ``I(q)`` at the points ``k``: log-log interpolation where a column is positive, otherwise linear in ln q; constant
+    outside the points."""
+    x, y = np.log(k), np.log(q)
+    return np.array([np.exp(np.interp(x, y, np.log(c))) if np.all(c > 0) else np.interp(x, y, c) for c in I.T]).T
+
+
+def start(composite, norm, lt):
+    """Start values for a pattern or curve whose *single* scattering is known below its first point, but not what the instrument would
+    have measured there: (rho, factor). ``composite(rho)`` = (k, f) with the measured data times ``rho`` as single scattering above the
+    first point and the known part below it. The single scattering at large q is exp(-tau) of data divided by the transmission of the
+    direct beam, tau being the integral over everything; ``factor`` is measured/single scattering, averaged over q."""
+    rho, tau = 1.0, 0.0
+    for _ in range(12):
+        tau = min(lt * total(*composite(rho)), 8.0)
+        if norm != "transmission":
+            break
+        rho, old = np.sqrt(rho * np.exp(-tau)), rho
+        if abs(rho / old - 1) < 0.01:
+            break
+    tau = max(tau, 1e-9)
+    return float(rho), float(np.expm1(tau) / tau if norm == "transmission" else -np.expm1(-tau) / tau)
+
+
 def extend(q, M, k, n_psi=64, low="constant", porod_from=None):
     """Map ``M(q, psi)`` (background subtracted) -> values on the grid ``k`` of :func:`log_grid`.
 
@@ -237,9 +278,7 @@ def extend(q, M, k, n_psi=64, low="constant", porod_from=None):
         top[-2:] = True
     out[hi] = np.mean(M[top] * q[top, None] ** 4, axis=0) / k[hi, None] ** 4
     if isinstance(low, tuple):
-        ql, Il = np.asarray(low[0], float), np.asarray(low[1], float)
-        for s in range(n_psi):
-            out[lo, s] = np.interp(lk[lo], np.log(ql), Il[:, s])
+        out[lo] = steep(k[lo], np.asarray(low[0], float), np.asarray(low[1], float))
     elif low == "constant":
         n = 2 * np.arange(c.shape[1])
         out[lo] = np.fft.irfft(c[0] * (k[lo, None] / q[0]) ** n * n_psi, n_psi, axis=1)
@@ -258,34 +297,151 @@ def sesans_log_p(k, I, delta, chi, wavelength=1.0, thickness=1.0):
     return lt * np.minimum(at(r, F, np.asarray(delta, float), np.radians(chi)) - F0, 0.0)
 
 
-def sesans_polarisation(k, I, delta, chi, wavelength, thickness, acceptance, n=400):
-    """P(delta) with a rectangular detector: ``acceptance`` = half angles (along chi, across chi) [rad] around the beam.
+#: half width of the blurred edge of a SESANS detector, relative to its largest angle (:func:`sesans_missed`)
+EDGE = 0.1
 
-    Multiply scattered neutrons are counted where they arrive, so the acceptance acts on the *multiple* scattering
-    pattern. ``delta`` and ``wavelength``: arrays of the same length (time of flight) or one wavelength."""
-    k, I, _d = _check(k, I)
-    delta, lam = np.broadcast_arrays(np.atleast_1d(np.asarray(delta, float)), np.asarray(wavelength, float))
-    out = np.empty(delta.size)
-    for L in np.unique(lam):
-        m = lam == L
-        y, tau = multiple_pattern(k, I, L, thickness, "incident")
-        qa, qc = (2 * np.pi / L * np.sin(a) for a in acceptance)
-        lt = L**2 * thickness
-        # strip integral over the direction across chi
-        x = np.concatenate([[0.0], np.geomspace(min(1e-3 / delta[m].max(), 1e-4 * qa), qa, n)])
-        t = np.concatenate([[0.0], np.geomspace(1e-6 * qc, qc, n)])
-        X, Y = np.meshgrid(x, t, indexing="ij")
-        q = np.maximum(np.hypot(X, Y), k[0])
-        s = np.zeros(X.shape)
-        for sign in (1, -1):
-            s += at(k, y, q, np.arctan2(sign * Y, X) + np.radians(chi))
-        J = np.trapezoid(s, t, axis=1)                         # int over both halves
-        d = delta[m][:, None]
-        # int J cos(x d) dx, J linear in every interval
-        b = np.diff(J) / np.diff(x)
-        F = lambda xx, JJ: JJ * np.sin(xx * d) / d  # noqa: E731, B023
-        c = np.sum(F(x[1:], J[1:]) - F(x[:-1], J[:-1]) + b * (np.cos(x[1:] * d) - np.cos(x[:-1] * d)) / d**2, axis=1)
-        f = 2 * lt / (2 * np.pi) ** 2
-        out[m] = (np.exp(-tau) + f * c) / (np.exp(-tau) + f * np.trapezoid(J, x))
-    return out
 
+def _harmonics(f):
+    """Complex c with f(q, chi + a) + f(q, chi - a) = 2 sum_m Re[c[:, m] exp(2 i m chi)] cos(2 m a)."""
+    n = f.shape[1]
+    c = np.fft.rfft(f, axis=1) / n
+    m = np.arange(c.shape[1])
+    return c * np.where((m == 0) | ((n % 2 == 0) & (m == n // 2)), 1.0, 2.0)
+
+
+def _multiple_harmonics(k, I, F, F0, lts, k_min, n=10):
+    """Function lt -> (k, c k^4) above ``k_min``: harmonics of the multiple scattering per neutron not absorbed, for lambda^2 t = lt.
+    With many different ``lts`` (time of flight) interpolated between ``n`` Chebyshev points, because it depends smoothly on lt."""
+    a = max(int(np.searchsorted(k, k_min)) - 2, 0)
+    k4 = k[a:, None] ** 4
+
+    def exact(lt):
+        phi = lt * F
+        y = I + _backward(k, np.expm1(phi) - phi) / lt
+        return np.exp(-lt * F0) * _harmonics(y[a:]) * k4
+
+    lts = np.unique(lts)
+    if lts.size <= n:
+        table = {lt: exact(lt) for lt in lts}
+        return k[a:], table.__getitem__
+    z = np.cos(np.pi * (np.arange(n) + 0.5) / n)
+    x = 0.5 * (lts[0] + lts[-1]) + 0.5 * (lts[-1] - lts[0]) * z
+    w = (-1.0) ** np.arange(n) * np.sin(np.pi * (np.arange(n) + 0.5) / n)      # barycentric weights
+    table = np.array([exact(v) for v in x])
+
+    def between(lt):
+        d = lt - x
+        if np.any(d == 0):
+            return table[int(np.flatnonzero(d == 0)[0])]
+        v = w / d
+        return np.tensordot(v / v.sum(), table, axes=1)
+
+    return k[a:], between
+
+
+def _outside(sz, sy, edge, top, orders):
+    """Quadrature over what a detector misses, in units of 2 pi/wavelength: nodes x along the spin-echo length, |q| and weights
+    (x, u) of the integral across it, and cos(2 m angle). ``sz``, ``sy``: half sizes of a rectangle; sy = 0: circle of radius sz."""
+    w = min(max(edge, 1e-4), 0.9)
+    T = lambda v: np.clip((1 + w - v) / (2 * w), 0, 1)  # noqa: E731 -- share of the neutrons that hit the detector
+    g, gw = np.polynomial.legendre.leggauss(6)
+    # trapezoidal rule along x: fine just outside the detector, where most of the missing neutrons are
+    end = max(top / sz, 300.0)
+    far = np.concatenate([np.linspace(1 - w, 1 + w, 13)[1:], np.geomspace(1 + w, 4, 80)[1:],
+                          np.geomspace(4, end, int(60 * np.log10(end / 4)))[1:]])
+    if sy == 0:
+        x = np.concatenate([(1 - w) * np.sin(np.linspace(0, np.pi / 2, 33)), far])
+        inner, outer = (np.sqrt(np.maximum((1 + s) ** 2 - x**2, 0)) for s in (-w, w))      # the edge as seen across the direction
+        e = outer[:, None] + np.append([0, 0.25, 0.5, 1, 2, 4, 10, 30, 100], x[-1])
+        e = sz * np.column_stack([inner, e])
+        a, b = e[:, :-1, None], e[:, 1:, None]
+        h = np.log(b[:, 2:] / a[:, 2:]) / 2                    # the first two intervals may start at 0
+        v = a[:, 2:] * np.exp(h * (g + 1))
+        u = np.concatenate([(a + (b - a) * (g + 1) / 2)[:, :2], v], axis=1).reshape(x.size, -1)
+        W = np.concatenate([(gw * (b - a) / 2)[:, :2], gw * h * v], axis=1).reshape(x.size, -1)
+        x = sz * x
+        q = np.hypot(x[:, None], u)
+        return x, q, (1 - T(q / sz)) * W, np.cos(2 * np.arctan2(u, x[:, None])[..., None] * np.arange(orders))
+    x = sz * np.concatenate([np.linspace(0, 1 - w, 25), far])
+    e = np.concatenate([[0.0, (1 - w) * sy, (1 + w) * sy], sz * np.array([0.25, 0.5, 1, 2, 4, 10, 30, 100, 300])])
+    e = np.unique(np.append(e[e < 0.99 * x[-1]], x[-1]))
+    u, wu = [], []
+    for a, b in zip(e[:-1], e[1:]):
+        if a == 0:
+            u.append(b * (g + 1) / 2)
+            wu.append(gw * b / 2)
+        else:
+            h = np.log(b / a) / 2
+            v = a * np.exp(h * (g + 1))
+            u.append(v)
+            wu.append(gw * h * v)
+    u, wu = np.concatenate(u), np.concatenate(wu)
+    W = (1 - T(x / sz)[:, None] * T(u / sy)[None, :]) * wu
+    q = np.hypot(x[:, None], u[None, :])
+    c = np.cos(2 * np.arctan2(u[None, :], x[:, None])[..., None] * np.arange(orders))
+    return x, q, W, c
+
+
+def sesans_missed(k, I, delta, chi, wavelength, thickness, acceptance, edge=EDGE):
+    """(m0, m): share of the neutrons that miss the detector of a SESANS instrument, and the sum of their cos(q.delta).
+
+    The polarisation P of the detected neutrons and that of all of them are connected by
+
+        P_all(delta) = exp[phi(delta) - phi(0)] = (1 - m0) P(delta) + m(delta).
+
+    For weak scattering P is the exponential of the truncated Hankel transform, as in SASfit: ln P = lambda^2 t/(2 pi) times the
+    integral of I(q) [J0(q delta) - 1] q dq up to q_max.
+    ``I(k, psi)`` is the single scattering; multiply scattered neutrons are counted where they arrive. ``chi``: direction of the
+    spin-echo length [deg from q_x]. ``chi``, ``wavelength`` and ``thickness``: one value or one per point (time of flight).
+    ``acceptance``: largest scattering angles [rad] on the detector along and across the spin-echo length (Theta_zmax and
+    Theta_ymax of a .ses file), one pair or one per point; inf: no limit; nan across: round detector, q_max from the angle along
+    (as in SASfit). ``edge``: the detector counts fewer and fewer neutrons
+    from (1 - edge) to (1 + edge) times these angles, as with a beam that is ``edge`` times as wide as the detector; a sharp edge
+    would add oscillations in delta that no real instrument shows."""
+    k, I, dln = _check(k, I)
+    delta = np.atleast_1d(np.asarray(delta, float))
+    lam, t, chi = (np.broadcast_to(np.asarray(v, float), delta.shape) for v in (wavelength, thickness, chi))
+    a = np.broadcast_to(np.asarray(acceptance, float), (delta.size, 2))
+    s = np.sin(np.where(np.isfinite(a), np.clip(a, 1e-6, np.pi / 2), np.pi / 2))
+    is_round = np.isnan(a[:, 1])
+    s[is_round] = np.column_stack([2 * np.sin(np.clip(a[is_round, 0], 1e-6, np.pi / 2) / 2), np.zeros(is_round.sum())])
+    if not (np.all(lam > 0) and np.all(t > 0)):
+        raise ValueError("the size of the detector matters only with a wavelength and a thickness > 0")
+    _r, F, F0 = _forward(k, I)
+    m0, m = np.zeros(delta.size), np.zeros(delta.size)
+    kk, harmonics = _multiple_harmonics(k, I, F, F0, lam**2 * t,
+                                       0.5 * (2 * np.pi / lam * np.where(is_round, s[:, 0], s.min(1))).min())
+    orders = np.arange(I.shape[1] // 2 + 1)
+    top, geo = 3 * k[-1] / ABOVE * lam.max() / (2 * np.pi), {}
+    _u, group = np.unique(np.column_stack([lam, t, s, chi]), axis=0, return_inverse=True)
+    group = group.ravel()
+    for g in range(group.max() + 1):
+        j = np.flatnonzero(group == g)
+        L, lt, (sz, sy) = lam[j[0]], lam[j[0]] ** 2 * t[j[0]], s[j[0]]
+        b = (harmonics(lt) * np.exp(2j * np.radians(chi[j[0]]) * orders)).real      # nearly constant at large q
+        if (sz, sy) not in geo:
+            geo[sz, sy] = _outside(sz, sy, edge, top, orders.size)
+        x, q, W, c = geo[sz, sy]
+        x, q, W = (2 * np.pi / L * v for v in (x, q, W))
+        p = (np.log(q) - np.log(kk[0])) / dln
+        i = np.clip(p.astype(int), 0, kk.size - 2)
+        p = np.clip(p - i, 0, 1)[..., None]
+        J = 4 * lt / (2 * np.pi) ** 2 * np.sum(W / q**4 * np.sum(((1 - p) * b[i] + p * b[i + 1]) * c, axis=2), axis=1)
+        m0[j] = np.trapezoid(J, x)
+        # int J cos(x d) dx with J linear between the nodes
+        d = np.maximum(delta[j], 1e-9 * L)[:, None]
+        S = np.sin(x * d)
+        m[j] = np.sum((J[1:] * S[:, 1:] - J[:-1] * S[:, :-1]) / d
+                      + np.diff(J) / np.diff(x) * np.diff(np.cos(x * d), axis=1) / d**2, axis=1)
+    return m0, m
+
+
+def sesans_polarisation(k, I, delta, chi, wavelength, thickness, acceptance=None, edge=EDGE):
+    """P(delta)/P0 of the neutrons on a detector of limited size; arguments as in :func:`sesans_missed`, ``acceptance`` None: all
+    scattered neutrons are detected."""
+    delta = np.atleast_1d(np.asarray(delta, float))
+    P = np.exp(sesans_log_p(k, I, delta, chi, wavelength, thickness))
+    if acceptance is None:
+        return P
+    m0, m = sesans_missed(k, I, delta, chi, wavelength, thickness, acceptance, edge)
+    return (P - m) / (1 - m0)

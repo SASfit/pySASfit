@@ -86,7 +86,7 @@ def _transform(q, v, dv, area, r, q_max, total=None):
     known sum of the complete pattern, which then scales the tail."""
     from scipy.special import j0
 
-    from ..studio.hankel import _tail_j0
+    from ..core.hankel import _tail_j0
 
     out = q >= 0.6 * q_max
     x = q[out] / q_max
@@ -124,7 +124,7 @@ def open_beam(q, sample, d_sample, container, d_container, pixel, wavelength, th
     ``q_max``: largest q with full rings. ``r_max`` None: where the error of x reaches ``dx_max`` or the profile of the container
     run has fallen to 3 %. ``T``: transmission of the sample measured over a wide area at a short distance; it fixes the part
     that is scattered beyond ``q_max`` (None: from the extrapolated tail)."""
-    from ..studio.hankel import hankel_weights
+    from ..core.hankel import weights
 
     q, s, ds, c, dc = (np.asarray(v, float).ravel() for v in (q, sample, d_sample, container, d_container))
     q_max = float(q_max or 0.98 * q.max() / np.sqrt(2))
@@ -159,7 +159,7 @@ def open_beam(q, sample, d_sample, container, d_container, pixel, wavelength, th
     R = xx - bb * np.expm1(xx)
     lt = wavelength**2 * thickness
     qg = np.geomspace(0.3 * pixel, q_max, 200)
-    corr = 2 * np.pi / lt * (hankel_weights(qg, rr, "j0", True, None) @ (R - R[-1]))
+    corr = 2 * np.pi / lt * (weights(qg, rr, "j0", True, None) @ (R - R[-1]))
     k = 4 * np.pi**2 / lt / area                               # counts per neutron and pixel -> 1/cm
     # the smooth term at every pixel, then ring averages: the beam is steep inside a ring
     y = k * (s / S[0] - c / C[0]) + np.interp(q, qg, corr)

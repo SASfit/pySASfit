@@ -12,7 +12,7 @@ from .core import Curve, Options, d2o_sld
 from .sesans import Sesans, SesansSet
 
 __all__ = ["save_series", "load_series", "example_path", "simulated_series", "simulated_multiple_scattering",
-           "simulated_coarse_pores", "simulated_cylinder", "simulated_texture", "simulated_texture_sesans",
+           "simulated_coarse_pores", "simulated_time_of_flight", "simulated_cylinder", "simulated_texture", "simulated_texture_sesans",
            "FORMAT"]
 
 FORMAT = "pyporesas_series_v1"
@@ -66,8 +66,8 @@ def series_dict(curves, options, base=None):
                 d["pattern"] = pack(qx=c.pattern.qx, qy=c.pattern.qy, I=c.pattern.I, sigma=c.pattern.sigma)
         if c.sesans is not None:
             many = isinstance(c.sesans, SesansSet)
-            z = [_sesans_dict(s, base) for s in (c.sesans.sets if many else [c.sesans])]
-            d["sesans"] = z if many else z[0]
+            z = [_sesans_dict(p, base) for s in (c.sesans.sets if many else [c.sesans]) for p in (s.parts or [s])]
+            d["sesans"] = z if many or len(z) > 1 else z[0]
         out.append(d)
     return {"format": FORMAT, "options": options.to_dict(), "curves": out}
 
@@ -83,7 +83,9 @@ def _sesans_dict(s, base):
         if s.wavelength is not None:
             z["wavelength"] = np.asarray(s.wavelength, float).tolist()
         if s.thickness is not None:
-            z["thickness"] = float(s.thickness)
+            z["thickness"] = np.asarray(s.thickness, float).tolist()
+        if s.acceptance is not None:
+            z["acceptance"] = s.angles()
     return z
 
 
@@ -122,13 +124,15 @@ def from_dict(d, base=None):
             for s in z if isinstance(z, list) else [z]:
                 if "data" in s:
                     sets.append(Sesans(*np.array(s["data"], float).T, name=s.get("name", ""), angle=s.get("angle"),
-                                       wavelength=s.get("wavelength"), thickness=s.get("thickness")))
+                                       wavelength=s.get("wavelength"), thickness=s.get("thickness"),
+                                       acceptance=s.get("acceptance")))
                 else:
                     p = find(s["file"])
                     if p:
                         sets.append(Sesans.load(p, angle=s.get("angle"), **s.get("options", {})))
             if sets:
-                cv.sesans = SesansSet(sets) if isinstance(z, list) else sets[0]
+                oriented = two or any(s.angle is not None for s in sets)
+                cv.sesans = sets[0] if not isinstance(z, list) else SesansSet(sets) if oriented else Sesans.join(sets)
         curves.append(cv)
     return curves, options, missing
 
@@ -189,11 +193,11 @@ def simulated_multiple_scattering(phi=0.35, rho_solid=3.47, size=25.0, wavelengt
                                   norm="transmission", d2o=None, noise=0.02, seed=0):
     """(curves, options) of an open porous solid (exponential correlation of length ``size`` [nm]) in air and D2O
     (or the SLDs ``d2o``), with multiple scattering calculated by pySASstudio."""
-    from ..studio.hankel import MSASTransform
+    from ..core.hankel import MSASTransform
 
     rng = np.random.default_rng(seed)
     q = np.geomspace(0.008, 2.0, 120)
-    T = MSASTransform(thickness, wavelength, norm)
+    T = MSASTransform(thickness, wavelength, norm, method="fftlog")
     k = T.weights(q)[0]
     out = []
     for rho, name in zip((0.0, 6.36) if d2o is None else d2o, ("air", "D2O") if d2o is None else map(str, d2o)):
@@ -209,12 +213,12 @@ def simulated_coarse_pores(phi=0.30, rho_solid=3.47, size=400.0, wavelength=0.5,
     """(curves, options) of a solid with coarse pores (``size``: correlation length [nm]) in air and D2O. SANS starts at
     q = 0.02 1/nm and misses the largest part of the invariant; every curve has SESANS data (thinner sample)."""
     from ..morph.sesans import dab_sesans
-    from ..studio.hankel import MSASTransform
+    from ..core.hankel import MSASTransform
 
     rng = np.random.default_rng(seed)
     q = np.geomspace(0.004, 1.0, 100)
     delta = np.geomspace(30.0, 8000.0, 45)
-    T = MSASTransform(thickness, wavelength, norm, q_range=(1e-5, 30.0))
+    T = MSASTransform(thickness, wavelength, norm, method="fftlog")      # keeps the range of I(q) of such large pores
     k = T.weights(q)[0]
     out = []
     for rho, name in ((0.0, "air"), (6.36, "D2O")):
@@ -227,6 +231,31 @@ def simulated_coarse_pores(phi=0.30, rho_solid=3.47, size=400.0, wavelength=0.5,
                          sesans=Sesans(delta, G + rng.normal(0, dG) * (noise > 0), dG, name + " SESANS",
                                        wavelength=wavelength, thickness=0.2 * thickness)))
     return out, Options(wavelength=wavelength, thickness=thickness, ms_correct=multiple, ms_norm=norm, rho_solid=rho_solid)
+
+
+def simulated_time_of_flight(phi=0.30, rho_solid=3.47, size=100.0, wavelengths=(0.25, 1.0), settings=(500.0, 2000.0, 8000.0),
+                             acceptance=(4.8e-3, 6.3e-3), thickness=0.03, points=40, noise=0.003, seed=0):
+    """(curves, options): pores of the correlation length ``size`` in air and D2O; SESANS on a time-of-flight instrument, where the
+    spin-echo length grows as the square of the wavelength up to one of the ``settings`` [nm], with a detector of limited size
+    (``acceptance``: largest angles [rad] along and across the spin-echo length)."""
+    from ..core import ms2d
+
+    curves, options = simulated_coarse_pores(phi, rho_solid, size)
+    rng = np.random.default_rng(seed)
+    lam = np.linspace(*wavelengths, points)
+    k = ms2d.log_grid(1e-5, 1.0)
+    for c in curves:
+        I = 0.1 * phi * (1 - phi) * (c.rho - rho_solid) ** 2 * _db(k, size)[:, None]
+        parts = []
+        for top in settings:
+            d = top * (lam / lam[-1]) ** 2
+            P = ms2d.sesans_polarisation(k, I, d, 0.0, lam, thickness, acceptance)
+            P = np.maximum(P + rng.normal(0, noise, P.size), 1e-3)
+            f = lam**2 * thickness
+            parts.append(Sesans(d, np.log(P) / f, noise / P / f, f"{c.name}, up to {top:g} nm", wavelength=lam, thickness=thickness,
+                                acceptance=acceptance))
+        c.sesans = Sesans.join(parts)
+    return curves, options
 
 
 def simulated_cylinder(phi=0.30, rho_solid=3.47, size=400.0, wavelength=0.25, noise=0.003, seed=0):

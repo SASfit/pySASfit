@@ -347,6 +347,7 @@ def test_explorer_fits_a_sesans_file_and_switches_the_axis(explorer, tmp_path):
     p, rows = _start(e, 9000.0, 2e-18)
     e._force_calc()
     assert "spin-echo length" in (e.ax_res.get_xlabel() or e.ax.get_xlabel()) and e.ax.get_ylabel().startswith("G")
+    assert "points of I(Q), estimated error" in e.transform_box.info.text()
     rows["R"].set_fit(True)
     p.scale_row.set_fit(True)
     prob, _m = e.fit_panel._build_problem()
@@ -411,7 +412,7 @@ def test_sesans_acceptance_per_point_from_theta_and_lambda():
     lam = np.linspace(2.0, 12.0, d.size)  # time of flight: λ grows with δ
     th = 0.005
     T = SESANSTransform("G", theta_max=th, wavelength=lam, wavelength_delta=d)
-    qc = 2 * np.pi * np.sin(th) / lam
+    qc = 4 * np.pi * np.sin(th / 2) / lam
     assert np.allclose(T.q_max(d), qc)
     G = ModelFunction([Gauss(A, a)], transform=T)(d)
     ref = np.array([_clipped_reference(A, a, x, q) for x, q in zip(d, qc)])
@@ -430,6 +431,75 @@ def test_hankel_weights_with_a_uniform_limit_equal_a_shorter_grid():
     assert np.allclose(W[:, :61], W2) and np.all(W[:, 61:] == 0)
 
 
+class _WideSpheres(Sphere):
+    """Spheres with a size distribution: smooth I(Q) at large Q."""
+
+    def intensity(self, q):
+        R, eta = self._v["ff"]
+        u = np.linspace(-4, 4, 201)
+        w = np.exp(-u * u / 2)
+        return sum(wi * Sphere(R * (1 + 0.1 * ui), eta).intensity(q) for ui, wi in zip(u, w / w.sum()))
+
+
+@pytest.mark.parametrize("vp", [False, True])
+def test_fit_keeps_the_q_points_and_repeats_with_better_ones(vp):
+    """The Q points are chosen for the start values and kept during the fit; the result needs others, so the fit is repeated from there."""
+    d = np.geomspace(30, 20000, 80)
+    y = ModelFunction([_WideSpheres(1000.0)], scales=[1e-11], transform=SESANSTransform("G"))(d)
+    s = np.full(d.size, 0.003 * np.abs(y).max())
+    t = SESANSTransform("G")
+    model = ModelFunction([_WideSpheres(60.0)], scales=[1e-6], transform=t)
+    used = []
+    old = t.weights
+    t.weights = lambda delta, intensity=None: (lambda r: (used.append((t.hold, r[0].size, r[0][-1])), r)[1])(old(delta, intensity))
+    p = FitProblem()
+    p.add_dataset((d, y, s), model)
+    p.add_parameter("0.ff.R", lower=10, upper=1e5)
+    p.add_parameter("scale.0", lower=0)
+    r = p.fit("scipy", vp=vp)
+    assert {x.address: x.value for x in p.parameters}["0.ff.R"] == pytest.approx(1000, rel=1e-3) and r.chi2_red < 1e-3
+    assert "repeated from the result" in r.message and not t.hold and t.info["error"] < 3e-3
+    assert 1 < len({u[1:] for u in used if u[0]}) <= 3         # one set of points in every run
+
+
+def test_pipeline_fit_keeps_the_points():
+    from pysasfit.studio.model import Pipeline
+
+    d = np.geomspace(30, 20000, 60)
+    t = SESANSTransform("G")
+    model = ModelFunction([_WideSpheres(1000.0)], scales=[1e-11], transform=t)
+    y = model(d)
+    p = Pipeline()
+    p.add_model(model, p.add_dataset((d, y, np.full(d.size, 0.003 * np.abs(y).max()))))
+    p.set("0.ff.R", 700.0)
+    r = p.fit(0, ["0.ff.R", "scale.0"], bounds=([10, 0], [1e5, 1]))
+    assert r.values[0] == pytest.approx(1000, rel=1e-3) and not t.hold
+
+
+def test_model_without_contributions():
+    m = ModelFunction([], background=0.5, transform=SESANSTransform("G"))
+    d = np.geomspace(10, 1000, 5)
+    assert np.allclose(m(d), 0.5) and m.components(d) == ([], 0.5)
+
+
+def test_every_contribution_is_resolved():
+    """A weak contribution may become the strongest one in a fit: the Q points serve both."""
+    d = np.geomspace(20, 20000, 40)
+    m = ModelFunction([_WideSpheres(3000.0), _WideSpheres(50.0)], scales=[1e-12, 1e-12], transform=SESANSTransform("G"))
+    parts, _bg = m.components(d)
+    for R, v in ((3000.0, parts[0]), (50.0, parts[1])):
+        alone = ModelFunction([_WideSpheres(R)], transform=SESANSTransform("G", tolerance=1e-6))(d)
+        assert np.allclose(v, alone, rtol=1e-3)
+
+
+def test_explorer_shows_the_points_and_the_error(explorer):
+    e, _app = explorer
+    _start(e, 30.0, 2e-6)
+    e.set_transform("msas", thickness=0.2, wavelength=0.6)
+    e._force_calc()
+    assert "points of I(Q), estimated error" in e.transform_box.info.text() and "Σt" in e.transform_box.info.text()
+
+
 def test_explorer_sesans_resolution(explorer, tmp_path):
     e, _app = explorer
     e.units.setCurrentIndex(e.units.findText("1/Å"))
@@ -440,7 +510,7 @@ def test_explorer_sesans_resolution(explorer, tmp_path):
     assert s["accept"] == "theta" and s["theta_max"] == pytest.approx(0.0168)
     assert e.transform_box.accept.currentData() == "theta"
     t = e.transform_for(0)
-    assert np.allclose(t.q_max(e.datasets[0]["q"]), 2 * np.pi * np.sin(0.0168) / 2.11)
+    assert np.allclose(t.q_max(e.datasets[0]["q"]), 4 * np.pi * np.sin(0.0168 / 2) / 2.11)
     e.set_transform(accept="q", q_accept=0.01)
     assert e.transform_for(0).q_accept == pytest.approx(0.01) and e.transform_for(0).theta_max is None
     e.set_transform(accept="none")

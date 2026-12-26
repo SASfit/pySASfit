@@ -118,6 +118,7 @@ def test_sesans_against_random_walk(field):
     I = field(tau)
     _N, q = walk(tau, 2_000_000)
     kk = 2 * np.pi / LAM
+    blur = ms2d.EDGE * np.random.default_rng(2).uniform(-1, 1, q.shape)      # position in the beam over half the detector
     for chi in (AXIS, AXIS + 30, AXIS + 90):
         t = np.radians(chi)
         al, ac = q @ [np.cos(t), np.sin(t)], q @ [-np.sin(t), np.cos(t)]
@@ -125,8 +126,10 @@ def test_sesans_against_random_walk(field):
         assert P == pytest.approx(np.exp(tau * (shape(d, chi) - 1)), abs=2e-4)
         assert P == pytest.approx(np.cos(al[:, None] * d).mean(0), abs=3e-3)
         acc = (4e-3, 2e-3)                                     # small detector: many neutrons miss it
-        m = (np.abs(al) < kk * np.sin(acc[0])) & (np.abs(ac) < kk * np.sin(acc[1]))
-        assert m.mean() < 0.97
+        m = np.all(np.abs(np.column_stack([al, ac]) / (kk * np.sin(acc)) + blur) < 1, axis=1)
+        m0, far = ms2d.sesans_missed(GRID, I, d, chi, LAM, T, acc)
+        assert m.mean() < 0.97 and m0 == pytest.approx(1 - m.mean(), abs=2e-3)
+        assert far == pytest.approx(np.mean(~m[:, None] * np.cos(al[:, None] * d), axis=0), abs=2e-3)
         P = ms2d.sesans_polarisation(GRID, I, d, chi, LAM, T, acc)
         assert P == pytest.approx(np.cos(al[m, None] * d).mean(0), abs=4e-3)
 
@@ -201,6 +204,6 @@ def test_sesans_set_needs_directions():
         SesansSet(z).theta()
     iso = [Sesans(s.delta, z[3].G, s.dG, angle=s.angle) for s in z]          # the same curve in all directions
     q = np.geomspace(0.005, 0.02, 5)
-    ls, Il = SesansSet(iso, 30.0).components(q)
-    assert np.abs(Il[1:]).max() < 0.12 * Il[0].min()
+    orders, Il = SesansSet(iso, 30.0).harmonics(q)
+    assert list(orders) == [0, 2, 4, 6] and np.abs(Il[:, 1:]).max() < 0.12 * Il[:, 0].min()
     assert SesansSet(iso, 30.0).intensity(q)[0] == pytest.approx(z[3].intensity(q)[0], rel=0.05)

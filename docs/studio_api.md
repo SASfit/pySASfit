@@ -19,15 +19,8 @@ work without it are listed here.
 
 ## SESANS and multiple scattering (Hankel transforms)
 
-```{eval-rst}
-.. automodule:: pysasfit.studio.hankel
-   :members: SESANSTransform, MSASTransform, make_transform, hankel_weights, log_grid, sphere_sesans
-```
-
-```{eval-rst}
-.. automodule:: pysasfit.core.sesans_io
-   :members: load_sesans, SESANSData, is_sesans_file
-```
+The transforms (`pysasfit.core.hankel`) and the reader of `.ses` files (`pysasfit.core.sesans_io`) are common to all tools:
+{doc}`core_api`.
 
 ## Polarised neutrons
 

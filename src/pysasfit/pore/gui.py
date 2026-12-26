@@ -11,6 +11,8 @@ Also the "pyPOREsas" tab of the pySASfit launcher. Panels (View menu; each can b
     Contrast     mean square SLD fluctuation of every curve against the solvent SLD, with the fitted parabola
     Partials     S(q) of the open and closed pores; without closed pores the curves divided by their contrast
     Texture      two-dimensional patterns of oriented pores: axis, components, S(q) along and across the axis
+    SESANS       files with the largest angles on the detector, data with the fit, comparison of the wavelengths
+    Sample shape the body in the beam and its effect on SESANS
     3D model     representative pore structure (the 3D panel of pySASmorph)
     Pore analysis  mercury intrusion, pore size distribution and tortuosity of the 3D model (the first two
                  need PoreSpy)
@@ -90,8 +92,12 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self._build_3d()
         self._build_pore_analysis()
         from .shape_panel import ShapePanel
-        self.shape_panel = ShapePanel(self._plot, self._show, self._mean_sld, self._scatterings_per_mm)
+        self.shape_panel = ShapePanel(self._plot, self._show, self._mean_sld, self._scattering_for_plan,
+                                      lambda: next((c.sesans for c in self.curves if c.use and c.sesans is not None), None))
         self.shape_panel.changed.connect(self._shape_changed)
+        from .sesans_panel import SesansPanel
+        self.sesans_panel = SesansPanel(self._plot, self._show, lambda: self.curves, lambda: self.result, self.on_add_sesans)
+        self.sesans_panel.changed.connect(self._sesans_changed)
         mono = QtGui.QFontDatabase.systemFont(QtGui.QFontDatabase.SystemFont.FixedFont)
         self.results = QtWidgets.QPlainTextEdit()
         self.log_view = QtWidgets.QPlainTextEdit()
@@ -110,6 +116,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self._add_dock("partials", "Partials", self.partial_panel, R)
         self._add_dock("texture", "Texture", self.texture_panel, R)
         self._add_dock("pores", "Pore analysis", self.pore_widget, R)
+        self._add_dock("sesans", "SESANS", self.sesans_panel, R)
         self._add_dock("shape", "Sample shape", self.shape_panel, R)
         self._add_dock("view3d", "3D model", self.model_widget, R)
         d, H, V = self.docks, QtCore.Qt.Orientation.Horizontal, QtCore.Qt.Orientation.Vertical
@@ -122,6 +129,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self.tabifyDockWidget(d["view3d"], d["partials"])
         self.tabifyDockWidget(d["view3d"], d["texture"])
         self.tabifyDockWidget(d["view3d"], d["pores"])
+        self.tabifyDockWidget(d["view3d"], d["sesans"])
         self.tabifyDockWidget(d["view3d"], d["shape"])
         d["results"].raise_()
         d["view3d"].raise_()
@@ -163,7 +171,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         a = m.addAction("&Add curves…", self.on_add)
         a.setShortcut(QtGui.QKeySequence("Ctrl+L"))
         m.addAction("Add 2D patterns (oriented pores)…", self.on_add_2d)
-        m.addAction("Add SESANS data to the selected curve…", self.on_add_sesans)
+        m.addAction("Add SESANS data to the selected curve…", lambda: self.on_add_sesans())
         m.addAction("Remove SESANS data of the selected curve", self.remove_sesans)
         m.addSeparator()
         m.addAction("Open series…", self.on_open_series)
@@ -173,6 +181,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         ex.addAction("Seven H₂O/D₂O contrasts with closed pores (simulated)", lambda: self.load_example("simulated"))
         ex.addAction("Multiple scattering: air and D₂O (simulated)", lambda: self.load_example("multiple"))
         ex.addAction("Coarse pores with SESANS data (simulated)", lambda: self.load_example("sesans"))
+        ex.addAction("Coarse pores, time-of-flight SESANS in three settings (simulated)", lambda: self.load_example("tof"))
         ex.addAction("Coarse pores, SESANS on a cylinder (simulated)", lambda: self.load_example("cylinder"))
         ex.addAction("Oriented pores: 2D patterns, five contrasts (simulated)", lambda: self.load_example("texture"))
         ex.addAction("Oriented coarse pores: multiple scattering, SESANS in four directions (simulated)",
@@ -216,7 +225,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         b = QtWidgets.QPushButton("SESANS…")
         b.setToolTip("SESANS data (.ses) of the same sample and filling for the selected curve: the part of the invariant "
                      "below its first point, and τ")
-        b.clicked.connect(self.on_add_sesans)
+        b.clicked.connect(lambda: self.on_add_sesans())
         row.addWidget(b)
         b = QtWidgets.QPushButton("Remove")
         b.clicked.connect(self.remove_selected)
@@ -427,7 +436,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                      f"{c.background:.6g}", (f"2D, {c.pattern.I.size} pixels" if c.pattern is not None else
                                               f"{c.q.size} points") + f", {c.q.min():.3g} … {c.q.max():.3g} 1/nm"
                      + (f" + SESANS {c.sesans.delta[0]:.3g} … {c.sesans.delta[-1]:.3g} nm" if c.sesans else "")
-                     + (" at " + ", ".join(f"{s.angle:g}°" for s in c.sesans.sets) if isinstance(c.sesans, SesansSet) else "")]
+                     + (f", {len(c.sesans.parts)} files" if isinstance(c.sesans, Sesans) and c.sesans.parts else "")
+                     + (" at " + ", ".join(f"{a:g}°" for a in c.sesans.directions()) if isinstance(c.sesans, SesansSet) else "")]
             for i, s in enumerate(texts, start=1):
                 it = QtWidgets.QTableWidgetItem(s)
                 if i == 5:
@@ -497,52 +507,57 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             return self.curves[rows.pop()]
         return self.curves[0] if len(self.curves) == 1 else None
 
-    def on_add_sesans(self):
-        c = self._selected_curve()
+    def on_add_sesans(self, curve=None):
+        c = curve or self._selected_curve()
         if c is None:
             QtWidgets.QMessageBox.information(self, "SESANS", "Select the curve (one row of the table) that was measured on "
                                               "the same sample with the same filling.")
             return
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(self, f"SESANS data for {c.name}", "",
-                                                        "SESANS (*.ses *.dat *.txt);;All files (*)")
-        if not path:
+        paths, _ = QtWidgets.QFileDialog.getOpenFileNames(self, f"SESANS data for {c.name}", "",
+                                                          "SESANS (*.ses *.sesans *.dat *.txt);;All files (*)")
+        if not paths:
             return
-        from ..morph.gui import SESANSLoadDialog
-        dlg = SESANSLoadDialog(self, path, "nm")
+        from .sesans_panel import SesansDialog
+        dlg = SesansDialog(self, paths[0], "nm", len(paths) - 1)
         if dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             return
         angle = None
         if c.pattern is not None:
             angle, ok = QtWidgets.QInputDialog.getDouble(
                 self, "SESANS of an oriented sample", "Direction of the spin-echo length in the frame of the 2D pattern,\n"
-                "from q_x towards q_y (degrees). Add one file for every direction,\nat least two, better 0, 30, 60 and 90° "
+                "from q_x towards q_y (degrees). Files of every direction are needed,\nat least two, better 0, 30, 60 and 90° "
                 "to the axis of the pores.", 0.0, -360.0, 360.0, 1)
             if not ok:
                 return
-        self.attach_sesans(c, path, angle, **{k: v for k, v in dlg.options().items() if v is not None})
+        for p in paths:
+            if not self.attach_sesans(c, p, angle, **{k: v for k, v in dlg.options().items() if v is not None}):
+                break
 
     def attach_sesans(self, curve, path, angle=None, **options):
-        """SESANS file for ``curve``; ``options``: units and thickness that replace those of the file. For a pattern of
-        oriented pores the file is added to the others, with the direction ``angle`` [deg] of its spin-echo length."""
+        """Add a SESANS file to those of ``curve`` (a file that is there already is read again); ``options``: units, thickness and
+        largest angles that replace those of the file. For a pattern of oriented pores with the direction ``angle`` [deg] of its
+        spin-echo length."""
+        from .sesans_panel import assemble, files
         try:
             new = Sesans.load(path, angle=angle, **options)
-            if curve.pattern is not None:
-                new = SesansSet((curve.sesans.sets if isinstance(curve.sesans, SesansSet) else []) + [new])
-            curve.sesans = new
+            curve.sesans = assemble([s for s in files(curve.sesans) if s.path != new.path] + [new], curve.pattern is not None)
         except Exception as exc:  # noqa: BLE001
             QtWidgets.QMessageBox.critical(self, "SESANS", f"{path}:\n{exc}")
             return False
-        self.log(f"SESANS {path} for {curve.name}" + ("" if angle is None else f", direction {angle:g}°"))
+        self.log(f"SESANS {path} for {curve.name}, detector {new.detector_text()}"
+                 + ("" if angle is None else f", direction {angle:g}°"))
+        self._sesans_changed()
+        return True
+
+    def _sesans_changed(self):
         self._fill_table()
         self._stale()
-        return True
 
     def remove_sesans(self):
         c = self._selected_curve()
         if c is not None and c.sesans is not None:
             c.sesans = None
-            self._fill_table()
-            self._stale()
+            self._sesans_changed()
 
     def remove_selected(self):
         rows = {i.row() for i in self.table.selectedIndexes()}
@@ -588,6 +603,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             return True
         made = {"multiple": (S.simulated_multiple_scattering, "open porosity 0.35, multiple scattering τ = 0.6 (air), 0.4 (D2O)"),
                 "sesans": (S.simulated_coarse_pores, "open porosity 0.30, correlation length 400 nm, SESANS data"),
+                "tof": (S.simulated_time_of_flight, "open porosity 0.30, correlation length 100 nm, SESANS with 0.25 to 1 nm in "
+                        "three overlapping settings on a detector of ±4.8 × ±6.3 mrad"),
                 "cylinder": (S.simulated_cylinder, "as before, but SESANS measured on a cylinder of 1 mm and reduced as a flat "
                              "plate of 1 mm"),
                 "texture_sesans": (S.simulated_texture_sesans, "open porosity 0.30 (stretched × 3), τ = 1, "
@@ -619,7 +636,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                        thickness=_num(self.e_thick.text(), 10 * d.thickness) / 10, ms_warning=self._ms_warning,
                        ms_correct=self.ms.isChecked(), ms_norm=self.ms_norm.currentData(), ms_low=self._ms_low,
                        texture=self.texture.currentData(), axis_deg=_num(self.e_axis.text(), 0.0), lmax=self._lmax,
-                       shape=self.shape_panel.option())
+                       shape=self.shape_panel.option(), detector=self.sesans_panel.use.isChecked())
 
     def set_options(self, o):
         t = lambda v: "" if v is None else f"{v:.6g}"  # noqa: E731
@@ -636,6 +653,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                      (self.e_axis, o.axis_deg)):
             e.setText(t(v))
         self.shape_panel.set_option(o.shape)
+        self.sesans_panel.use.setChecked(o.detector)
         self.e_porod.setPlaceholderText(f"{o.porod_start:g}·q_max")
         self._model_changed()
 
@@ -650,14 +668,20 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             return _num(self.e_rho.text(), Options().rho_solid)
         return (1 - r.phi_open - max(r.phi_closed, 0)) * r.rho_solid + r.phi_open * r.curves[0].rho
 
-    def _scatterings_per_mm(self):
-        """Scattering events per neutron and mm at a wavelength of 1 nm, of the first curve of the result."""
+    def _scattering_for_plan(self):
+        """(scattering events per neutron and mm at a wavelength of 1 nm, correlation length [nm] or None) of the first curve of the
+        result."""
         r = self.result
         if r is None:
             return None
-        o = r.options
-        tau = r.sesans[0]["tau"][0] if r.sesans and r.sesans[0] else r.tau[0]
-        return tau / (10 * o.thickness) / o.wavelength**2
+        o, s = r.options, r.curves[0].sesans
+        d = r.sesans[0] if r.sesans else None
+        size = None
+        if d:                                                  # exponential correlation: half of the plateau at 1.257 times the length
+            s = next(iter(s.directions().values())) if isinstance(s, SesansSet) else s
+            y = -s.projection.fit / s.plateau()[0]
+            size = float(np.interp(0.5, y, s.delta)) / 1.257 if y[0] < 0.5 < y[-1] else None
+        return (d["tau"][0] if d else r.tau[0]) / (10 * o.thickness) / o.wavelength**2, size
 
     def _shape_changed(self):
         self._stale()
@@ -666,6 +690,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
     def _stale(self):
         self.result = None
         self.calc_button.setText("Calculate *")
+        self.sesans_panel.refresh()
 
     def calculate(self):
         """Analyse the curves; returns the :class:`~pysasfit.pore.core.Result` or None."""
@@ -692,6 +717,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self.draw_partials()
         self.draw_texture()
         self.shape_panel.draw()
+        self.sesans_panel.refresh()
         return r
 
     def build(self, wait=False):
@@ -852,8 +878,11 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                     m = y > 0
                     ax.plot(q[m], y[m], "-", color=col, lw=1.6, zorder=2, label="single scattering" if i == 0 else None)
                 if r.sesans[i]:
-                    q, y = r.sesans[i]["low"]
-                    ax.plot(q[y > 0], y[y > 0], ":", color=GOLD, lw=1.6, zorder=2, label="from SESANS" if i == 0 else None)
+                    (q, y), e = r.sesans[i]["low"], r.sesans[i]["low_error"]
+                    a = np.flatnonzero(~(e < 0.3 * y))         # below the last such point the data do not say anything
+                    m = slice(a[-1] + 1 if a.size else 0, None)
+                    ax.fill_between(q[m], (y - e)[m], (y + e)[m], color=GOLD, alpha=0.25, lw=0, zorder=1)
+                    ax.plot(q[m], y[m], ":", color=GOLD, lw=1.6, zorder=2, label="from SESANS" if i == 0 else None)
                 q = np.geomspace(v.q_porod, 1.6 * c.q[-1], 60)
                 ax.plot(q, v.porod / q**4 + v.background, "-", color=WINE, lw=1.2, zorder=3,
                         label="Porod law + background" if i == 0 else None)
@@ -1128,7 +1157,11 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             sc.imp("from pysasfit.pore import Sesans")
 
             def text(z):
+                if z.parts:
+                    return "Sesans.join([" + ", ".join(text(p) for p in z.parts) + "])"
                 a = "" if z.angle is None else f", angle={float(z.angle)!r}"
+                if z.acceptance is not None and not z.path:
+                    a += f", acceptance={pycode.lit(z.angles())}"
                 if z.path:
                     return (f"Sesans.load({pycode.path_lit(z.path)}" + a
                             + "".join(f", {k}={v!r}" for k, v in z.load_options.items()) + ")")

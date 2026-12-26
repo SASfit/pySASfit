@@ -27,18 +27,26 @@ from .library import DEFAULT_PRECISION, HANKEL, QUADRATURE, ROOTALG, SPHAVG
 __all__ = ["IntegrationDialog", "SASFIT_CHOICES", "SASFIT_FLOATS", "SASFIT_INTS", "HANKEL_FIELDS"]
 
 HANKEL_FIELDS = (  # (key, label, tooltip) of the numbers in the Hankel tab (the method is a combo box)
-    ("sesans_per_decade", "SESANS: Q points / decade", "exact method: points per decade of the Q grid of SESANS"),
-    ("sesans_q_min_factor", "SESANS: Q_min · δ_max", "the Q grid starts at this value / δ_max"),
-    ("sesans_q_max_factor", "SESANS: Q_max · δ_min", "the Q grid ends at this value / δ_min (unless a resolution Q_max is set)"),
-    ("msas_per_decade", "MSAS: Q points / decade", "exact method: points per decade of the Q grid of MSAS (evaluations of I(Q))"),
+    ("tolerance", "error of the transform", "exact method: the Q points are chosen for the model until the estimated relative error of G(δ)−G(0) "
+                                            "(MSAS: of I(Q)) is below this value; 0: fixed grid with the points per decade below"),
+    ("max_points", "largest number of Q points", "exact method: limit for the chosen points = evaluations of I(Q); sharp particle sizes "
+                                                 "can need more, the Transform box shows the estimated error"),
+    ("sesans_per_decade", "SESANS: Q points / decade", "exact method: points per decade of the fixed Q grid; the choice of the points starts with "
+                                                       "a quarter of it"),
+    ("sesans_q_min_factor", "SESANS: Q_min · δ_max", "the Q grid starts at this value / δ_max, or lower where I(Q) is not yet constant"),
+    ("sesans_q_max_factor", "SESANS: Q_max · δ_min", "the Q grid ends at this value / δ_min, or higher where I(Q) does not yet follow the "
+                                                     "power law (unless a resolution Q_max is set)"),
+    ("msas_per_decade", "MSAS: Q points / decade", "exact method: points per decade of the fixed Q grid; the choice of the points starts with a "
+                                                   "quarter of it"),
     ("msas_r_per_decade", "MSAS: r points / decade", "exact method: points per decade of the r grid (cheap; the back "
                                                      "transform needs a fine grid for a large dynamic range of I(Q))"),
-    ("msas_q_min_factor", "MSAS: Q grid from Q_min ×", "the Q grid starts at this factor × the smallest q of the data"),
-    ("msas_q_max_factor", "MSAS: Q grid to Q_max ×", "the Q grid ends at this factor × the largest q of the data"),
+    ("msas_q_min_factor", "MSAS: Q grid from Q_min ×", "the Q grid starts at this factor × the smallest q of the data, or lower"),
+    ("msas_q_max_factor", "MSAS: Q grid to Q_max ×", "the Q grid ends at this factor × the largest q of the data, or higher; FFTLog evaluates "
+                                                     "I(Q) up to here"),
     ("msas_r_min_factor", "MSAS: r grid from … / k_max", "the r grid starts at this value / the end of the Q grid"),
     ("msas_r_max_factor", "MSAS: r grid to … / k_min", "the r grid ends at this value / the start of the Q grid"),
     ("tail_power", "Porod tail exponent (0: none)", "I(Q) ∝ Q^-p above the Q grid completes G(0) (exact method; 4 = Porod)"),
-    ("n_points", "FFTLog / QDHT: N points", "grid points of FFTLog and QDHT = evaluations of I(Q) (SASfit: 2048)"),
+    ("n_points", "FFTLog / QDHT: N points", "grid points of FFTLog and QDHT; I(Q) is evaluated at (most of) them (SASfit: 2048)"),
     ("fft_low", "FFTLog: Q grid from … / δ_max (× Q_min)", "start of the FFTLog grid: this value / δ_max (SESANS) or × Q_min (MSAS)"),
     ("sesans_fft_high", "FFTLog SESANS: to … / δ_min", "end of the FFTLog grid of SESANS: this value / δ_min"),
     ("msas_fft_high", "FFTLog MSAS: to Q_max ×", "end of the FFTLog grid of MSAS: this factor × Q_max"),
@@ -181,8 +189,8 @@ class IntegrationDialog(QtWidgets.QDialog):
         for m in hk.METHODS:
             self.h_method.addItem(hk.METHOD_LABELS[m], m)
         self.h_method.setToolTip(
-            "exact on linear pieces: I(Q)·Q linear between the points of a log grid, every piece integrated exactly "
-            "against J0 (~300 evaluations of I(Q), exact resolution cut).\nFFTLog: Hamilton's fast Hankel transform "
+            "exact on polynomial pieces: I(Q)·Q is a polynomial of degree 4 on every piece of the Q axis and integrated exactly "
+            "against J0; the Q points are chosen for the model (100-250 for smooth curves), exact resolution cut.\nFFTLog: Hamilton's fast Hankel transform "
             "(scipy.fft.fht), as SASfit's HANKEL_FFTLOG.\nQDHT: quasi-discrete Hankel transform on the zeros of J0, as "
             "SASfit's HANKEL_QDHT.\nSASfit sasfit_hankel: libsasfit's own adaptive transform with the strategy chosen "
             "in the SASfit library tab (hankel_strategy, N_Ogata, h_Ogata, nriq); slow, no weight matrix."
@@ -306,7 +314,7 @@ class IntegrationDialog(QtWidgets.QDialog):
             }
             hankel = {"method": self.h_method.currentData(), "sasfit_source": self.h_source.currentData()}
             for key, edit in self.h_fields.items():
-                v = self._number(edit, key, positive=key != "tail_power")
+                v = self._number(edit, key, positive=key not in ("tail_power", "tolerance"))
                 if isinstance(hk.DEFAULTS[key], int):
                     if v != int(v) or v < 2:
                         raise ValueError(f"{key}: a whole number >= 2")
@@ -314,6 +322,8 @@ class IntegrationDialog(QtWidgets.QDialog):
                 hankel[key] = v
             if 0 < hankel["tail_power"] <= 2:
                 raise ValueError("tail_power: must be 0 (no tail) or > 2")
+            if 0 < hankel["tolerance"] < 1e-8 or hankel["tolerance"] > 0.1:
+                raise ValueError("tolerance: must be 0 (fixed grid) or between 1e-8 and 0.1")
         except ValueError as exc:
             self.error.setText(f"✘ {exc}")
             return  # stay open

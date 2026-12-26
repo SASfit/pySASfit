@@ -1,11 +1,13 @@
-"""Reading SESANS data (``.ses`` files) for the pySASfit tools.
+"""Reading and writing SESANS data (``.ses`` files) for the pySASfit tools.
 
 Two families of files are understood:
 
-* the SasView format (``FileFormatVersion 1.0``): ``key value`` header lines (``Thickness``, ``Thickness_unit``,
-  ``SpinEchoLength_unit``, ``Wavelength_unit``, ``Theta_zmax`` ...), then ``BEGIN_DATA``, a line of column names
-  (``SpinEchoLength Depolarisation Depolarisation_error SpinEchoLength_error Wavelength Wavelength_error
-  Polarisation Polarisation_error``) and the numbers;
+* the SasView format (``FileFormatVersion 1.0``; also what Mantid writes at ISIS): ``key value`` header lines, the key ends at the
+  first blank (``Thickness``, ``Thickness_unit``, ``SpinEchoLength_unit``, ``Wavelength_unit``, ``Theta_zmax``, ``Theta_ymax`` ...),
+  then ``BEGIN_DATA``, a line of column names (``SpinEchoLength Depolarisation Depolarisation_error SpinEchoLength_error
+  Wavelength Wavelength_error Polarisation Polarisation_error``; the errors of the first and third quantity and the polarisation
+  can be missing) and the numbers. ``Theta_zmax`` and ``Theta_ymax`` are the largest scattering angles that reach the detector,
+  along and across the spin-echo length;
 * the older Delft files (as in sasfit-collab/data): ``key: value`` or ``key<TAB>value`` header lines
   (``Thickness [cm]: 0.2``, ``Thickness [mm]  2``, ``z-acceptance [nm^-1]  0.3``), one line of column titles with
   units in brackets (``spin echo length [A]``, ``Depolarisation [A-2 cm-1]``, ``wavelength [nm]``,
@@ -17,7 +19,8 @@ G(δ) - G(0) = ln(P/P0) / (λ² t) and P/P0 = exp(λ² t [G(δ) - G(0)]) (λ in 
 
 All lengths are converted to ``length_unit`` (``"nm"`` or ``"A"``, also ``"um"``, ``"m"``); G(δ) - G(0) is then in
 [length]⁻² cm⁻¹, the unit of the SESANS transform of an intensity in cm⁻¹ with Q in [length]⁻¹. Units printed in a
-file can be overridden (``delta_unit``, ``wavelength_unit``, ``thickness_cm``), as some files label them wrongly.
+file can be overridden (``delta_unit``, ``wavelength_unit``, ``thickness_cm``, ``theta_max``, ``theta_max_y``), as some files label
+them wrongly or hold dummy values.
 """
 
 from __future__ import annotations
@@ -30,15 +33,21 @@ import numpy as np
 
 from .io import read_text
 
-__all__ = ["SESANSData", "load_sesans", "is_sesans_file", "LENGTH_UNITS", "length_factor"]
+__all__ = ["SESANSData", "load_sesans", "save_sesans", "is_sesans_file", "LENGTH_UNITS", "length_factor"]
 
 LENGTH_UNITS = {"m": 1.0, "cm": 1e-2, "mm": 1e-3, "um": 1e-6, "µm": 1e-6, "μm": 1e-6, "micron": 1e-6, "nm": 1e-9,
                 "a": 1e-10, "å": 1e-10, "ang": 1e-10, "angstrom": 1e-10}  # fmt: skip
+ANGLE_UNITS = {"rad": 1.0, "radian": 1.0, "mrad": 1e-3, "milliradian": 1e-3, "deg": math.pi / 180, "degree": math.pi / 180,
+               "°": math.pi / 180}
+_LONG = {"meter": "m", "metre": "m", "centimeter": "cm", "centimetre": "cm", "millimeter": "mm", "millimetre": "mm",
+         "micrometer": "um", "micrometre": "um", "nanometer": "nm", "nanometre": "nm", "aa": "a", "ångström": "angstrom"}
 
 
 def _unit_key(u):
-    u = (u or "").strip().lower().replace("angstroms", "angstrom").replace("Å", "å")
-    return {"aa": "a", "ångström": "angstrom", "Å".lower(): "å"}.get(u, u)
+    u = (u or "").strip().lower().replace("Å".lower(), "å").rstrip(".")
+    if len(u) > 3 and u.endswith("s"):                         # angstroms, nanometers, microns
+        u = u[:-1]
+    return _LONG.get(u, u)
 
 
 def length_factor(src, dst):
@@ -63,7 +72,9 @@ class SESANSData:
     length_unit: str = "nm"
     delta_error: np.ndarray | None = None
     q_accept: float | None = None  # acceptance in Q ([length]^-1), from a z-acceptance header line
-    theta_max: float | None = None  # acceptance angle (rad), from Theta_zmax: Q_max = 2π sin(θ_max) / λ per point
+    theta_max: float | None = None  # largest angle (rad) along the spin-echo length, Theta_zmax: Q_max = 4π/λ sin(θ_max/2) per point
+    theta_max_y: float | None = None  # the same across the spin-echo length, Theta_ymax
+    wavelength_error: np.ndarray | None = None
     header: dict = field(default_factory=dict)
     columns: dict = field(default_factory=dict)  # role -> column title of the file
     file_units: dict = field(default_factory=dict)  # what the file said: delta, wavelength, G
@@ -74,8 +85,8 @@ class SESANSData:
 
 
 def is_sesans_file(path):
-    """True for a ``.ses`` file or a text file whose header mentions the spin-echo length."""
-    if str(path).lower().endswith(".ses"):
+    """True for a ``.ses`` or ``.sesans`` file or a text file whose header mentions the spin-echo length."""
+    if str(path).lower().endswith((".ses", ".sesans")):
         return True
     try:
         with open(path, "rb") as fh:
@@ -134,8 +145,12 @@ def _header_value(text):
     return float(m.group(0).strip(" ,;")) if m else None
 
 
-def load_sesans(path, length_unit="nm", delta_unit=None, wavelength_unit=None, thickness_cm=None):
-    """Read a SESANS file; see the module docstring. Returns a :class:`SESANSData` sorted by δ."""
+def load_sesans(path, length_unit="nm", delta_unit=None, wavelength_unit=None, thickness_cm=None, theta_max=None,
+                theta_max_y=None):
+    """Read a SESANS file; see the module docstring. Returns a :class:`SESANSData` sorted by δ.
+
+    The other arguments replace what the file says: units, thickness (cm) and the largest angles on the detector (rad, along and
+    across the spin-echo length; 0: all scattered neutrons are detected)."""
     lines = read_text(path).split("\n")
     header, titles, rows = {}, None, []
     sasview = any(ln.strip().upper() == "BEGIN_DATA" for ln in lines)
@@ -158,9 +173,11 @@ def load_sesans(path, length_unit="nm", delta_unit=None, wavelength_unit=None, t
             if sasview or any(_role(t) for t in titles):
                 continue
             titles = None
-        key, val = _key_value(s)
+        key, val = _first_word(s) if sasview else _key_value(s)
         if key:
             header[key] = val
+    if sasview and (_header_value(header.get("FileFormatVersion", "")) or 1.0) >= 2.0:
+        raise ValueError(f"{path}: version {header['FileFormatVersion']} of the format is not known (only 1)")
     if not rows:
         raise ValueError(f"{path}: no numeric data rows")
     ncol = min(len(r) for r in rows)
@@ -185,13 +202,14 @@ def load_sesans(path, length_unit="nm", delta_unit=None, wavelength_unit=None, t
                     roles["P_err"] = i + 1
                 break
     # units
-    hk = {k.lower(): (k, v) for k, v in header.items()}
+    hk = [(re.sub(r"[ _]|\[.*?\]", "", k.lower()), k, v) for k, v in header.items()]
 
     def head(*names):
         for n in names:
-            for k, (orig, v) in hk.items():
-                if k.replace(" ", "").replace("_", "").startswith(n):
-                    return orig, v
+            for same in (lambda k: k == n, lambda k: k.startswith(n) and (n.endswith("unit") or not k.endswith("unit"))):  # noqa: B023
+                for k, orig, v in hk:
+                    if same(k):
+                        return orig, v
         return None, None
 
     d_unit = delta_unit or _bracket_unit(titles[roles["delta"]]) or (head("spinecholengthunit")[1] or "").strip() or "A"
@@ -220,6 +238,7 @@ def load_sesans(path, length_unit="nm", delta_unit=None, wavelength_unit=None, t
         lam = np.full(delta.shape, (_header_value(v or "") or math.nan) * fl)
     # G and P
     lt = lam**2 * thickness
+    lam_err = A[:, roles["lambda_err"]] * fl if "lambda_err" in roles else None
     if "G" in roles:
         gf = _g_factor(g_unit, d_unit, length_unit)
         G = A[:, roles["G"]] * gf
@@ -247,12 +266,21 @@ def load_sesans(path, length_unit="nm", delta_unit=None, wavelength_unit=None, t
         u = _bracket_unit(key) or f"{length_unit}^-1"
         m = re.match(r"\s*([a-zA-Zµμå]+)\s*\^?\s*-1", u)
         q_acc = _header_value(val) / length_factor(m.group(1), length_unit) if m else _header_value(val)
-    theta = None
-    key, val = head("thetazmax")
-    th = _header_value(val or "") if key is not None and not key.lower().replace(" ", "").endswith("unit") else None
-    if th:
-        unit = (_bracket_unit(key) or (head("thetazmaxunit")[1] or "rad")).strip().lower()
-        theta = th * {"mrad": 1e-3, "deg": math.pi / 180, "degree": math.pi / 180, "degrees": math.pi / 180}.get(unit, 1.0)
+
+    def angle(name, given):
+        if given is not None:
+            return float(given) or None
+        key, val = head(name)
+        v = _header_value(val or "") if key is not None else None
+        if not v:
+            return None
+        unit = (_bracket_unit(key) or head(name + "unit")[1] or "rad").strip()
+        f = ANGLE_UNITS.get(unit.lower()) or ANGLE_UNITS.get(unit.lower().rstrip("s"))
+        if f is None:
+            raise ValueError(f"{path}: unknown unit '{unit}' of {key}")
+        return v * f
+
+    theta, theta_y = angle("thetazmax", theta_max), angle("thetaymax", theta_max_y)
     ok = np.isfinite(delta) & (delta > 0)
     o = np.argsort(delta[ok])
 
@@ -261,7 +289,8 @@ def load_sesans(path, length_unit="nm", delta_unit=None, wavelength_unit=None, t
 
     return SESANSData(
         delta=pick(delta), G=pick(G), dG=pick(dG), P=pick(P), dP=pick(dP), wavelength=pick(lam), thickness=thickness,
-        length_unit=length_unit, delta_error=pick(d_err), q_accept=q_acc, theta_max=theta, header=header,
+        length_unit=length_unit, delta_error=pick(d_err), q_accept=None if theta_max == 0 else q_acc, theta_max=theta,
+        theta_max_y=theta_y, wavelength_error=pick(lam_err), header=header,
         columns={r: titles[i] for r, i in roles.items()},
         file_units={"delta": d_unit, "wavelength": l_unit, "G": g_unit or None},
     )  # fmt: skip
@@ -270,6 +299,12 @@ def load_sesans(path, length_unit="nm", delta_unit=None, wavelength_unit=None, t
 def _looks_like_titles(s):
     words = re.findall(r"[A-Za-z]{3,}", s)
     return len(words) >= 2
+
+
+def _first_word(s):
+    """Header line of the SasView format, as SasView reads it: the key ends at the first blank."""
+    parts = s.split(None, 1)
+    return (parts[0].rstrip(":"), " ".join(parts[1].split())) if len(parts) == 2 else (None, None)
 
 
 def _key_value(s):
@@ -289,9 +324,30 @@ def _key_value(s):
 def _g_factor(g_unit, d_unit, length_unit):
     """Factor converting the depolarisation column to [length_unit]^-2 cm^-1."""
     u = (g_unit or "").replace(" ", "").lower()
-    m = re.match(r"([a-zµμå]+)\^?-2", u)  # "a-2cm-1", "nm^-2cm^-1", "A-2 cm-1"
+    m = re.match(r"([a-zµμå]+)\^?-2(?:[*.·]?([a-zµμå]+)\^?-1)?$", u)  # "a-2cm-1", "nm^-2cm^-1", "A-2 cm-1", "A-2 mm-1"
     src = m.group(1) if m else d_unit
-    try:
-        return length_factor(length_unit, src) ** 2  # x per src^2  ->  x per dst^2: times (dst/src)^2
+    try:  # x per src^2  ->  x per dst^2: times (dst/src)^2; the same for the thickness, always cm here
+        return length_factor(length_unit, src) ** 2 * (length_factor("cm", m.group(2)) if m and m.group(2) else 1.0)
     except ValueError:
         return length_factor(length_unit, d_unit) ** 2
+
+
+def save_sesans(path, delta, G, dG, wavelength, thickness, theta_max=None, theta_max_y=None, length_unit="nm", title="",
+                sample="", **header):
+    """Write a file in the SasView format (version 1.0), lengths in Å, thickness in mm.
+
+    Arrays as in :class:`SESANSData`; ``wavelength`` one value or one per point, ``thickness`` in cm, the angles in rad (None: all
+    scattered neutrons are detected, written as 90 deg). ``header``: further lines, e.g. ``Instrument="Larmor"``."""
+    delta, G, dG, lam = np.broadcast_arrays(*(np.asarray(v, float) for v in (delta, G, dG, wavelength)))
+    f = length_factor(length_unit, "A")
+    theta = theta_max or math.pi / 2
+    head = {"FileFormatVersion": "1.0", "DataFileTitle": title or "SESANS", "Sample": sample or "-", "Thickness": f"{10 * thickness:.8g}",
+            "Thickness_unit": "mm", "Theta_zmax": f"{theta:.6g}", "Theta_zmax_unit": "radians",
+            "Theta_ymax": f"{theta_max_y or theta:.6g}", "Theta_ymax_unit": "radians", "Orientation": "Z",
+            "SpinEchoLength_unit": "A", "Depolarisation_unit": "A-2 cm-1", "Wavelength_unit": "A", **header}
+    out = [f"{k:<23} " + " ".join(str(v).split()) for k, v in head.items()]
+    out += ["", "BEGIN_DATA", "SpinEchoLength Depolarisation Depolarisation_error Wavelength"]
+    out += [f"{d * f:.8g} {g / f**2:.8g} {e / f**2:.6g} {w * f:.8g}" for d, g, e, w in zip(delta, G, dG, lam)]
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(out) + "\n")
+    return path

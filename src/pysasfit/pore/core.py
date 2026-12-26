@@ -122,7 +122,9 @@ class Options:
     Legendre orders of two-dimensional patterns.
     ``shape``: dictionary of a :class:`pysasfit.core.sample_shape.SampleShape`; the SESANS curves are corrected for its path
     lengths and refraction. Its ``sld`` None: calculated for every curve from the solid, the pore filling and the porosity.
-    None: flat plate with the thickness of the SESANS data."""
+    None: flat plate with the thickness of the SESANS data.
+    ``detector``: add the neutrons back that were scattered beyond the detector of the SESANS instrument, if its largest angles are
+    known (:attr:`pysasfit.pore.sesans.Sesans.acceptance`)."""
 
     model: str = "auto"
     rho_solid: float = 3.47
@@ -143,6 +145,7 @@ class Options:
     axis_deg: float = 0.0
     lmax: int = 10
     shape: dict | None = None
+    detector: bool = True
 
     def to_dict(self):
         return asdict(self)
@@ -303,6 +306,8 @@ def _fit_single(rho, V, s, maj, rho_s):
 
 
 NAMES = ("phi_open", "phi_closed", "rho_match", "rho_solid")
+CHECK = 0.1                                                    # largest error of a useful comparison of the wavelengths
+OVERLAP = 2.5                                                  # largest (first q) * (shortest spin-echo length) of a safe connection
 
 
 @dataclass
@@ -393,11 +398,18 @@ class Result:
             if d:
                 out.append(f"SESANS {c.name}: τ = {d['tau'][0]:.3f} ± {d['tau'][1]:.3f} at λ and t of the SANS data"
                            f"{'' if d['saturated'] else ' (lower limit: no plateau)'}; scale of the low-q part {d['scale']:.2f}")
+                if c.sesans.detector:
+                    out.append(f"   detector {c.sesans.detector_text()}: " + (
+                        f"up to {100 * c.sesans.missed:.3g} % of the neutrons missed it, added back from this curve"
+                        if self.options.detector else "neutrons that missed it are not taken into account"))
                 if self.options.shape:
                     out.append("   corrected for the sample shape: " + SampleShape.from_dict(self.options.shape).describe()
                                + (f" ({c.sesans.note})" if c.sesans.note else ""))
+                for a, change, err in d.get("check", []):
+                    out.append("   G at equal spin-echo length, longest against shortest wavelength"
+                               + ("" if a is None else f" ({a:g}°)") + f": {100 * change:+.1f} ± {100 * err:.1f} %")
                 if isinstance(c.sesans, SesansSet):
-                    out.append("   spin-echo length at " + ", ".join(f"{a:.0f}°" for a in c.sesans.theta())
+                    out.append("   spin-echo length at " + ", ".join(dict.fromkeys(f"{a:.0f}°" for a in c.sesans.theta()))
                                + f" to the axis, χ² = {d['chi2']:.2f}")
         if np.isfinite(self.axis):
             out += ["", f"oriented pores: axis at {self.axis:.1f}° from q_x, average over all directions (not over the ring)"]
@@ -461,7 +473,7 @@ def _reduce_patterns(used, o):
             ses.theta()                                        # every curve needs its direction
         p = c.pattern.subset(o.q_min, o.q_max)
         q, tx = components(p, axis, o.lmax)
-        if o.ms_correct:
+        if o.ms_correct or ses is not None:
             add_map(tx, p)
         q2, t2 = components(p, axis + 90.0, 0)
         b = c.background if c.background is not None else 0.0
@@ -474,70 +486,79 @@ def _reduce_patterns(used, o):
 
 
 class _LowQ:
-    """Intensity below the first point from SESANS, scaled to the first points of the curve."""
+    """Intensity below the first point of a curve or pattern: one function fitted to the SESANS data and the first points
+    (:class:`pysasfit.pore.projection.Projection`). ``y``, ``dy``: the measured curve without background."""
 
-    SHAPE = 0.05                                               # shape error of the regularised inversion (simulations)
+    SHAPE = 0.02                                               # error of the fit beyond the counting errors (simulations)
+    TOP, MOST = 6.0, 25                                        # points up to TOP times the first q, not more than MOST
 
-    def __init__(self, ses, q):
-        self.ses = ses
+    def __init__(self, ses, q, y, dy, o, tx=None, M=None):
         self.q = np.geomspace(min(0.2 / ses.delta[-1], q[0] / 5), q[0], 60)
-        self.m = np.flatnonzero(q <= 1.6 * q[0])[:8]
-        if self.m.size < 3:
-            self.m = np.arange(3)
-        d = ses.intensity_draws(np.concatenate([self.q, q[self.m]]))
-        self.Il, self.Im = d[:, :60], d[:, 60:]
-        self.scale = np.nan
+        prior = np.sqrt(2) * max(o.scale_error, 0.02)          # both absolute scales are uncertain
+        self.axis = None if tx is None else tx.axis
+        if tx is None:
+            self.m = self._first(q)
+            self.at, start, err = q[self.m], y[self.m], dy[self.m]
+        else:
+            from .texture import harmonics
 
-    def _factor(self, y, model):
-        """Least squares of the relative deviations; stays finite when noise makes ``model`` small or negative."""
-        x = model / y
-        return float(np.sum(x) / np.sum(x**2))
+            qm, self.orders = tx.map[0], ses.projection.orders
+            m = self._first(qm)
+            self.at, start = qm[m], harmonics(M[m], self.axis, self.orders)
+            rel = np.interp(np.log(self.at), np.log(q), dy / np.maximum(np.abs(y), 1e-3 * np.abs(y).max()))
+            err = (rel * np.abs(start[:, 0]))[:, None] * np.where(self.orders > 0, np.sqrt(2), 1.0)
+        self.fit = ses.connection(self.at, start, err, prior)
+        self.fit.intensity(self.q, start)
+
+    def _first(self, q):
+        m = np.flatnonzero(q <= self.TOP * q[0])
+        m = m if m.size >= 5 else np.arange(min(5, q.size))
+        return m if m.size <= self.MOST else m[np.unique(np.linspace(0, m.size - 1, self.MOST).astype(int))]
+
+    @property
+    def scale(self):
+        """Curve/SESANS."""
+        return 1.0 / self.fit.u
 
     def __call__(self, I):
-        self.scale = self._factor(I[self.m], self.Im[0])
-        if not self.scale > 0:
-            raise ValueError("the SESANS data give no positive intensity at the first points of the curve")
-        return self.scale * self.Il[0]
+        """Intensity at :attr:`q` in the scale of the curve ``I``."""
+        return self.fit.intensity(self.q, np.asarray(I)[self.m])[:, 0]
 
-    def pattern(self, axis):
-        """Function for :func:`pysasfit.pore.texture.correct`: (q, I(q, psi)) below the first point."""
-        from numpy.polynomial import legendre
+    def pattern(self, k, I):
+        """(q, I(q, psi)) below the first point for a polar field ``I`` on the grid ``k``: for :func:`pysasfit.pore.texture.correct`."""
+        from .texture import harmonics
 
-        ls, Il = self.ses.components(self.q)
-        coef = np.zeros((ls[-1] + 1, self.q.size))
-        coef[ls] = Il
+        n_psi, x = I.shape[1], np.log(k)
+        H = np.array([np.interp(np.log(self.at), x, h) for h in harmonics(I, self.axis, self.orders).T]).T
+        low = self.fit.intensity(self.q, H)
+        return self.q, low @ np.cos(np.outer(self.orders, np.pi * np.arange(n_psi) / n_psi - np.radians(self.axis)))
 
-        def low(I, n_psi):
-            self(I)
-            mu = np.cos(np.pi * np.arange(n_psi) / n_psi - np.radians(axis))
-            return self.q, self.scale * legendre.legval(mu, coef)
+    def integral(self):
+        """(int q^2 I dq, error) below the first point for the last intensities, averaged over all directions in space; sets
+        :attr:`value` and :attr:`error`, this average at :attr:`q`."""
+        from .projection import average
 
-        return low
-
-    def integral(self, I, dI):
-        """(int q^2 I dq, error) below the first point."""
-        self(I)
-        f = lambda y: np.trapezoid(self.q**2 * y, self.q) + y[0] * self.q[0] ** 3 / 3  # noqa: E731
-        y = I[self.m]
-        v = [f(a) * self._factor(y, b) for a, b in zip(self.Il, self.Im)]
-        rel = np.sqrt(np.sum((dI[self.m] / y) ** 2)) / self.m.size
-        return float(v[0]), float(np.sqrt(np.std(v[1:]) ** 2 + (v[0] * rel) ** 2 + (self.SHAPE * v[0]) ** 2))
+        v = average(self.fit.intensity(self.q, draws=True), self.fit.orders)
+        self.value, self.error = v[0], np.std(v[1:], axis=0)
+        f = np.trapezoid(self.q**2 * v, self.q, axis=1) + v[:, 0] * self.q[0] ** 3 / 3
+        return float(f[0]), float(np.hypot(np.std(f[1:]), self.SHAPE * f[0]))
 
 
-def _evaluate(c, cut, o, f=1.0, scale=1.0):
+def _evaluate(c, cut, o, f=1.0, scale=1.0, field=False):
     """(Invariant, (q, I, dI) as analysed, tau, info, texture) of one curve; ``f`` moves the Porod window, ``scale`` multiplies
-    the intensities."""
+    the intensities. ``field``: info["field"] = (k, I(k, psi)) of the single scattering, with SESANS data below the first point."""
     q, I, dI = cut
     I, dI = scale * I, scale * dI
     bg = None if c.background is None else scale * c.background
     qp = f * _q_porod(q, o)
-    low = _LowQ(c.sesans, q) if c.sesans is not None else None
     v0 = invariant(q, I, dI, qp, bg)
     y = I - v0.background
-    info, tx = None, c.texture
+    info, tx, low = None, c.texture, None
+    if c.sesans is not None:
+        low = _LowQ(c.sesans, q, y, dI, o, tx, None if tx is None else scale * tx.map[1] - v0.background)
     if not o.ms_correct:
         if low is not None:
-            v0 = invariant(q, I, dI, qp, bg, low=low.integral(y, dI))
+            v0 = invariant(q, I, dI, qp, bg, low=low.integral())
         ring = c.texture.ring if c.texture is not None and c.texture.ring.size == q.size else I
         S0 = multiple_scattering(q, scale * ring if ring is not I else I, o.wavelength, o.thickness, v0.background)
         tau, single, v = tau_from_measured(S0, o.ms_norm), (q, y, dI), v0
@@ -557,7 +578,7 @@ def _evaluate(c, cut, o, f=1.0, scale=1.0):
             from .texture import correct
 
             new, tau, inf = correct(tx, q, o.wavelength, o.thickness, o.ms_norm, v0.background, scale, qp, below,
-                                    None if low is None else low.pattern(tx.axis))
+                                    None if low is None else low.pattern)
             y1 = new.Il[:, 0].copy()
             new.Il[:, 0] += v0.background                      # as in the measured components
             new.ring += v0.background
@@ -566,7 +587,7 @@ def _evaluate(c, cut, o, f=1.0, scale=1.0):
                                   None if below == "constant" else below)[2]
         J = J - np.outer(J.sum(1), P[1])                       # y = I - B(I)
         d1 = np.sqrt((J**2) @ dI**2)
-        v = invariant(q, y1, d1, qp, 0.0, low=None if low is None else low.integral(y1, d1), chain=(J, dI))
+        v = invariant(q, y1, d1, qp, 0.0, low=None if low is None else low.integral(), chain=(J, dI))
         v.background, v.porod_chi2 = v0.background, v0.porod_chi2
         single = (q, y1, d1)
         if inf["clipped"] > 0:
@@ -574,32 +595,75 @@ def _evaluate(c, cut, o, f=1.0, scale=1.0):
         tx = tx if tx is None else new
     if low is not None:
         info = {"tau": c.sesans.tau(o.wavelength, o.thickness), "saturated": c.sesans.saturated, "scale": low.scale,
-                "chi2": c.sesans.chi2, "overlap": float(q[0] * c.sesans.delta[0]), "low": (low.q, low.scale * low.Il[0])}
+                "chi2": c.sesans.chi2, "overlap": float(q[0] * c.sesans.delta[0]), "low": (low.q, low.value),
+                "low_error": low.error}
+        if field:
+            info["field"] = inf["field"] if o.ms_correct and tx is not None else _field(low, single, v, c.texture, scale)
     return v, single, tau, info, tx
 
 
-def _without_shape(used, o):
-    """The curves with SESANS data corrected for the sample shape ``o.shape``."""
-    shape = SampleShape.from_dict(o.shape)
-    if not any(c.sesans is not None for c in used):
+def _field(low, single, v, tx, scale):
+    """(k, I(k, psi)) of a curve or, with ``tx``, of a pattern as it was measured: SESANS below the first point, the Porod law above
+    the last ones."""
+    from ..core import ms2d
+
+    q, y, _d = single
+    if tx is None:
+        k = ms2d.log_grid(low.q[0], q[-1])
+        I = ms2d.extend(q, y[:, None], k, 1, (low.q, low.value[:, None]), v.q_porod)
+        if v.porod > 0:
+            I[k >= v.q_porod, 0] = v.porod / k[k >= v.q_porod] ** 4
+        return k, I
+    qm, M, _p = tx.map
+    k = ms2d.log_grid(min(qm[0], q[0]), max(qm[-1], q[-1]), 768)
+    M = scale * M - v.background
+    return k, ms2d.extend(qm, M, k, 64, low.pattern(k, ms2d.extend(qm, M, k, 64, "constant", v.q_porod)), v.q_porod)
+
+
+def _prepare_sesans(used, cut, o, model):
+    """The curves with their SESANS data as if every scattered neutron had reached the detector (``o.detector``) and the sample were
+    a flat plate (``o.shape``). Both need what the analysis finds, the single scattering at larger angles and the mean SLD of the
+    sample: repeated until nothing changes."""
+    shape = SampleShape.from_dict(o.shape) if o.shape else None
+    det = [o.detector and c.sesans is not None and c.sesans.detector for c in used]
+    if not any(c.sesans is not None for c in used) or not (shape or any(det)):
         return used
-
-    def corrected(slds):
-        return [c if c.sesans is None else replace(c, sesans=c.sesans.with_shape(replace(shape, sld=float(v))))
-                for c, v in zip(used, slds)]
-
-    if shape.sld is not None:
-        return corrected([shape.sld] * len(used))
     rho = np.array([c.rho for c in used], float)
-    quick = replace(o, shape=None, scan=False, scale_error=0.0)
-    slds = 0.7 * o.rho_solid + 0.3 * rho
-    for _ in range(6):                                         # the porosity itself hardly depends on the refraction
-        r = analyse(corrected(slds), quick, n_mc=2)
-        new = (1 - r.phi_open - max(r.phi_closed, 0)) * r.rho_solid + r.phi_open * rho
-        done, slds = np.max(np.abs(new - slds)) < 0.01, new
-        if done:
+    free = shape is not None and shape.sld is None
+    slds = 0.7 * o.rho_solid + 0.3 * rho if free else np.full(rho.size, shape.sld if shape else 0.0)
+
+    def corrected(slds, fields):
+        out = []
+        for c, v, f in zip(used, slds, fields):
+            s = c.sesans
+            if f is not None:
+                s = s.with_detector(*f, shape)
+            if s is not None and shape:
+                s = s.with_shape(replace(shape, sld=float(v)))
+            out.append(replace(c, sesans=s))
+        return out
+
+    now = corrected(slds, [None] * len(used))
+    if not (free or any(det)):
+        return now
+    for _ in range(8):
+        ev = [_evaluate(c, d, o, field=f) for c, d, f in zip(now, cut, det)]
+        old, change = slds, 0.0
+        if free:                                               # the porosity itself hardly depends on the refraction
+            p, x, _match, solid = _solve_model(model, rho, np.array([e[0].variance for e in ev]),
+                                               np.array([e[0].variance_sigma for e in ev]), o)[0]
+            slds = (1 - p - max(x, 0)) * solid + p * rho
+            change = np.max(np.abs(slds - old)) / 0.01
+        fields = [(e[3]["field"][0], np.maximum(e[3]["field"][1], 0) / e[3]["scale"]) if f else None for e, f in zip(ev, det)]
+        new = corrected(slds, fields)
+        for a, b, f in zip(now, new, det):
+            if f:                                              # in units of 1/10 of the errors
+                a, b = a.sesans, b.sesans
+                change = max(change, 10 * abs(a.plateau()[0] - b.plateau()[0]) / np.hypot(b.plateau()[1], 1e-3 * b.plateau()[0]))
+        now = new
+        if change < 1:
             break
-    return corrected(slds)
+    return now
 
 
 def analyse(curves, options=None, n_mc=2000, seed=0):
@@ -621,10 +685,9 @@ def analyse(curves, options=None, n_mc=2000, seed=0):
     need = {"closed": 3, "open": 2, "single": 1}[model]
     if n_diff < need:
         raise ValueError(f"this model needs at least {need} different solvent SLDs, there are {n_diff}")
-    if o.shape:
-        used = _without_shape(used, o)
     used, axis = _reduce_patterns(used, o)
     cut = [_cut(c, o) for c in used]
+    used = _prepare_sesans(used, cut, o, model)
 
     def evaluate(f=1.0, scale=1.0, opt=o):
         return [_evaluate(c, d, opt, f, scale) for c, d in zip(used, cut)]
@@ -671,6 +734,10 @@ def analyse(curves, options=None, n_mc=2000, seed=0):
     errors = {m: {"statistics": float(a), "porod": float(b), "scale": float(c), "total": float(d)}
               for m, a, b, c, d in zip(NAMES, stat, porod, scale, total)}
     ses = [i if isinstance(i, dict) else None for i in info]
+    for c, d in zip(used, ses):
+        if d:
+            each = c.sesans.directions() if isinstance(c.sesans, SesansSet) else {c.sesans.angle: c.sesans}
+            d["check"] = [(a, *x) for a, x in ((a, s.wavelength_check()) for a, s in each.items()) if x and x[1] < CHECK]
     shown = [c if t is c.texture else replace(c, texture=t) for c, t in zip(used, textures)]
     res = Result(model, *map(float, val), errors, curv, chi2, shown, inv, tau, o, single, ses, axis, alternative)
     res.warnings = _warnings(res, failed)
@@ -713,11 +780,26 @@ def _warnings(r, failed):
             continue
         if not d["saturated"]:
             w.append(f"{c.name}: the SESANS curve has no plateau: larger structures than its spin-echo lengths are missing")
-        if d["overlap"] > 1.5:
-            w.append(f"{c.name}: the shortest spin-echo length is too large to connect SESANS with the first point")
+        if d["overlap"] > OVERLAP:
+            w.append(f"{c.name}: the shortest spin-echo length ({c.sesans.delta[0]:.3g} nm) is too large to connect SESANS with the first "
+                     f"point; needed: below {OVERLAP / c.q[0]:.3g} nm")
         if abs(np.log(d["scale"])) > 0.25:
             w.append(f"{c.name}: SESANS and scattering differ by a factor {d['scale']:.2f} at the first points: absolute "
                      "scale, thickness or multiple scattering")
+        sets = c.sesans.sets if isinstance(c.sesans, SesansSet) else [c.sesans]
+        if o.detector and c.sesans.detector:
+            if c.sesans.missed > 0.4:
+                w.append(f"{c.name}: up to {100 * c.sesans.missed:.0f} % of the neutrons miss the detector of the SESANS instrument: "
+                         "leave out the longest wavelengths or use a thinner sample")
+            q_max = max(np.max(4 * np.pi / np.asarray(s.wavelength) * np.sin(np.fmin(*np.atleast_2d(s.acceptance).T).clip(0, np.pi) / 2))
+                        for s in sets if s.detector)
+            if q_max < 0.9 * c.q[0]:
+                w.append(f"{c.name}: the detector of the SESANS instrument ends at q = {q_max:.2g}, the curve starts at {c.q[0]:.2g} 1/nm: "
+                         "the scattering between them is interpolated")
+        for a, change, err in d.get("check", []):
+            if abs(change) > max(3 * err, 0.02):
+                w.append(f"{c.name}: G at equal spin-echo length depends on the wavelength ({100 * change:+.0f} ± {100 * err:.0f} % from "
+                         "the shortest to the longest): check the angles of the detector and the sample shape")
         if o.shape:
             path = 10 * (c.sesans.sets[0] if isinstance(c.sesans, SesansSet) else c.sesans).thickness
             if abs(path / (10 * o.thickness) - 1) > 0.1 and o.ms_correct:

@@ -9,6 +9,32 @@ Used by several tools: data loading, instrumental resolution, background models,
    :members:
 ```
 
+## SESANS files
+
+```{eval-rst}
+.. automodule:: pysasfit.core.sesans_io
+   :members: load_sesans, save_sesans, is_sesans_file, SESANSData
+```
+
+## Hankel transforms
+
+One module for all tools: SESANS and multiple scattering in pySASstudio, pyPOREsas and the two-dimensional core
+{mod}`pysasfit.core.ms2d`. `pysasfit.studio.hankel` is the same module under its older name. The strategy and its numbers are set in
+pySASstudio, *Settings → Integration… → Hankel transform*.
+
+```{eval-rst}
+.. automodule:: pysasfit.core.hankel
+   :members: SESANSTransform, MSASTransform, make_transform, rule, weights, on_grid, reciprocal, near_zero, hankel_weights,
+      log_grid, sphere_sesans, defaults, set_defaults
+```
+
+### Polynomial pieces and the choice of the Q points
+
+```{eval-rst}
+.. automodule:: pysasfit.core.hankel_pieces
+   :members: choose, weights, nodes, grid, moments, j0m1, Estimate
+```
+
 ## Instrumental resolution
 
 All tools use the same pinhole operator (Rician kernel by default, Gaussian as an option) on a q grid that follows the

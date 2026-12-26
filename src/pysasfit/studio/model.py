@@ -65,6 +65,7 @@ parameters with ``scipy.optimize.least_squares``::
 
 from __future__ import annotations
 
+import contextlib
 import math
 from dataclasses import dataclass, field
 
@@ -534,7 +535,7 @@ class ModelFunction:
         if t is not None and not self.is_linear:
             raise ValueError(f"{t.kind}: the model is not a sum of its contributions")
         if t is not None:  # SESANS G(δ) - G(0): each contribution on the Q grid, then transformed
-            k, Wt = t.weights(q)
+            k, Wt = t.weights(q, self._each)
             raw, _bg = self._raw_components(k, unit_amplitude, None)
             return [Wt @ v for v in raw], self._offset()
         qe, W = self.smearing(q)
@@ -573,6 +574,44 @@ class ModelFunction:
                     I = I + s * self._contribution_intensity(c, q)
         return I
 
+    def _each(self, k):
+        """The active contributions without their scale factors, one in every row."""
+        k = np.asarray(k, dtype=float)
+        rows = [v for i, v in enumerate(self._raw_components(k, (), None)[0]) if self.is_active(i)]
+        return np.array(rows) if rows else np.zeros((1, k.size))
+
+    def choose_points(self, q):
+        """Let a SESANS or MSAS transform choose its Q points for the model as it is now (:mod:`pysasfit.core.hankel`; for
+        SESANS every contribution counts by itself, so that the scale factors may change afterwards)."""
+        t = self._transform
+        if getattr(t, "adaptive", False):
+            if t.domain == "delta":
+                t.adapt(np.asarray(q, dtype=float), self._each)
+            else:
+                t.adapt(self.smearing(q)[0], self.particles)
+
+    @contextlib.contextmanager
+    def fixed_points(self, q):
+        """``with model.fixed_points(q):`` the transform chooses its Q points for the model as it is now and keeps them: for fits, because
+        a change of the points between two evaluations would spoil the derivatives."""
+        t = self._transform
+        if getattr(t, "adaptive", False):
+            self.choose_points(q)
+            t.hold = True
+        try:
+            yield
+        finally:
+            if hasattr(t, "hold"):
+                t.hold = False
+
+    def points_suffice(self, q):
+        """False if the Q points of the transform are not good enough for the model as it is now."""
+        t = self._transform
+        if not getattr(t, "adaptive", False):
+            return True
+        x = np.asarray(q, dtype=float) if t.domain == "delta" else self.smearing(q)[0]
+        return t.accurate(x, self.particles(t.weights(x)[0]))
+
     def intensity(self, q):
         q = np.asarray(q, dtype=float)
         t = self._transform
@@ -582,8 +621,7 @@ class ModelFunction:
                 return t.finish(q, G)
             # MSAS: multiple scattering of the particles, then resolution and background
             qe, W = self.smearing(q)
-            k, _r, _w = t.weights(qe)
-            Ip = t.multiple(qe, np.asarray(self.particles(k), dtype=float), np.asarray(self.particles(qe), dtype=float))
+            Ip = t.intensity_from(qe, lambda k: np.asarray(self.particles(k), dtype=float))
         else:
             qe, W = self.smearing(q)
             Ip = self.particles(qe)
@@ -705,7 +743,8 @@ class Pipeline:
                 setter(v)
             return (self.models[model].intensity(q) - I) / s
 
-        r = least_squares(resid, x0, bounds=(lb, ub), x_scale="jac", **kw)
+        with self.models[model].fixed_points(q):
+            r = least_squares(resid, x0, bounds=(lb, ub), x_scale="jac", **kw)
         resid(r.x)
         chi2 = float(np.sum(r.fun**2))
         dof = max(q.size - x0.size, 1)

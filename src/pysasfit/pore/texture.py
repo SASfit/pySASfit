@@ -21,7 +21,7 @@ import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 from scipy.special import eval_legendre
 
-__all__ = ["Texture", "load_pattern", "components", "ring_average", "find_axis", "add_map", "correct", "TEXTURES"]
+__all__ = ["Texture", "load_pattern", "components", "ring_average", "find_axis", "add_map", "correct", "harmonics", "TEXTURES"]
 
 TEXTURES = {"fibre": "long pores: axis ⊥ streak", "layer": "flat pores: axis ∥ streak",
             "angle": "axis at the angle"}
@@ -132,14 +132,13 @@ def add_map(tx, p):
     return tx
 
 
-def _projection(k, D, q, axis, n=48):
-    """int_0^1 D dmu (average over all directions in space) of a smooth polar field at the points ``q``."""
-    from ..core.ms2d import at
-
-    x, w = np.polynomial.legendre.leggauss(n)
-    a, t = np.arccos((x + 1) / 2), np.radians(axis)
-    v = 0.5 * (at(k, D, q[:, None], (t + a)[None, :]) + at(k, D, q[:, None], (t - a)[None, :]))
-    return v @ (w / 2)
+def harmonics(f, axis, orders):
+    """I_n of polar fields ``f`` (last axis: the angles of :func:`pysasfit.core.ms2d.psi_grid`), f = sum_n I_n cos(n (psi - axis)) for a
+    field that is symmetric about the ``axis`` [deg]; shape (..., orders)."""
+    n = f.shape[-1]
+    c = np.fft.rfft(f, axis=-1) / n
+    m = np.asarray(orders, int) // 2
+    return (c[..., m] * np.exp(2j * m * np.radians(axis))).real * np.where(m > 0, 2.0, 1.0)
 
 
 def correct(tx, q, wavelength, thickness, norm, background=0.0, scale=1.0, q_porod=None, low="constant", sesans=None,
@@ -150,16 +149,15 @@ def correct(tx, q, wavelength, thickness, norm, background=0.0, scale=1.0, q_por
     rings ``q`` of :func:`components`. D in I = I_meas/c - D is smooth and calculated from the map; every pixel is corrected
     before the averages are taken, because at large q the single scattering is a small difference.
     ``scale`` multiplies the measured intensities, ``background`` is subtracted after that. ``low``: "constant" or
-    "unscattered" below the first point. ``sesans`` = function(I_0 at q) -> (q_low, I(q_low, psi)) of the single scattering
-    there, from SESANS; what the instrument would have measured is then found iteratively."""
+    "unscattered" below the first point. ``sesans`` = function(k, I(k, psi)) -> (q_low, I(q_low, psi)) of the single scattering: from
+    the field above the first point to the one below it, with SESANS data; what the instrument would have measured there is then found
+    iteratively. info["field"] = (k, I(k, psi)) of the single scattering."""
     from ..core import ms2d
     from ..morph.anisotropic import Data2D
 
     qm, M, p = tx.map
     M = scale * M - background
     k = ms2d.log_grid(min(qm[0], q[0]), max(qm[-1], q[-1]), grid)
-    Il = scale * tx.Il.copy()
-    Il[:, 0] -= background
 
     def step(low):
         K = ms2d.extend(qm, M, k, n_psi, low, q_porod)
@@ -170,16 +168,22 @@ def correct(tx, q, wavelength, thickness, norm, background=0.0, scale=1.0, q_por
         K, D, c, tau, bad = step(low)
         n = 1
     else:
-        ql, y = sesans(Il[:, 0], n_psi)
+        above = ms2d.extend(qm, M, k, n_psi, "constant", q_porod)
+
+        def composite(rho):
+            return k, ms2d.extend(qm, rho * M, k, n_psi, sesans(k, rho * above), q_porod)
+
+        rho, factor = ms2d.start(composite, norm, wavelength**2 * thickness)
+        ql, y = sesans(k, rho * above)
+        y = factor * y
         inside = k < qm[0]
         for n in range(1, max_iter + 1):
             K, D, c, tau, bad = step((ql, y))
-            ql, first = sesans(Il[:, 0] / c - _projection(k, D, q, tx.axis), n_psi)
             single = K / c - D
-            x = np.log(k[inside])
-            single[inside] = np.array([np.interp(x, np.log(ql), first[:, j]) for j in range(n_psi)]).T
+            ql, first = sesans(k, single)
+            single[inside] = ms2d.steep(k[inside], ql, first)
             back, _t = ms2d.multiple_pattern(k, single, wavelength, thickness, norm)
-            new = np.array([np.interp(np.log(ql), np.log(k), back[:, j]) for j in range(n_psi)]).T
+            new = ms2d.steep(ql, k, back)
             change = np.max(np.abs(new - y)) / np.max(np.abs(new))
             y = 0.5 * (y + new)
             if change < 1e-4:
@@ -190,7 +194,7 @@ def correct(tx, q, wavelength, thickness, norm, background=0.0, scale=1.0, q_por
     if q1.size != q.size or not np.allclose(q1, q):
         raise ValueError(f"{p.name}: the rings changed in the multiple-scattering correction")
     t.other, t.tail = tx.other, ms2d.angular_tail(K)
-    return t, tau, {"clipped": bad, "iterations": n}
+    return t, tau, {"clipped": bad, "iterations": n, "field": (k, K / c - D if sesans is None else single)}
 
 
 def ring_average(p, n_bins=60):

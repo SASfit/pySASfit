@@ -8,26 +8,29 @@ Cryst. 13 (1980) 385, give S = c [exp(phi) - 1]. The factor c depends on how the
   exp(-tau) by small-angle scattering: c = 1
 * ``incident``: normalised to all neutrons that are not absorbed: c = exp(-tau) = 1 - S(0)
 
-This can be inverted in closed form, phi = ln(1 + S/c). As in :mod:`pysasfit.studio.hankel` the single scattering is
+This can be inverted in closed form, phi = ln(1 + S/c). As in :class:`pysasfit.core.hankel.MSASTransform` the single scattering is
 split off, so that only a smooth term passes the back transform:
 
     I = I_meas/c - 2 pi/(lambda^2 t) int psi(r) J0(q r) r dr,   psi = S/c - ln(1 + S/c)
+
+Both transforms are FFTLog on the wide logarithmic grid of :mod:`pysasfit.core.ms2d`, whatever strategy the settings name: the
+intensity of coarse pores falls by ten orders of magnitude and more, and only FFTLog keeps the smooth term right over such a range.
 
 q in 1/nm, I in 1/cm (background subtracted), wavelength in nm, thickness in cm. Isotropic scattering only.
 """
 
 from __future__ import annotations
 
-from collections import OrderedDict
-
 import numpy as np
+
+from ..core import ms2d
 
 __all__ = ["single_scattering", "multiple_scattering_curve", "tau_from_measured", "NORMS"]
 
 NORMS = {"transmission": "divided by the transmission of the direct beam",
          "incident": "per neutron that is not absorbed"}
 
-_CACHE = OrderedDict()
+N = 2048                                                       # points of the logarithmic grid
 
 
 def tau_from_measured(S0, norm="transmission"):
@@ -39,76 +42,67 @@ def tau_from_measured(S0, norm="transmission"):
     return float(-np.log1p(-S0)) if S0 < 1 else np.inf
 
 
-def _weights(k, q):
-    """(r, W_kr for r = 0 and r, W_rq) with the exact weights of pySASstudio; cached."""
-    from ..studio.hankel import hankel_weights, log_grid
-
-    key = (k.tobytes(), q.tobytes())
-    if key not in _CACHE:
-        r = log_grid(0.3 / k[-1], 30.0 / k[0], 192)
-        _CACHE[key] = (r, hankel_weights(np.concatenate([[0.0], r]), k, "j0", True, 4.0) / (2 * np.pi),
-                       hankel_weights(q, r, "j0", True, None))
-        while len(_CACHE) > 24:
-            _CACHE.popitem(last=False)
-    _CACHE.move_to_end(key)
-    return _CACHE[key]
-
-
-def _grid(q, y, porod_row, low):
-    """Nodes, values and d(values)/d(y): log-log interpolation between the points, K/q^4 above them, below them the
-    curve ``low`` = (q, I), a constant (None) or nothing ("unscattered")."""
-    lo, hi = q[0], q[-1]
-    mid = np.geomspace(lo, hi, max(8, int(48 * np.log10(hi / lo)) + 1))
-    mid[0], mid[-1] = lo, hi
-    i = np.clip(np.searchsorted(q, mid, "right") - 1, 0, q.size - 2)
-    w = np.log(mid / q[i]) / np.log(q[i + 1] / q[i])
+def _grid(q, y, porod_row, low, jacobian=False):
+    """Logarithmic grid k, values and, with ``jacobian``, d(values)/d(y): log-log interpolation between the points, K/q^4 above them,
+    below them the curve ``low`` = (q, I), a constant (None) or nothing ("unscattered")."""
+    known = isinstance(low, tuple)
+    k = ms2d.log_grid(low[0][0] if known else q[0], q[-1], N)
+    below, above = k < q[0], k > q[-1]
+    mid = ~(below | above)
+    x = np.log(q)
+    i = np.clip(np.searchsorted(q, k[mid], "right") - 1, 0, q.size - 2)
+    w = (np.log(k[mid]) - x[i]) / (x[i + 1] - x[i])
     a, b = y[i], y[i + 1]
-    E = np.zeros((mid.size, q.size))
-    n = np.arange(mid.size)
     pos = (a > 0) & (b > 0)
-    v = (1 - w) * a + w * b
-    v[pos] = np.exp((1 - w[pos]) * np.log(a[pos]) + w[pos] * np.log(b[pos]))
-    E[n, i] += np.where(pos, (1 - w) * v / np.where(pos, a, 1), 1 - w)
-    E[n, i + 1] += np.where(pos, w * v / np.where(pos, b, 1), w)
-    top = np.geomspace(hi, 30 * hi, 60)[1:]
-    k = np.concatenate([mid, top])
-    v = np.concatenate([v, porod_row @ y / top**4])
-    E = np.vstack([E, porod_row[None, :] / top[:, None] ** 4])
-    if isinstance(low, tuple):
-        b = low[0] < lo * (1 - 1e-6)
-        k, v = np.concatenate([low[0][b], k]), np.concatenate([low[1][b], v])
-        E = np.vstack([np.zeros((int(b.sum()), q.size)), E])
-    else:                                                      # constant, but the r grid must reach the plateau of S(r)
-        ext = np.geomspace(lo / 30, lo, 40)[:-1]
-        const = low != "unscattered"
-        ext[-1] = lo * (1 - 1e-6) if not const else ext[-1]
-        k, v = np.concatenate([ext, k]), np.concatenate([np.full(39, y[0] * const), v])
-        E = np.vstack([np.tile(np.eye(1, q.size) * const, (39, 1)), E])
+    m = (1 - w) * a + w * b
+    m[pos] = np.exp((1 - w[pos]) * np.log(a[pos]) + w[pos] * np.log(b[pos]))
+    v = np.zeros(k.size)
+    v[mid], v[above] = m, porod_row @ y / k[above] ** 4
+    if known:
+        v[below] = ms2d.steep(k[below], low[0], low[1][:, None])[:, 0]
+    elif low != "unscattered":
+        v[below] = y[0]
+    if not jacobian:
+        return k, v, None
+    E = np.zeros((k.size, q.size))
+    n = np.flatnonzero(mid)
+    E[n, i] += np.where(pos, (1 - w) * m / np.where(pos, a, 1), 1 - w)
+    E[n, i + 1] += np.where(pos, w * m / np.where(pos, b, 1), w)
+    E[above] = porod_row / k[above, None] ** 4
+    if not known and low != "unscattered":
+        E[below, 0] = 1.0
     return k, v, E
 
 
-def _invert(q, y, k, v, E, lt, norm):
-    r, Wk, Wr = _weights(k, q)
-    S = lt * (Wk @ v)
+def _at(q, k, D):
+    """Smooth functions D(k) (columns), which fall as q^-4 at large q, at the points ``q``."""
+    x, y = np.log(k), D * k[:, None] ** 4
+    i = np.clip(np.searchsorted(k, q) - 1, 0, k.size - 2)
+    w = ((np.log(q) - x[i]) / (x[i + 1] - x[i]))[:, None]
+    return ((1 - w) * y[i] + w * y[i + 1]) / q[:, None] ** 4
+
+
+def _invert(q, y, k, v, lt, norm, E=None):
+    _r, S, S0 = ms2d.isotropic(k, v[:, None])
+    S, S0 = lt * S[:, 0], float(lt * S0[0])
     if norm == "incident":
-        if S[0] >= 0.98:
-            raise ValueError(f"multiple scattering: {100 * S[0]:.0f} % of the neutrons would be scattered; with this "
+        if S0 >= 0.98:
+            raise ValueError(f"multiple scattering: {100 * S0:.0f} % of the neutrons would be scattered; with this "
                              "normalisation it must be well below 100 %: check thickness, wavelength and scale")
-        c = 1 - S[0]
+        c = 1 - S0
     else:
         c = 1.0
     u = S / c
-    bad = float(np.mean(u[1:] < -0.5))
+    bad = float(np.mean(u < -0.5))
     u = np.maximum(u, -0.5)
-    psi = u[1:] - np.log1p(u[1:])
-    f = 2 * np.pi / lt
-    I = y / c - f * (Wr @ psi)
-    # derivatives: dS = lt Wk E dy, dc = -dS(0) (incident), dpsi = u/(1 + u) du
-    dS = lt * (Wk @ E)
-    dc = -dS[0] if norm == "incident" else np.zeros(q.size)
-    du = dS[1:] / c - np.outer(S[1:] / c**2, dc)
-    J = np.eye(q.size) / c - np.outer(y / c**2, dc) - f * (Wr @ ((u[1:] / (1 + u[1:]))[:, None] * du))
-    return I, float(np.log1p(u[0])), J, bad
+    I = y / c - _at(q, k, ms2d.isotropic(k, (u - np.log1p(u))[:, None], True) / lt)[:, 0]
+    J = None
+    if E is not None:                                          # dS, dc = -dS(0) (incident), dpsi = u/(1 + u) du
+        _r, dS, dS0 = ms2d.isotropic(k, E)
+        dc = -lt * dS0 if norm == "incident" else np.zeros(q.size)
+        du = lt * dS / c - np.outer(S / c**2, dc)
+        J = np.eye(q.size) / c - np.outer(y / c**2, dc) - _at(q, k, ms2d.isotropic(k, (u / (1 + u))[:, None] * du, True) / lt)
+    return I, float(np.log1p(S0 / c)), J, bad
 
 
 def multiple_scattering_curve(q, k, I, wavelength, thickness, norm="transmission"):
@@ -116,10 +110,16 @@ def multiple_scattering_curve(q, k, I, wavelength, thickness, norm="transmission
     returns (I_meas, tau)."""
     q, k, I = (np.asarray(v, float) for v in (q, k, I))
     lt = wavelength**2 * thickness
-    r, Wk, Wr = _weights(k, q)
-    phi = lt * (Wk @ I)
-    y = np.interp(np.log(q), np.log(k), I) + 2 * np.pi / lt * (Wr @ (np.expm1(phi[1:]) - phi[1:]))
-    return (y * np.exp(-phi[0]) if norm == "incident" else y), float(phi[0])
+    g = ms2d.log_grid(k[0], max(k[-1], q.max()), N)
+    if np.all(I > 0):
+        v = np.exp(np.interp(np.log(g), np.log(k), np.log(I)))
+    else:
+        v = np.interp(np.log(g), np.log(k), I)
+    v = np.where(g > k[-1], I[-1] * (k[-1] / g) ** 4, v)
+    _r, F, F0 = ms2d.isotropic(g, v[:, None])
+    phi, tau = lt * F, float(lt * F0[0])
+    y = np.interp(np.log(q), np.log(g), v) + _at(q, g, ms2d.isotropic(g, np.expm1(phi) - phi, True) / lt)[:, 0]
+    return (y * np.exp(-tau) if norm == "incident" else y), tau
 
 
 def single_scattering(q, y, wavelength, thickness, norm="transmission", porod_row=None, low=None, max_iter=60):
@@ -141,20 +141,34 @@ def single_scattering(q, y, wavelength, thickness, norm="transmission", porod_ro
         porod_row = np.zeros(q.size)
         porod_row[-1] = q[-1] ** 4
     if not isinstance(low, tuple):
-        k, v, E = _grid(q, y, porod_row, low)
-        I, tau, J, bad = _invert(q, y, k, v, E, lt, norm)
+        k, v, E = _grid(q, y, porod_row, low, True)
+        I, tau, J, bad = _invert(q, y, k, v, lt, norm, E)
         return I, tau, J, {"iterations": 1, "clipped": bad, "low": None}
     ql = np.asarray(low[0], float)
     fun = low[1] if callable(low[1]) else (lambda _I: np.asarray(low[1], float))
-    I, meas, change = y, fun(y), np.inf
+
+    def composite(rho):
+        k, v, _E = _grid(q, rho * y, porod_row, (ql, fun(rho * y)))
+        return k, v[:, None]
+
+    rho, factor = ms2d.start(composite, norm, lt)
+    meas, change = fun(rho * y) * factor, np.inf
     for n in range(1, max_iter + 1):
-        k, v, E = _grid(q, y, porod_row, (ql, meas))
-        new, tau, J, bad = _invert(q, y, k, v, E, lt, norm)
+        k, v, _E = _grid(q, y, porod_row, (ql, meas))
+        while norm == "incident" and lt * ms2d.total(k, v[:, None]) > 0.95 and n < max_iter:      # impossible: on the way only
+            meas = 0.8 * meas
+            k, v, _E = _grid(q, y, porod_row, (ql, meas))
+            if meas.max() < y[0]:
+                break
+        new, tau, _J, bad = _invert(q, y, k, v, lt, norm)
         single_low = fun(new)
         k1, v1, _E = _grid(q, new, porod_row, (ql, single_low))
         back, _t = multiple_scattering_curve(ql, k1, v1, wavelength, thickness, norm)
         change = float(np.max(np.abs(back - meas)) / np.max(np.abs(back)))
-        meas, I = 0.5 * (meas + back), new
+        meas = 0.5 * (meas + back)
         if change < 1e-6:
             break
+    k, v, E = _grid(q, y, porod_row, (ql, meas), True)
+    I, tau, J, bad = _invert(q, y, k, v, lt, norm, E)
+    single_low = fun(I)
     return I, tau, J, {"iterations": n, "clipped": bad, "low": (ql, single_low), "change": change}

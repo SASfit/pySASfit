@@ -92,7 +92,9 @@ and $\varphi$ is the transform of the single scattering. The factor $c$ depends 
 
 **The two change the porosity in opposite directions**, so this must be known. Results shows the porosity for both.
 
-The transforms are those of pySASstudio. In simulations the invariant is recovered within 0.3 % up to τ = 2. The scale error is
+The transforms are those of pySASstudio (one module for all tools, {mod}`pysasfit.core.hankel`). Multiple scattering always uses FFTLog:
+with coarse pores the intensity falls by ten decades, and the other strategies lose the small values at large q. In simulations the
+invariant is recovered within 0.2 % up to τ = 2. The scale error is
 propagated through the correction. Below the first point the intensity is taken as constant. If that part were more than 20 % of
 all scattering, these neutrons count as unscattered instead, as in every measured transmission; τ is then a lower limit
 (`Options.ms_low`). SESANS data replace both. Patterns of oriented samples are corrected in two dimensions (see *Oriented pores*). The wavelength
@@ -128,18 +130,97 @@ for this step yet, and it has not been tried on measured runs.
 
 ## SESANS data
 
-*SESANS…* attaches a `.ses` file of the same sample and the same filling to the selected curve. SESANS is free of multiple
+*SESANS…* attaches `.ses` files of the same sample and the same filling to the selected curve. SESANS is free of multiple
 scattering and reaches micrometres. It is used for
 
-* the **invariant below the first point** of the curve: the correlation function from the regularised inversion of
-  {doc}`../morph/index` gives I(q) there, scaled to the first points. The scale is printed; it should be close to 1. A shape error
-  of 5 % is included;
+* the **invariant below the first point** of the curve;
 * **τ** from the plateau, as a check of the correction and of the normalisation.
 
-The shortest spin-echo length should be below about 1/q of the first point, and the curve must reach its plateau. The porosity is
-not calculated from SESANS alone: the plateau contains φ(1 − φ)Δρ² only together with a correlation length.
+SESANS and the scattering curve are transforms of the same function, the projected correlation function. One smooth function is fitted
+to the SESANS data and to the first points of the curve ({mod}`pysasfit.pore.projection`). SESANS knows the large structures, the
+curve the distances below the shortest spin-echo length. The scale between the two is fitted as well and printed; it should be close
+to 1. The curve must reach its plateau, and the shortest spin-echo length should be below about 2/q of the first point: up to there
+the invariant was right within 2.5 % in simulations, with 4/q and more it can be wrong by half. The porosity is not calculated from
+SESANS alone: the plateau contains φ(1 − φ)Δρ² only together with a correlation length.
 
 This is for isotropic samples. An oriented sample gives a different curve in every direction: see *SESANS in several directions*.
+
+### Files
+
+The SasView format is read, also as Mantid writes it at ISIS, and the older Delft files. pyPOREsas takes from the file
+the spin-echo length, G and its error, the wavelength of every point, the thickness (`Thickness`) and the **largest scattering angles on
+the detector**: `Theta_zmax` along and `Theta_ymax` across the spin-echo length. With only one angle (or the largest q of a Delft
+file) the detector is taken as round. The dialog shows the angles and can replace them.
+{func}`pysasfit.core.sesans_io.save_sesans` writes the same format.
+
+### Time of flight
+
+Every spin-echo length then has its own wavelength. For the scattering itself this does not matter, because
+$G=\ln P/(\lambda^2 t)$ is a property of the sample. Several files of one sample, e.g. the field settings of the instrument, are
+chosen together or added one after the other, and make one curve. The detector and the sample shape are taken into account at every
+point with its own wavelength.
+
+### Neutrons that miss the detector
+
+The detector ends at $q_{max}=\frac{4\pi}{\lambda}\sin\frac{\theta_{max}}{2}$, in time of flight at a different q for every point.
+What is measured is therefore a Hankel transform that is cut off there
+(J. Kohlbrecher and A. Studer, [*J. Appl. Cryst.* **50** (2017) 1395](https://doi.org/10.1107/S1600576717011979)):
+
+$$
+\frac{\ln P}{\lambda^2 t}=\frac{1}{2\pi}\int_0^{q_{max}(\lambda)} I(q)\,[J_0(q\delta)-1]\,q\,dq .
+$$
+
+SASfit and pySASstudio calculate models in this way. pyPOREsas needs the complete G and adds the missing part of the integral, which
+follows from the SANS curve above $q_{max}$.
+
+The formula holds for weak scattering. A neutron that is scattered several times leaves the detector, or stays on it, with the sum
+of its deflections. So the cut acts on the multiply scattered intensity, together with the direct beam (A. Kusmin et al.,
+[*Nucl. Instrum. Methods A* **856** (2017) 119](https://doi.org/10.1016/j.nima.2016.12.013), eq. C.24). With the share $m_0$ of the
+missing neutrons and the sum *m* of their $\cos(q_z\delta)$ this is
+
+$$
+e^{\lambda^2t\,[G(\delta)-G(0)]}=(1-m_0)\,P(\delta)+m(\delta),
+$$
+
+and this is what pyPOREsas uses, also for rectangular detectors and oriented pores ({func}`pysasfit.core.ms2d.sesans_missed`).
+Error of ln P with the first formula, for pores of 100 nm at 8 Å on a round detector of ±5 mrad:
+
+| scatterings per neutron | δ = 30 nm | δ = 100 nm | plateau |
+|---|---|---|---|
+| 0.2 | 2.5 % | 0.7 % | 0.2 % |
+| 0.5 | 6 % | 1.8 % | 0.5 % |
+| 1 | 13 % | 4 % | 0.9 % |
+| 2 | 27 % | 7 % | 1.7 % |
+
+*Calculate* repeats the correction until nothing changes, before the correction for the sample shape. The edge of the detector is
+smeared by 10 % of its size, as by the beam.
+
+How much is missing in total: G as measured divided by the true one, for pores of 100 nm in a sample with 0.2 scatterings at 5 Å
+and a detector of ±4.8 × ±6.3 mrad:
+
+| wavelength | δ = 10 nm | plateau |
+|---|---|---|
+| 2.5 Å | 0.72 | 0.996 |
+| 5 Å | 0.49 | 0.98 |
+| 8 Å | 0.33 | 0.95 |
+| 12 Å | 0.19 | 0.89 |
+
+SasView reads the same angles, but sasmodels 1.1.0 compares them with a largest *q* and leaves G(0) without a limit, so its curves for a
+limited detector differ from these.
+
+### Panel *SESANS*
+
+* The table lists the files with their wavelengths, thickness and largest angles, which can be edited. Angle along 0: all neutrons are
+  detected; angle across 0: round detector.
+* *add neutrons that missed the detector* switches this correction.
+* Left plot: data as in the file (open), corrected (filled, coloured by the wavelength) and the fit. Right plot: what is left.
+* **G at equal spin-echo length, longest against shortest wavelength** compares the wavelengths where the settings overlap. It must
+  be zero within its error. If it is not, the angles of the detector or the sample shape are wrong. A wrong thickness or absolute
+  scale does **not** show up here, because it changes G by the same factor at all wavelengths.
+
+In simulations with single neutrons (0.25 to 1 nm in three settings, the same detector, pores of 40 to 400 nm, plates and
+cylinders) the porosity is 0.300 to 0.303 instead of 0.30, and the comparison of the wavelengths stays within 0.4 ± 0.5 %. Without the
+correction for the detector the porosity is 0.28 to 0.30, and G changes by up to 40 % with the wavelength.
 
 ## Oriented pores
 
@@ -182,15 +263,14 @@ towards q_y) and adds the file to those already there. The symmetry axis must be
 pattern; the sample is rotated about the beam between the measurements. At least two different angles to the axis are needed;
 0, 30, 60 and 90° are a good choice.
 
-All curves are fitted together with one correlation function $C(r,\mu)=\sum_l C_l(r)P_l(\mu)$. They share the same plateau, whatever
-the direction. $C_0$ gives the part of the invariant below the first ring, and all orders give the pattern there, which the
-correction for multiple scattering needs. In the simulated example (pores of 60 nm stretched by 3, τ = 1) the
-invariant is right within 3 %; without SESANS it is 80 % too large.
+All curves and the first rings of the pattern are fitted together, with $g(\delta,\chi)=\sum_n g_n(\delta)\cos n\chi$ and
+$I(q,\psi)=\sum_n I_n(q)\cos n\psi$ (angles to the axis, n even). $g_n$ and $I_n$ are Hankel transforms of order n of each other. The
+curves share the same plateau, whatever the direction. The average over all directions in space is
+$\sum_n I_n/(1-n^2)$; it gives the invariant below the first ring, and all orders give the pattern there, which the correction for
+multiple scattering needs. In the simulated example (pores of 60 nm stretched by 3, τ = 1) the invariant is right within 2 %; without
+SESANS it is 40 % too large.
 
-It is assumed that the detector catches all scattered neutrons, in both directions. For samples that are not flat plates see
-*Sample shape*.
-{func}`pysasfit.core.ms2d.sesans_polarisation` calculates the curve for a detector of limited size, e.g. for planning; the fit does
-not use it.
+The size of the detector is taken into account in every direction. For samples that are not flat plates see *Sample shape*.
 
 ### Sample shape
 
@@ -210,7 +290,10 @@ The panel **Sample shape** describes the body (slab, box or cylinder), its tilt,
 * The SLD of the sample is calculated for every curve from the solid, the pore filling and the porosity if the field is empty.
 * The lower fields and the plots are for **planning**: path lengths with the beam, P(δ) with a flat plate and the refraction alone
   for comparison, and the scatterings per neutron and the loss by refraction against the orientation. Open circles: a part of
-  the beam misses the sample. *from Results* takes the scattering of the first curve.
+  the beam misses the sample. *from Results* takes the scattering and the correlation length of the first curve.
+* With a shorter wavelength in the first field of *plan for λ* the plots are for **time of flight**: δ grows as λ², up to the
+  largest one at the longest wavelength. With the largest angles of the *detector* P(δ) is also drawn as this detector sees it.
+  *as measured* takes wavelengths, detector and largest δ from the SESANS data.
 
 What to remember for an experiment:
 
@@ -293,17 +376,18 @@ from M. Dahl et al., *RSC Adv.* **14** (2024) 28272
   data divided by T, 0.22 and 0.23 for data per neutron that is not absorbed.
 
 The other examples are simulated: *Seven H₂O/D₂O contrasts with closed pores* (φ open 0.30, closed 0.05), *Multiple scattering*
-(φ 0.35), *Coarse pores with SESANS data* and *Coarse pores, SESANS on a cylinder* (φ 0.30), *Oriented pores* (φ open 0.30, closed 0.05) and *Oriented coarse pores*
-(φ 0.30, τ = 1, SESANS in four directions).
+(φ 0.35), *Coarse pores with SESANS data*, *Coarse pores, time-of-flight SESANS in three settings* and *Coarse pores, SESANS on a
+cylinder* (φ 0.30), *Oriented pores* (φ open 0.30, closed 0.05) and *Oriented coarse pores* (φ 0.30, τ = 1, SESANS in four directions).
 
 ## From Python
 
 ```python
-from pysasfit.pore import Curve, Options, analyse
+from pysasfit.pore import Curve, Options, Sesans, analyse
 from pysasfit.pore.model3d import build
 
 curves = [Curve.load("CPG20_air.dat", rho=0.0, background=0.0),
           Curve.load("CPG20_D2O.dat", rho=6.36, background=0.0)]
+# SESANS of the same sample: curves[0].sesans = Sesans.join([Sesans.load(f) for f in ("run1.ses", "run2.ses")])
 res = analyse(curves, Options(q_porod=0.5, scale_error=0.15, wavelength=0.6, thickness=0.12))
 print(res.report())
 structure = build(res, n=128, phi_open=0.31)

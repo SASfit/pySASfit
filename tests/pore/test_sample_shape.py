@@ -149,9 +149,14 @@ def test_every_direction_has_its_own_correction():
                            wavelength=lam, thickness=t))
     curves[0].sesans = SesansSet(sets)
     true = 0.21 * (6.36 - 3.47) ** 2
-    good = analyse(curves, replace(o, shape=shape.to_dict())).variance[0] / true
-    assert good == pytest.approx(1, abs=0.08)
-    assert abs(analyse(curves, o).variance[0] / true - 1) > 2 * abs(good - 1)
+    r = analyse(curves, replace(o, shape=shape.to_dict()))
+    assert r.variance[0] == pytest.approx(true, rel=0.03)
+
+    def off(sets):                                             # deviation from the material in every direction, in errors
+        return [np.sqrt(np.mean((np.interp(s.delta, c.delta, c.G) - s.G) ** 2 / s.dG**2)) for s, c in zip(sets, clean)]
+
+    before, after = off(sets), off(r.curves[0].sesans.sets)
+    assert max(after) < 1.6 and min(before) > 10
 
 
 def test_panel(tmp_path, monkeypatch):

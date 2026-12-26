@@ -526,16 +526,17 @@ scattering of a slab). Units as in SASfit: I in 1/cm, thickness t in cm, wavelen
 Every data set has its own transform settings; `.ses` files are read by `pysasfit.core.sesans_io.load_sesans` (SasView
 and Delft formats) and bring thickness, wavelength per point and Q acceptance. SESANS data sets are plotted against the
 spin-echo length; the plot shows the data sets on the axis of the current one. SESANS resolution: both Q integrals end
-at the acceptance Q_max, fixed (`q_accept`, z-acceptance) or 2π sin(θ_max)/λ per spin-echo length (`theta_max`,
-Theta_zmax). Hankel method: exact on linear pieces (default), FFTLog (`scipy.fft.fht`) or QDHT (zeros of J0), as
-SASfit's HANKEL_FFTLOG / HANKEL_QDHT and MSAS_FFTLOG / MSAS_QDHT; all cached as matrices. Defaults (method, grids,
-N points) in Settings → Integration… → "Hankel transform (SESANS, MSAS)", saved as setting `hankel`. Fourth method
+at the acceptance Q_max, fixed (`q_accept`, z-acceptance) or 4π/λ sin(θ_max/2) per spin-echo length (`theta_max`,
+Theta_zmax). Hankel method: exact on polynomial pieces with Q points chosen for the model (default), FFTLog (`scipy.fft.fht`) or QDHT
+(zeros of J0), as SASfit's HANKEL_FFTLOG / HANKEL_QDHT and MSAS_FFTLOG / MSAS_QDHT; all cached as matrices. Defaults (method, error,
+grids, N points) in Settings → Integration… → "Hankel transform (SESANS, MSAS)", saved as setting `hankel`. Fourth method
 "SASfit sasfit_hankel": libsasfit's adaptive transform with the strategy of the SASfit library tab
 (`SASfitLibrary.hankel(f, x)`), for comparisons.
 
-Engine: `ModelFunction(…, transform=…)` with a `SESANSTransform` / `MSASTransform` of `pysasfit.studio.hankel` (or
-`make_transform("sesans" | "sesans_p" | "msas", …)`). The Hankel transforms integrate a piecewise-linear I(Q)·Q
-exactly against J0 (Filon-type), so the weights are one matrix per data set. MSAS splits off the single scattering and
+Engine: `ModelFunction(…, transform=…)` with a `SESANSTransform` / `MSASTransform` of `pysasfit.core.hankel` (or
+`make_transform("sesans" | "sesans_p" | "msas", …)`). The Hankel transforms integrate polynomial pieces of I(Q)·Q
+exactly against J0 − 1 or J0 (Filon-type), so the weights are one matrix per data set; SESANS is right also for spin-echo lengths far below
+the size of the structure. MSAS splits off the single scattering and
 transforms only exp(φ) − 1 − φ; normalisation `incident` (× exp(−Σt), SASfit) or `transmission`. Fit addresses
 `transform.thickness`, `transform.wavelength`. Variable projection is used for SESANS G(δ) − G(0) (linear) and left out
 for P/P0 and MSAS. Project files store the transform and the SESANS data (additions to format version 1). Details,
@@ -664,9 +665,10 @@ Optional backends (NLopt, iminuit, bumps, cma, dfols) are skipped when not insta
 
 ## To do
 
-- **Hankel / SESANS:** ~~compute G(z) for any form factor~~ (done in Python, `pysasfit.studio.hankel`: SESANS and MSAS,
+- **Hankel / SESANS:** ~~compute G(z) for any form factor~~ (done in Python, `pysasfit.core.hankel`: SESANS and MSAS,
   see {doc}`studio_manual/sesans_msas`); FFTLog, QDHT and sasfit_hankel (all SASfit strategies) added
-  as methods; still open: the Hankel-strategy benchmark from sasfit-collab, a thickness fit box in the explorer.
+  as methods and compared for spin-echo lengths from far below the size of the structure (`tools/hankel_benchmark.py --sasfit`);
+  still open: a thickness fit box in the explorer.
 - **Python ports of the C plugins:** pilot done (`pysasfit.studio.ports`, {doc}`studio_manual/python_ports`):
   deformed generalized Gaussian chain, deformed ring polymers (BMB, BZ) and the isotropic rings, with a comparison
   tool against the C library (`python -m pysasfit.studio.ports.check`); then the networks (WE/HSH), the reptating

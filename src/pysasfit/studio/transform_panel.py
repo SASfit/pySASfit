@@ -8,7 +8,7 @@ The settings are a plain dictionary (stored per data set and in project files)::
      "method": "" (Settings → Integration…) | "filon" | "fftlog" | "qdht", "n_points": 0 (0 = from the settings)}
 
 SESANS resolution: the Q integrals end at the acceptance Q_max of the instrument -- a fixed ``q_accept`` or
-Q_max = 2π sin(θ_max)/λ per spin-echo length from the acceptance angle ``theta_max`` (rad).
+Q_max = 4π/λ sin(θ_max/2) per spin-echo length from the acceptance angle ``theta_max`` (rad), as SASfit.
 
 :func:`build_transform` turns them into a :mod:`pysasfit.studio.hankel` transform.
 """
@@ -58,7 +58,7 @@ def build_transform(settings, wavelengths=None, deltas=None):
         if mode == "q" and s.get("q_accept"):
             kw["q_accept"] = float(s["q_accept"])
         elif mode == "theta" and s.get("theta_max"):
-            kw["theta_max"] = float(s["theta_max"])  # Q_max = 2π sin θ_max / λ (per point with λ from the file)
+            kw["theta_max"] = float(s["theta_max"])  # Q_max = 4π/λ sin(θ_max/2) (per point with λ from the file)
     else:
         kw["wavelength"] = float(s.get("wavelength", 0.6))
         kw["norm"] = s.get("norm", "incident")
@@ -150,23 +150,25 @@ class TransformBox(QtWidgets.QGroupBox):
         self.per_decade = QtWidgets.QSpinBox()
         self.per_decade.setRange(0, 1024)
         self.per_decade.setSpecialValueText("auto")
-        self.per_decade.setToolTip("points per decade of the Q grid on which I(Q) is evaluated for the Hankel transform "
-                                   "(auto: Settings → Integration… → Hankel transform; built in 64 for SESANS, 48 for "
-                                   "MSAS); more for sharp features of I(Q)")
+        self.per_decade.setToolTip("Q points per decade. The Q points are chosen for the model: the search starts with a quarter of this number and "
+                                   "adds points where I(Q) needs them. More for very narrow peaks of I(Q), which a coarse start could miss "
+                                   "(auto: Settings → Integration… → Hankel transform; built in 64 for SESANS, 48 for MSAS)")
         self.method = QtWidgets.QComboBox()
         self.method.addItem("as in Settings → Integration…", "")
         for m in METHODS:
             self.method.addItem(METHOD_LABELS[m], m)
         self.method.setToolTip(
             "numerical Hankel transform:\n"
-            "exact on linear pieces: I(Q)·Q linear between the points of a log grid, each piece integrated exactly "
-            "against J0; few points of I(Q) (~300), exact resolution cut (default).\n"
+            "exact on polynomial pieces: I(Q)·Q is a polynomial of degree 4 on every piece of the Q axis and integrated exactly against J0; "
+            "the Q points are chosen for the model (100-250 for smooth curves), also right for spin-echo lengths far below the size of the "
+            "structure; error estimate, exact resolution cut (default).\n"
             "FFTLog: Hamilton's fast Hankel transform on a log grid (scipy.fft.fht), as SASfit's HANKEL_FFTLOG / "
             "MSAS_FFTLOG; N points of I(Q).\n"
             "QDHT: quasi-discrete Hankel transform on the zeros of J0, as SASfit's HANKEL_QDHT / MSAS_QDHT; spectrally "
             "accurate for smooth I(Q), needs G(r) to vanish inside the support; N points of I(Q).\n"
             "SASfit sasfit_hankel: libsasfit's adaptive transform with the strategy of Settings → Integration… → SASfit "
-            "library (OOURA, Ogata, FBT, …); for comparisons, slow, needs the SASfit library.")
+            "library (OOURA, Ogata, FBT, …); for comparisons, slow, needs the SASfit library; most strategies fail for spin-echo lengths far "
+            "below the size of the structure.")
         self.n_points = QtWidgets.QSpinBox()
         self.n_points.setRange(0, 65536)
         self.n_points.setSingleStep(256)
@@ -181,7 +183,7 @@ class TransformBox(QtWidgets.QGroupBox):
             "SESANS resolution: only neutrons scattered up to the acceptance of the instrument are measured, so both Q "
             "integrals end at Q_max (as SASfit with its resolution column).\n"
             "Q_max: a fixed value in the unit of Q.\n"
-            "θ_max: the acceptance angle (Theta_zmax of a .ses file); Q_max = 2π sin(θ_max)/λ for every spin-echo "
+            "θ_max: the acceptance angle (Theta_zmax of a .ses file); Q_max = 4π/λ sin(θ_max/2) for every spin-echo "
             "length, so it changes with λ in time-of-flight SESANS."
         )
         self.q_accept = QtWidgets.QLineEdit()
@@ -295,6 +297,11 @@ class TransformBox(QtWidgets.QGroupBox):
     def show_info(self, text):
         self.info.setText(text)
 
+    def show_numerics(self, text):
+        """Number of Q points and estimated error, after the hint on the settings."""
+        hint = getattr(self, "_hint", "")
+        self.info.setText("  ".join(p for p in (hint, f"({text})" if text else "") if p))
+
     # --------------------------------------------------------------- private
     def _update_visible(self):
         kind = self.kind.currentData()
@@ -333,6 +340,7 @@ class TransformBox(QtWidgets.QGroupBox):
             if meth == "fftlog" and n >= 2 and not is_fast_length(n):
                 prev, nxt = fast_lengths(n)
                 tip = (tip + "  " if tip else "") + f"N = {n} is a slow FFT length; faster: {prev} or {nxt}."
+        self._hint = tip
         if kind == "none":
             self.info.setText("")
         elif tip:

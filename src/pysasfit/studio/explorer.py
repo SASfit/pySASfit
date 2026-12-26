@@ -2174,15 +2174,24 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         self.single_line.set_visible(bool(show))
 
     def _transform_note(self):
-        """Status text of the transform of the current data set (Σt of MSAS)."""
+        """Status text of the transform of the current data set (Σt of MSAS); the Q points and their error go to the box."""
         t = self.transform_for(None)
         if t is None:
             return ""
+        info, points = getattr(t, "info", {}), ""
+        if info:
+            points = f"{info['points']} points of I(Q)"
+            if np.isfinite(info["error"]):
+                points += f", estimated error {100 * info['error']:.1g} %"
+            if not info["complete"]:
+                points += "; I(Q) falls too slowly for a complete G(0): set the largest Q or θ of the detector"
         if t.kind == "msas" and t.last_tau is not None:
             tau = t.last_tau
             self.transform_box.show_info(f"Σt = λ²t·G(0) = {tau:.4g}:  single scattering {tau * np.exp(-tau):.3g}, "
-                                         f"multiple {1 - np.exp(-tau) - tau * np.exp(-tau):.3g} of the beam")
+                                         f"multiple {1 - np.exp(-tau) - tau * np.exp(-tau):.3g} of the beam" + (f"  ({points})" if points else ""))
             return f" - MSAS: Σt = {tau:.3g}"
+        if t.kind != "msas":
+            self.transform_box.show_numerics(points)
         return ""
 
     # ------------------------------------------------------------ data, fit

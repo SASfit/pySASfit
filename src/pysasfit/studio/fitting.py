@@ -895,15 +895,21 @@ class FitProblem:
         if not targets:  # no size distribution: nothing to coarsen
             return self._fit_once(backend, algorithm, callback, cancel, penalty, scale_errors, vp, cache, snap, **options)
         saved = [(c, c.n_x, c.rtol) for c in targets]
+        transforms = [getattr(d.model, "transform", None) for d in self.datasets]
+        tolerances = [(t, t.tolerance) for t in transforms if getattr(t, "adaptive", False)]
         n_coarse = ", ".join(str(max(8, int(c.n_x) // max(int(coarse_factor), 1))) for c in targets)
         try:
             for c in targets:
                 c.n_x = max(8, int(c.n_x) // max(int(coarse_factor), 1))
                 c.rtol = max(c.rtol, 1e-3)
+            for t, tolerance in tolerances:                    # SESANS, MSAS: fewer Q points, too
+                t.tolerance = 10 * tolerance
             first = self._fit_once(backend, algorithm, callback, cancel, penalty, scale_errors, vp, cache, snap, **options)
         finally:
             for c, n_x, rtol in saved:
                 c.n_x, c.rtol = n_x, rtol
+            for t, tolerance in tolerances:
+                t.tolerance = tolerance
         if first.message == "cancelled":
             return first
         second_backend, second_alg = (backend, algorithm)
@@ -939,12 +945,61 @@ class FitProblem:
             for c in contribs:
                 c.enable_cache(snap)
         try:
-            summary = self._fit(backend, algorithm, callback, cancel, penalty, scale_errors, vp, **options)
+            summary = self._fit_with_points(backend, algorithm, callback, cancel, penalty, scale_errors, vp, **options)
             if cache and contribs:
                 summary.message += "; cache: " + ", ".join(c.cache.text() for c in contribs if c.cache is not None)
         finally:
             for c, cc, sn in state:
                 c.cache, c.snap = cc, sn
+        return summary
+
+    def _hold_points(self):
+        """The SESANS and MSAS transforms choose their Q points for the start values and keep them during the fit: new points between two
+        evaluations would spoil the derivatives. Returns these transforms."""
+        held = {}
+        for k, d in enumerate(self.datasets):
+            t = getattr(d.model, "transform", None)
+            if getattr(t, "adaptive", False):
+                try:
+                    self.apply(k)
+                    d.model.choose_points(d.q)
+                except Exception:  # noqa: BLE001 -- start values that the model does not take: the fixed grid
+                    pass
+                held[id(t)] = t
+        for t in held.values():
+            t.hold = True
+        return list(held.values())
+
+    def _points_suffice(self):
+        """The Q points of the transforms are good enough for the result, too."""
+        for k, d in enumerate(self.datasets):
+            if hasattr(d.model, "points_suffice"):
+                self.apply(k)
+                if not d.model.points_suffice(d.q):
+                    return False
+        return True
+
+    def _fit_with_points(self, backend, algorithm, callback, cancel, penalty, scale_errors, vp, **options):
+        """:meth:`_fit`; with SESANS or MSAS a second time from the result if that needs other Q points than the start values."""
+        first = None
+        for _ in range(3):
+            held = self._hold_points()
+            try:
+                summary = self._fit(backend, algorithm, callback, cancel, penalty, scale_errors, vp, **options)
+            finally:
+                for t in held:
+                    t.hold = False
+            if first is not None:
+                summary.nfev += first.nfev
+                summary.seconds += first.seconds
+                summary.message += "; repeated from the result with Q points of the transform chosen for it"
+            if not held or "cancelled" in summary.message or self._points_suffice():
+                break
+            first = summary
+            if not self.log_uniform and backend != "scipy":        # the search is done: refine
+                backend, algorithm, options = "scipy", "trf", {k: v for k, v in options.items() if k == "maxeval"}
+            elif backend == "scipy":
+                options = {k: v for k, v in options.items() if k != "start"}
         return summary
 
     def _fit(self, backend, algorithm, callback, cancel, penalty, scale_errors, vp, **options):

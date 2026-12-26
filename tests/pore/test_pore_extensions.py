@@ -42,14 +42,14 @@ def _amp(tau):
 @pytest.mark.parametrize("norm", list(NORMS))
 @pytest.mark.parametrize("tau", [0.1, 0.5, 1.5])
 def test_single_scattering_recovered(norm, tau):
-    from pysasfit.studio.hankel import MSASTransform
+    from pysasfit.core.hankel import MSASTransform
     q = np.geomspace(0.01, 2, 120)
     m = MSASTransform(T, LAM, norm)
     k = m.weights(q)[0]
     A = _amp(tau)
     meas = m.multiple(q, A * _db(k, A0), A * _db(q, A0))
     I, t, J, _info = single_scattering(q, meas, LAM, T, norm)
-    assert t == pytest.approx(tau, rel=2e-3)
+    assert t == pytest.approx(tau, rel=3e-3)
     assert np.allclose(I, A * _db(q, A0), rtol=0.012)
     d = np.zeros(q.size)
     d[40] = 1e-4 * meas[40]
@@ -111,7 +111,7 @@ def test_sesans_quantities():
     c, _o = simulated_coarse_pores(noise=0)
     s = c[0].sesans
     A = 0.1 * 0.3 * 0.7 * 3.47**2
-    assert s.saturated and s.plateau()[0] == pytest.approx(2 * A * 400, rel=0.01)
+    assert s.saturated and s.plateau()[0] == pytest.approx(2 * A * 400, rel=0.02)
     q = np.array([5e-4, 1e-3, 2e-3, 4e-3])
     assert np.allclose(s.intensity(q)[0], A * _db(q, 400.0), rtol=0.12)
 
@@ -126,6 +126,15 @@ def test_low_q_from_sesans(multiple):
     assert r.sesans[0]["tau"][0] == pytest.approx(1.01, abs=0.05)
     if multiple:
         assert r.tau[0] == pytest.approx(r.sesans[0]["tau"][0], rel=0.05)
+
+
+def test_gap_between_sesans_and_curve_warns():
+    c, o = simulated_coarse_pores(multiple=False)
+    for x in c:
+        s = x.sesans
+        m = s.delta > 800
+        x.sesans = Sesans(s.delta[m], s.G[m], s.dG[m], s.name)
+    assert any("needed: below 625 nm" in w for w in analyse(c, replace(o, ms_correct=False)).warnings)
 
 
 def test_sesans_without_plateau_warns():

@@ -1,5 +1,6 @@
 """Panel "Sample shape" of pyPOREsas: the body in the beam, its effect on SESANS for every orientation, and the shape that is
-used to correct the measured SESANS curves (:mod:`pysasfit.core.sample_shape`)."""
+used to correct the measured SESANS curves (:mod:`pysasfit.core.sample_shape`). The plots plan a measurement at one wavelength or in
+time of flight, where the spin-echo length grows as the square of the wavelength, on a detector of limited size."""
 
 from __future__ import annotations
 
@@ -9,7 +10,9 @@ import numpy as np
 from PySide6 import QtCore, QtWidgets
 from scipy.special import k1
 
+from ..core import ms2d
 from ..core.sample_shape import BODIES, SampleShape
+from .sesans import _angles
 
 WINE, GOLD, STEEL, INK = "#7B2041", "#D9A021", "#3E6C8F", "#333333"
 N = 201                                                        # rays across the beam: enough for a plot
@@ -26,13 +29,15 @@ def _num(text, default=None):
 
 class ShapePanel(QtWidgets.QWidget):
     """``plot``: function returning (canvas, panel) of the main window; ``mean_sld``: function giving the SLD of the sample to
-    draw with when the field is empty; ``from_results``: function giving (scattering events per mm at 1 nm, or None)."""
+    draw with when the field is empty; ``from_results``: function giving (scattering events per mm at 1 nm, correlation length of
+    the pores or None) of the last calculation, or None; ``measured``: function giving SESANS data or None."""
 
     changed = QtCore.Signal()
 
-    def __init__(self, plot, show, mean_sld, from_results):
+    def __init__(self, plot, show, mean_sld, from_results, measured=lambda: None):
         super().__init__()
-        self._show, self._mean_sld, self._from_results, self._quiet = show, mean_sld, from_results, False
+        self._show, self._mean_sld, self._from_results, self._measured = show, mean_sld, from_results, measured
+        self._quiet = False
         self._waiting = True
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -100,18 +105,31 @@ class ShapePanel(QtWidgets.QWidget):
         line = QtWidgets.QFrame()
         line.setFrameShape(QtWidgets.QFrame.Shape.HLine)
         lay.addRow(line)
-        self.lam = edit("0.5", "for the plots. Time of flight: the longest wavelength, where refraction is largest")
-        self.strength = edit("1", "scattering events per neutron and mm at this wavelength")
+        self.lam_min = edit("", "Time of flight: shortest wavelength of the band; the spin-echo length grows as the square of the "
+                            "wavelength up to the largest one below. Empty: one wavelength, and the field of the instrument changes")
+        self.lam_min.setPlaceholderText("one")
+        self.lam = edit("0.5", "wavelength of the plots; time of flight: the longest one, where refraction is largest")
+        self.theta_x = edit("", "largest scattering angle on the detector along the spin-echo length in mrad; empty: every scattered "
+                            "neutron is detected")
+        self.theta_x.setPlaceholderText("all")
+        self.theta_y = edit("", "the same across the spin-echo length; empty: round detector with the angle along it")
+        self.theta_y.setPlaceholderText("round")
+        self.strength = edit("1", "scattering events per neutron and mm at the (longest) wavelength")
         self.corr = edit("400", "correlation length of the pores, for the plots", 60)
         self.delta = edit("5000", "largest spin-echo length of the plots", 60)
+        self.take = QtWidgets.QPushButton("as measured")
+        self.take.setToolTip("Wavelengths, detector and largest spin-echo length of the SESANS data of the first curve")
+        self.take.clicked.connect(self._as_measured)
         self.fill = QtWidgets.QPushButton("from Results")
-        self.fill.setToolTip("Scattering events per mm of the first curve of the last calculation")
+        self.fill.setToolTip("Scattering events per mm at the (longest) wavelength and, with SESANS data, the correlation length of the "
+                             "first curve of the last calculation")
         self.fill.clicked.connect(self._fill)
         self.scan = QtWidgets.QComboBox()
         for k, t in SCANS.items():
             self.scan.addItem(t, k)
         self.scan.currentIndexChanged.connect(lambda *_: self.draw())
-        row("plan for", self.lam, "nm")
+        row("plan for λ", self.lam_min, "…", self.lam, "nm", self.take)
+        row("detector", "±", self.theta_x, "× ±", self.theta_y, "mrad")
         row("scatterings/mm", self.strength, self.fill)
         row("pore length", self.corr, "nm, up to", self.delta, "nm")
         self.scan.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -187,13 +205,16 @@ class ShapePanel(QtWidgets.QWidget):
         self._quiet = quiet
         self._body_changed()
 
+    def _plan_fields(self):
+        return self.lam, self.strength, self.corr, self.delta, self.lam_min, self.theta_x, self.theta_y
+
     def state(self):
         """Fields for the session, also when the shape is not used."""
         try:
             s = self.shape().to_dict()
         except ValueError:
             s = None
-        return {"shape": s, "plan": [e.text() for e in (self.lam, self.strength, self.corr, self.delta)],
+        return {"shape": s, "plan": [e.text() for e in self._plan_fields()],
                 "scan": self.scan.currentData()}
 
     def set_state(self, d):
@@ -205,7 +226,7 @@ class ShapePanel(QtWidgets.QWidget):
             self.set_shape(SampleShape.from_dict(d["shape"]))
             self.use.setChecked(use)
             self._quiet = quiet
-        for e, t in zip((self.lam, self.strength, self.corr, self.delta), d.get("plan", [])):
+        for e, t in zip(self._plan_fields(), d.get("plan", [])):   # older sessions have the first four
             e.setText(t)
         self.scan.setCurrentIndex(max(0, self.scan.findData(d.get("scan"))))
         self.draw()
@@ -237,7 +258,30 @@ class ShapePanel(QtWidgets.QWidget):
         if v is None:
             self.text.setText("no result yet: press Calculate first")
             return
-        self.strength.setText(f"{v * _num(self.lam.text(), 0.5) ** 2:.4g}")
+        self.strength.setText(f"{v[0] * _num(self.lam.text(), 0.5) ** 2:.4g}")
+        if v[1]:
+            self.corr.setText(f"{v[1]:.3g}")
+        self.draw()
+
+    def _as_measured(self):
+        s = self._measured()
+        if s is None:
+            self.text.setText("no SESANS data (Curves → SESANS…)")
+            return
+        s = list(s.directions().values()) if hasattr(s, "directions") else [s]
+        lam = np.concatenate([np.ravel(np.nan if c.wavelength is None else c.wavelength) for c in s]).astype(float)
+        if np.isfinite(lam).any():
+            a, b = np.nanmin(lam), np.nanmax(lam)
+            old, n = _num(self.lam.text()), _num(self.strength.text())
+            self.lam.setText(f"{b:.4g}")
+            self.lam_min.setText(f"{a:.4g}" if a < 0.995 * b else "")
+            if old and n:                                      # the same material at another wavelength
+                self.strength.setText(f"{n * (b / old) ** 2:.4g}")
+        self.delta.setText(f"{max(c.delta[-1] for c in s):.4g}")
+        acc = [np.atleast_2d(c.acceptance) for c in s if c.acceptance is not None]
+        for i, e in enumerate((self.theta_x, self.theta_y)):
+            v = np.concatenate([a[:, i] for a in acc]) if acc else np.array([np.nan])
+            e.setText(f"{1e3 * np.nanmin(v):.4g}" if np.isfinite(v).any() else "")
         self.draw()
 
     # ------------------------------------------------------------------ plots
@@ -249,14 +293,24 @@ class ShapePanel(QtWidgets.QWidget):
         lam, n, a, dmax = (_num(e.text()) for e in (self.lam, self.strength, self.corr, self.delta))
         if not all(x and x > 0 for x in (lam, n, a, dmax)):
             raise ValueError("wavelength, scatterings per mm, pore length and spin-echo length must be positive numbers")
+        short = _num(self.lam_min.text())
+        if short is not None and not 0 < short < lam:
+            raise ValueError("time of flight: the first wavelength must be the shorter one")
         g0 = 10 * n / lam**2                                   # G(0) [nm^-2 cm^-1]
-        d = np.linspace(0, dmax, 61)[1:]
+        L = np.full(60, lam) if short is None else np.linspace(short, lam, 60)
+        d = np.linspace(0, dmax, 61)[1:] if short is None else dmax * (L / lam) ** 2
         x = d / a
         G = -g0 * (1 - x * k1(x))
         m = s.summary(n=N)
-        out = {"shape": s, "delta": d, "summary": m, "wavelength": lam, "per_mm": n,
-               "P": s.polarisation(d, G, lam, n=N), "refraction": s.polarisation(d, 0.0, lam, n=N),
-               "plate": np.exp(lam**2 * m["mean"] / 10 * G)}
+        out = {"shape": s, "delta": d, "summary": m, "wavelength": lam, "wavelengths": L, "per_mm": n,
+               "P": s.polarisation(d, G, L, n=N), "refraction": s.polarisation(d, 0.0, L, n=N),
+               "plate": np.exp(L**2 * m["mean"] / 10 * G), "missed": None, "measured": None}
+        acc = _angles([1e-3 * (_num(e.text()) or np.nan) for e in (self.theta_x, self.theta_y)])
+        if not np.isinf(acc[0]) and m["mean"] > 0:
+            q = ms2d.log_grid(1e-3 / a, max(100 / a, 20 * np.pi / L[0] * np.nanmax(acc)))
+            I = g0 / (2 * a) * 8 * np.pi * a**3 / (1 + (q * a) ** 2) ** 2
+            m0, far = ms2d.sesans_missed(q, I[:, None], d, 0.0, L, m["mean"] / 10, acc)
+            out["missed"], out["measured"] = m0, (out["P"] - far) / (1 - m0)
         k = self.scan.currentData()
         ang = np.arange(0, 181, 7.5) if k in ("encoding", "turn") else np.arange(-75, 76, 7.5)
         rows = []
@@ -292,6 +346,8 @@ class ShapePanel(QtWidgets.QWidget):
         t = [f"path {m['mean']:.3g} mm on average" + (f" ({m['min']:.3g} … {m['max']:.3g})" if m["max"] > 1.001 * m["min"] else "")
              + f": {m['mean'] * p['per_mm']:.3g} scatterings per neutron",
              f"refraction alone leaves P = {p['refraction'][-1]:.3f} at {p['delta'][-1]:g} nm (SLD of the sample {s.sld:.3g})"]
+        if p["missed"] is not None:
+            t.append(f"up to {100 * p['missed'].max():.2g} % of the neutrons miss the detector")
         if m["share"] < 0.999:
             t.append(f"<span style='color:#c8283c'>{100 * (1 - m['share']):.0f} % of the beam misses the sample</span>")
         elif p["share"].min() < 0.995:
@@ -302,12 +358,18 @@ class ShapePanel(QtWidgets.QWidget):
         self._draw_map(ax[0, 0], s)
         b = ax[0, 1]
         b.plot(p["delta"], p["P"], color=WINE, lw=2, label="this sample")
-        b.plot(p["delta"], p["plate"], color=GOLD, lw=1.5, ls="--", label="flat plate")
-        b.plot(p["delta"], p["refraction"], color=STEEL, lw=1.5, ls=":", label="refraction only")
+        if np.max(np.abs(p["plate"] - p["P"])) > 0.003:        # lines that would lie on others are left out
+            b.plot(p["delta"], p["plate"], color=GOLD, lw=1.5, ls="--", label="flat plate")
+        if np.max(np.abs(p["refraction"] - 1)) > 0.003:
+            b.plot(p["delta"], p["refraction"], color=STEEL, lw=1.5, ls=":", label="refraction only")
+        if p["measured"] is not None:
+            b.plot(p["delta"], p["measured"], color=INK, lw=1, label="on this detector")
         b.set_ylim(min(0, p["P"].min(), p["refraction"].min()) - 0.02, 1.04)
-        b.set_xlabel("δ (nm)")
+        lam = p["wavelengths"]
+        b.set_xlabel("δ (nm)" + (f", λ = {lam[0]:g} … {lam[-1]:g} nm" if lam[0] < lam[-1] else ""))
         b.set_ylabel("P/P₀")
-        b.legend(fontsize="xx-small", handlelength=1.6, borderpad=0.2, labelspacing=0.2)
+        if len(b.lines) > 1:
+            b.legend(fontsize="xx-small", handlelength=1.6, borderpad=0.2, labelspacing=0.2)
         name = {"encoding": "spin-echo direction (°)"}.get(p["scan"], SCANS[p["scan"]] + " (°)")
         part = p["share"] < 0.995
         for a, y, lab, col in ((ax[1, 0], p["mean"] * p["per_mm"], "scatterings", WINE),
@@ -347,7 +409,9 @@ class ShapePanel(QtWidgets.QWidget):
             e = o + np.array([x * w * c + y * h * n for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))])
         ax.plot(*e.T, color="white", lw=3)
         ax.plot(*e.T, color=WINE, lw=1.6)
-        ax.annotate("", o + 0.8 * w * c, o - 0.8 * w * c, arrowprops={"arrowstyle": "<->", "color": WINE, "lw": 1.6})
+        for d in (1, -1):                                      # direction of the spin-echo length
+            ax.plot(*np.array([o, o + 0.75 * w * d * c]).T, color=WINE, lw=1.3)
+            ax.plot(*(o + 0.75 * w * d * c), marker=(3, 0, s.encoding - 90 * d), ms=5, color=WINE)
         ax.set_xlabel("x (mm)")
         ax.set_ylabel("y (mm)")
         ax.figure.colorbar(im, ax=ax, label="mm", shrink=0.85)

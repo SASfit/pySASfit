@@ -10,7 +10,7 @@ Generated from the docstrings.
    :members: single_scattering, multiple_scattering_curve, tau_from_measured
 
 .. automodule:: pysasfit.core.ms2d
-   :members: multiple_pattern, single_pattern, transform, log_grid, psi_grid, at, polar_map, extend, sesans_log_p, sesans_polarisation, angular_tail
+   :members: multiple_pattern, single_pattern, transform, log_grid, psi_grid, at, polar_map, extend, sesans_log_p, sesans_polarisation, sesans_missed, angular_tail
 
 .. automodule:: pysasfit.core.sample_shape
    :members: SampleShape
@@ -20,6 +20,9 @@ Generated from the docstrings.
 
 .. automodule:: pysasfit.pore.sesans
    :members: Sesans, SesansSet
+
+.. automodule:: pysasfit.pore.projection
+   :members: Projection, average
 
 .. automodule:: pysasfit.pore.texture
    :members: Texture, load_pattern, components, ring_average, find_axis, correct
@@ -31,5 +34,5 @@ Generated from the docstrings.
    :members: PoreAnalysis, analyse_pores, mercury_intrusion, pore_sizes, tortuosity, diffusion, fine_pores, washburn, porespy_version
 
 .. automodule:: pysasfit.pore.series
-   :members: load_series, save_series, example_path, simulated_series, simulated_multiple_scattering, simulated_coarse_pores, simulated_cylinder, simulated_texture, simulated_texture_sesans
+   :members: load_series, save_series, example_path, simulated_series, simulated_multiple_scattering, simulated_coarse_pores, simulated_time_of_flight, simulated_cylinder, simulated_texture, simulated_texture_sesans
 ```

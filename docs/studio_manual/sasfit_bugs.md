@@ -376,6 +376,28 @@ The fixes are collected in patch files in `SASfitGit/src/patches_*`, which apply
 - **GGP law:** NaN when R_g2²/(3 − s₂) ≤ R_g1²/(3 − s₁); now a domain error.
 - **spinodal2** printed a message on every call.
 
+## Hankel transforms, SESANS and multiple scattering (`libsasfit`)
+
+Found on 2026-12-26 and **not yet corrected in the SASfit sources**. The corrections are prepared and were tested with the compiled C code
+(three C files and the manual).
+
+- **SESANS at small spin-echo lengths** (`Gztransform` in `sasfit.c`): G(δ) − G(0) is the difference of two integrals, and the one
+  for δ = 0 is calculated with the tolerance `aniso` (10⁻⁵). For δ much smaller than the structure the difference is only about (δ/size)² of
+  G(0), so little is left of it. Spheres with a diameter ± 10 % and OOURA_DEO: error 4·10⁻⁴ at δ/size = 10⁻², 70 % at 10⁻³; with QWE
+  6 % at 10⁻³, with most of the other strategies more than 100 %. For smooth curves (exponential correlation function) G(0) is much better
+  than its tolerance, and OOURA_DEO, GSL_QAWF, QWE and CHAVE are right.
+  - Correction: one integral of I(Q)[J₀(Qδ) − 1]Q for δ below about 1/6 of the size, and always with a limited Q range. For these δ
+    the error is then below 10⁻⁴ down to δ/size = 10⁻³ with every strategy (2 % at 10⁻⁴).
+- **QWE** returns infinity if I(Q) has vanished beyond the first zeros of the Bessel function (e.g. a Gaussian I(Q) at small δ).
+- **CHAVE** does not free its partial sums, about 0.4 kB for every call. In MSAS, a transform inside a transform, this adds up quickly.
+- **GSL_QAWF:** the error limit 10·`nriq` is an absolute one, so the result depends on the units. For structures of 1 µm with
+  I(0) = 1 it is wrong by 1–3 %. Correction: relative to the first part of the integral.
+- **OOURA_DEO, GSL_QAWF:** the variable `nv`, which gives the point where the integral is split, is used before it is set.
+- **Transforms of order 1** (SASfit itself uses order 0 only): QWE and CHAVE always calculate order 0, GUPTASARMA_97_FAST uses
+  the weights of J₀, and three coefficients of the zeros of J₁ are wrong (`Zeroj` in `sasfit_qwe.c`).
+- **P/P0 at δ = 0** is 0 instead of 1.
+- **Integration strategy LOBATTO:** a `break` is missing, so it returns the result of TANHSINH_1.
+
 ## Other
 
 - **Frielinghaus multilamellar vesicle (th36):** the 31-term closed form failed for small shell shifts, with negative
