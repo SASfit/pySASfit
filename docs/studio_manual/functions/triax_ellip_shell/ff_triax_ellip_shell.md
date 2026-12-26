@@ -136,3 +136,4 @@ The same model in other packages:
 
 - SasView `triaxial_ellipsoid`: same with t = 0
 - pySCAtter `TriaxialEllipsoid`: same with t = 0 (a = R, b = bR, c = cR)
+- Jscatter `ff.triaxialEllipsoid`: same with t = 0

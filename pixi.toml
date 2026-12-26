@@ -92,6 +92,7 @@ h5py = ">=3.8"
 tifffile = "*"
 scikit-image = "*"
 porespy = ">=3.3"
+dask = ">=2025.1"
 
 [feature.sld.dependencies]
 periodictable = ">=2.0"

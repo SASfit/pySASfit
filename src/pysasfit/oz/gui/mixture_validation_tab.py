@@ -698,7 +698,7 @@ class MixtureValidationTab(QtWidgets.QWidget):
         try:
             #allow_nan is relied on, as elsewhere in this package: some
             #curves legitimately contain NaN inside a hard core.
-            with open(path, "w") as fh:
+            with open(path, "w", encoding="utf-8") as fh:
                 #indent=2 and sorted keys: the settings are what anyone wants
                 #to read or hand-edit, and unindented JSON puts them all on
                 #one line. Sorting also makes two saves diff cleanly.

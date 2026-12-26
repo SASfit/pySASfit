@@ -123,3 +123,4 @@ Cross-checked relations (regression tests of pySASfit):
 The same model in other packages:
 
 - SasView `fuzzy_sphere`: same model
+- Jscatter `ff.sphereFuzzySurface`: same model

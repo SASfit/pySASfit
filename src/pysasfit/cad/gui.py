@@ -1561,7 +1561,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                    header=f"q[1/nm]  I[1/cm] (phi={self.phi.value():g})  P(q)=<|F|^2>/F(0)^2\n"
                           f"file={self.path} V={self.P.volume:.8g} nm^3 Rg={self.curve_rg:.8g} nm\n"
                           f"SLD [1e-6/A^2]: solvent={st['solvent']:g}, {slds}"
-                          + (f", voids={voids}" if voids else ""))
+                          + (f", voids={voids}" if voids else ""), encoding="utf-8")
         self.statusBar().showMessage(f"saved {p}", 6000)
 
     def save_figure(self):

@@ -18,7 +18,7 @@ Lengths in nm, G in nm^-2 cm^-1, I in 1/cm, angles in degrees.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from scipy.special import eval_legendre, spherical_jn
@@ -29,7 +29,9 @@ __all__ = ["Sesans", "SesansSet"]
 @dataclass
 class Sesans:
     """One SESANS curve: spin-echo length ``delta``, ``G`` = G(delta) - G(0) and its error ``dG``. ``angle``: direction of the
-    spin-echo length [deg] in the frame of the two-dimensional patterns (from q_x towards q_y), for textured samples."""
+    spin-echo length [deg] in the frame of the two-dimensional patterns (from q_x towards q_y), for textured samples.
+    ``wavelength`` [nm] (one value or one per point) and ``thickness`` [cm] are those with which G was calculated from the
+    polarisation; only :meth:`with_shape` needs them."""
 
     delta: np.ndarray
     G: np.ndarray
@@ -38,6 +40,9 @@ class Sesans:
     path: str | None = None
     load_options: dict = field(default_factory=dict)
     angle: float | None = None
+    wavelength: np.ndarray | float | None = None
+    thickness: float | None = None
+    note: str = ""
 
     def __post_init__(self):
         self.delta, self.G, self.dG = (np.asarray(v, float) for v in (self.delta, self.G, self.dG))
@@ -45,6 +50,8 @@ class Sesans:
             raise ValueError(f"{self.name}: delta, G and dG must have the same length")
         ok = np.isfinite(self.G) & np.isfinite(self.dG) & (self.dG > 0) & (self.delta > 0)
         o = np.argsort(self.delta[ok])
+        if np.ndim(self.wavelength) == 1:
+            self.wavelength = np.asarray(self.wavelength, float)[ok][o]
         self.delta, self.G, self.dG = (v[ok][o] for v in (self.delta, self.G, self.dG))
         if self.delta.size < 5:
             raise ValueError(f"{self.name}: at least 5 SESANS points with errors are needed")
@@ -58,7 +65,25 @@ class Sesans:
 
         d = load_sesans(path, length_unit="nm", **options)
         return cls(d.delta, d.G, d.dG, os.path.splitext(os.path.basename(str(path)))[0], os.path.abspath(str(path)),
-                   {k: v for k, v in options.items() if v is not None}, angle)
+                   {k: v for k, v in options.items() if v is not None}, angle,
+                   d.wavelength, d.thickness)
+
+    def with_shape(self, shape):
+        """The curve of the material itself: corrected for the path lengths and the refraction of a
+        :class:`pysasfit.core.sample_shape.SampleShape`. Points at which the shape leaves no information are dropped."""
+        lam, t = self.wavelength, self.thickness
+        if lam is None or t is None or not np.all(np.isfinite(lam)) or not np.isfinite(t):
+            raise ValueError(f"{self.name}: the correction for the sample shape needs the wavelength and the thickness of the "
+                             "SESANS data")
+        lam = np.broadcast_to(np.asarray(lam, float), self.delta.shape)
+        P = np.exp(lam**2 * t * self.G)
+        angle = None if self.angle is None else float(self.angle)
+        G, dG = shape.material(self.delta, P, P * lam**2 * t * self.dG, lam, angle)
+        lost = int(np.sum(~(np.isfinite(G) & np.isfinite(dG))))
+        if self.delta.size - lost < 5:
+            raise ValueError(f"{self.name}: with this sample shape only {self.delta.size - lost} SESANS points can be corrected")
+        return replace(self, G=G, dG=dG, wavelength=lam.copy(), thickness=shape.summary(angle)["mean"] / 10,
+                       note=f"{lost} of {self.delta.size} points dropped" if lost else "")
 
     def _inversions(self, n_draws=20):
         """The inversion of the data and of ``n_draws`` copies with their noise (fixed seed), done once."""
@@ -124,6 +149,14 @@ class SesansSet:
     @property
     def name(self):
         return ", ".join(s.name for s in self.sets)
+
+    def with_shape(self, shape):
+        """Every curve corrected for the sample shape in its own direction (:meth:`Sesans.with_shape`)."""
+        return SesansSet([s.with_shape(shape) for s in self.sets], self.axis, self.orders)
+
+    @property
+    def note(self):
+        return "; ".join(f"{s.name}: {s.note}" for s in self.sets if s.note)
 
     def with_axis(self, axis):
         """The same curves with the axis of the patterns."""

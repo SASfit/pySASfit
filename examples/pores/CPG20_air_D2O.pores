@@ -1,0 +1,35 @@
+{
+ "format": "pyporesas_series_v1",
+ "options": {
+  "model": "open",
+  "rho_solid": 3.47,
+  "solid_majority": true,
+  "q_min": null,
+  "q_max": null,
+  "q_porod": 0.5,
+  "porod_start": 0.5,
+  "scan": true,
+  "scale_error": 0.15,
+  "wavelength": 0.6,
+  "thickness": 0.12,
+  "ms_warning": 0.1
+ },
+ "curves": [
+  {
+   "name": "air",
+   "rho": 0.0,
+   "background": 0.0,
+   "use": true,
+   "q_scale": 1.0,
+   "file": "CPG20_air.dat"
+  },
+  {
+   "name": "D2O",
+   "rho": 6.36,
+   "background": 0.0,
+   "use": true,
+   "q_scale": 1.0,
+   "file": "CPG20_D2O.dat"
+  }
+ ]
+}

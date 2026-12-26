@@ -167,3 +167,8 @@ Cross-checked relations (regression tests of pySASfit):
 - {ref}`sq_two_yukawa` with $K_2 \to 0$ is {ref}`sq_one_yukawa`: up to $10^{-3}$ at $|K_2| = 10^{-4}$, the smallest value the code accepts (since 2026-12-23; before $10^{-3}$, with up to 1 %).
 - {ref}`sq_one_yukawa` with K → 0 is {ref}`sq_hard_sphere__py_`: up to 5·10⁻⁴ (median 7·10⁻⁵) at |K| = 10⁻⁴, the smallest value the code accepts.
 - {ref}`sq_clusteryukawa` is {ref}`sq_one_yukawa` (R, K, λ, φ, molarity) times the 1D paracrystal `sq_paracrystal_1d_random` (D, σ = Δ, N = n).
+
+The same model in other packages:
+
+- Jscatter sf.RMSA with rescale='no': same with γ = −K exp(1/λ) and the screening length 2Rλ (10⁻⁸)
+- pyOZsolver Yukawa, MSA closure: the numerical MSA solution agrees within 3·10⁻⁵ (repulsive) and 5·10⁻⁴ (attractive); the attractive state K = 1, λ = 0.5, φ = 0.2 needs MDIIS, Picard or Biggs–Andrews: 'scipy Anderson' does not converge

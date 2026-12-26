@@ -105,3 +105,5 @@ The same model in other packages:
 
 - SasView `parallelepiped`: same model
 - pySCAtter `Parallelepiped`: same (edges 2R, 2bR, 2cR)
+- Jscatter `ff.cuboid`: same model
+- pyCADsas box mesh: same (10⁻¹³)

@@ -349,9 +349,9 @@ class AnisoWindow(QtWidgets.QMainWindow):
             return
         base = os.path.splitext(base)[0]
         hdr = "q " + " ".join(f"I_{int(l)}" for l in res.ls)
-        np.savetxt(base + "_components.txt", np.column_stack([res.q_l, res.I_l]), header=hdr)
+        np.savetxt(base + "_components.txt", np.column_stack([res.q_l, res.I_l]), header=hdr, encoding="utf-8")
         np.savetxt(base + "_model_components.txt", np.column_stack([res.q_l, res.I_l_model]),
-                   header="q " + " ".join(f"I_{int(l)}" for l in res.model_ls))
+                   header="q " + " ".join(f"I_{int(l)}" for l in res.model_ls), encoding="utf-8")
         np.savez(base + "_correlations.npz", r=res.r, mu=res.mu, gamma=res.gamma_rm, g=res.g_rm, C_l=res.C_l,
                  ls=res.ls, axis_deg=res.axis_deg, stretch=res.stretch)
         with open(base + "_log.txt", "w", encoding="utf-8") as fh:

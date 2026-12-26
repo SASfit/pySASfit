@@ -131,3 +131,4 @@ S = f.intensity(q, p)
 The same model in other packages:
 
 - SasView `fractal`: S(q) × sphere form factor is sasmodels' fractal
+- Jscatter `sf.fractal`: same (the R_g formula in its docstring lacks the square)

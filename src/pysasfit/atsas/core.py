@@ -317,7 +317,7 @@ def write_dat(path, q, I, err=None, title="pyatsas export") -> Path:
     if np.isnan(err).any():                     # ATSAS needs errors
         err = np.where(np.isnan(err), np.maximum(np.abs(I) * 0.01, 1e-30), err)
     path = Path(path)
-    with path.open("w") as f:
+    with path.open("w", encoding="ascii", errors="replace") as f:
         f.write(f"{title}\n")
         for row in zip(q, I, err):
             f.write("%.8e  %.8e  %.8e\n" % row)

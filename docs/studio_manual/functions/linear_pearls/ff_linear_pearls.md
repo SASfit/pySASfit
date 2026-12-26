@@ -96,3 +96,4 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R = p[0]
 The same model in other packages:
 
 - SasView `linear_pearls`: same model
+- Jscatter `ff.linearPearls`: same with cr = 0, smooth = 0 and a fine orientation grid (relError ≈ 1500); its default smooth = 7 averages I(q) over 7 neighbouring points

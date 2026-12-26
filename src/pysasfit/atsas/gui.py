@@ -1209,7 +1209,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         A.write_dat(cwd / "mon.dat", q, I, dI, title=c.name)
         (cwd / "README.txt").write_text(
             "SASHA started by pyATsas.\nData file: mon.dat, q = 4 pi sin(theta)/lambda in 1/nm (units choice 2).\n"
-            "Give an output name (e.g. sas); then use 'Load .flm...' in pyATsas.\n")
+            "Give an output name (e.g. sas); then use 'Load .flm...' in pyATsas.\n", encoding="utf-8")
         import subprocess
         kw = {"creationflags": getattr(subprocess, "CREATE_NEW_CONSOLE", 0)} if A.IS_WIN else {}
         try:
@@ -1566,7 +1566,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                                                       "text (*.dat *.txt)")
         if fn:
             np.savetxt(fn, np.c_[p.r, p.pr, p.pr_err], header=f"{c.name}: r (nm)  p(r)  error   "
-                       f"Dmax = {p.dmax}  Rg = {p.rg_real}  (from {p.out_file})")
+                       f"Dmax = {p.dmax}  Rg = {p.rg_real}  (from {p.out_file})", encoding="utf-8")
 
     def python_code(self):
         """Script: AUTORG, DATGNOM (and GNOM with the panel's Dmax) of the selected curve, with plots."""

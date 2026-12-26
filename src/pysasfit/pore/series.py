@@ -12,7 +12,8 @@ from .core import Curve, Options, d2o_sld
 from .sesans import Sesans, SesansSet
 
 __all__ = ["save_series", "load_series", "example_path", "simulated_series", "simulated_multiple_scattering",
-           "simulated_coarse_pores", "simulated_texture", "simulated_texture_sesans", "FORMAT"]
+           "simulated_coarse_pores", "simulated_cylinder", "simulated_texture", "simulated_texture_sesans",
+           "FORMAT"]
 
 FORMAT = "pyporesas_series_v1"
 
@@ -79,6 +80,10 @@ def _sesans_dict(s, base):
         z["file"] = _relative(s.path, base)
     else:
         z["data"] = np.column_stack([s.delta, s.G, s.dG]).tolist()
+        if s.wavelength is not None:
+            z["wavelength"] = np.asarray(s.wavelength, float).tolist()
+        if s.thickness is not None:
+            z["thickness"] = float(s.thickness)
     return z
 
 
@@ -116,7 +121,8 @@ def from_dict(d, base=None):
             sets = []
             for s in z if isinstance(z, list) else [z]:
                 if "data" in s:
-                    sets.append(Sesans(*np.array(s["data"], float).T, name=s.get("name", ""), angle=s.get("angle")))
+                    sets.append(Sesans(*np.array(s["data"], float).T, name=s.get("name", ""), angle=s.get("angle"),
+                                       wavelength=s.get("wavelength"), thickness=s.get("thickness")))
                 else:
                     p = find(s["file"])
                     if p:
@@ -218,8 +224,31 @@ def simulated_coarse_pores(phi=0.30, rho_solid=3.47, size=400.0, wavelength=0.5,
         G = dab_sesans(delta, size, A)
         dG = np.full(delta.size, 0.01 * A * 2 * size)
         out.append(Curve(q, I + rng.normal(0, s) * (noise > 0), s, rho, name, 0.0,
-                         sesans=Sesans(delta, G + rng.normal(0, dG) * (noise > 0), dG, name + " SESANS")))
+                         sesans=Sesans(delta, G + rng.normal(0, dG) * (noise > 0), dG, name + " SESANS",
+                                       wavelength=wavelength, thickness=0.2 * thickness)))
     return out, Options(wavelength=wavelength, thickness=thickness, ms_correct=multiple, ms_norm=norm, rho_solid=rho_solid)
+
+
+def simulated_cylinder(phi=0.30, rho_solid=3.47, size=400.0, wavelength=0.25, noise=0.003, seed=0):
+    """(curves, options): :func:`simulated_coarse_pores` with SESANS curves measured on a cylinder of 1 mm diameter in air, across
+    its axis, and reduced as if it were a flat plate of 1 mm. The options contain the shape."""
+    from dataclasses import replace
+
+    from ..core.sample_shape import SampleShape
+    from ..morph.sesans import dab_sesans
+
+    curves, options = simulated_coarse_pores(phi, rho_solid, size)
+    shape = SampleShape("cylinder", (1.0, 20.0), width=1.0, height=5.0)
+    rng = np.random.default_rng(seed)
+    for c in curves:
+        s = c.sesans
+        G = dab_sesans(s.delta, size, 0.1 * phi * (1 - phi) * (c.rho - rho_solid) ** 2)
+        P = replace(shape, sld=(1 - phi) * rho_solid + phi * c.rho).polarisation(s.delta, G, wavelength)
+        P = np.maximum(P + rng.normal(0, noise, P.size), 1e-3)
+        k = wavelength**2 * 0.1
+        c.sesans = Sesans(s.delta, np.log(P) / k, noise / P / k, s.name, wavelength=wavelength, thickness=0.1)
+    options.shape = shape.to_dict()
+    return curves, options
 
 
 def simulated_texture(phi_open=0.30, phi_closed=0.05, rho_solid=3.47, stretch_open=3.0, stretch_closed=1.0,
@@ -284,7 +313,8 @@ def simulated_texture_sesans(phi=0.30, rho_solid=3.47, stretch=3.0, size=60.0, a
         x = d / size * np.sqrt((np.cos(np.radians(a)) / stretch) ** 2 + np.sin(np.radians(a)) ** 2)
         G = -2 * A * size * (1 - x * k1(x))
         e = np.full(d.size, 0.005 * 2 * A * size)
-        sets.append(Sesans(d, G + rng.normal(0, e), e, f"SESANS at {a:g} deg", angle=axis + a))
+        sets.append(Sesans(d, G + rng.normal(0, e), e, f"SESANS at {a:g} deg", angle=axis + a, wavelength=wavelength,
+                           thickness=float(thickness)))
     c.sesans = SesansSet(sets)
     return [c], Options(model="single", rho_solid=rho_solid, wavelength=wavelength, thickness=float(thickness),
                         ms_correct=multiple, ms_norm=norm)

@@ -30,7 +30,8 @@ MATRIX_FORMATS = {
 
 
 def _save(path, cols, header):
-    np.savetxt(path, np.column_stack(cols), delimiter="\t", header="\t".join(header), fmt="%.8g")
+    np.savetxt(path, np.column_stack(cols), delimiter="\t", header="\t".join(header), fmt="%.8g",
+               encoding="utf-8")
     return path
 
 

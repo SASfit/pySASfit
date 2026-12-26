@@ -298,6 +298,16 @@ def test_the_panel_in_the_background_without_porespy(tmp_path, monkeypatch):
     w.close()
 
 
+def test_a_porespy_that_cannot_be_loaded(monkeypatch):
+    """Installed, but the import fails (an old dask with NumPy 2): the reason is told, the tortuosity is calculated."""
+    monkeypatch.setattr(P, "porespy_version", lambda: "3.3.1")
+    monkeypatch.setitem(sys.modules, "porespy", None)           # makes the import fail
+    r = analyse_pores(_structure(np.ones((16,) * 3, bool)))
+    assert r.d is None and r.tau == pytest.approx((1, 1, 1)) and "cannot be loaded" in r.report() and "dask" in r.report()
+    with pytest.raises(ImportError, match="cannot be loaded"):
+        analyse_pores(_structure(np.ones((16,) * 3, bool)), tau=False)
+
+
 def test_arguments_from_the_preferences(tmp_path, monkeypatch):
     from pysasfit.core import settings as prefs
 

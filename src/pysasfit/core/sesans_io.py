@@ -28,6 +28,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from .io import read_text
+
 __all__ = ["SESANSData", "load_sesans", "is_sesans_file", "LENGTH_UNITS", "length_factor"]
 
 LENGTH_UNITS = {"m": 1.0, "cm": 1e-2, "mm": 1e-3, "um": 1e-6, "µm": 1e-6, "μm": 1e-6, "micron": 1e-6, "nm": 1e-9,
@@ -76,8 +78,8 @@ def is_sesans_file(path):
     if str(path).lower().endswith(".ses"):
         return True
     try:
-        with open(path, "r", errors="replace") as fh:
-            head = fh.read(4000).lower()
+        with open(path, "rb") as fh:
+            head = fh.read(4000).decode("ascii", "ignore").lower()
     except OSError:
         return False
     return "spinecholength" in head or "spin echo length" in head or "spin-echo length" in head
@@ -134,8 +136,7 @@ def _header_value(text):
 
 def load_sesans(path, length_unit="nm", delta_unit=None, wavelength_unit=None, thickness_cm=None):
     """Read a SESANS file; see the module docstring. Returns a :class:`SESANSData` sorted by δ."""
-    with open(path, "r", errors="replace") as fh:
-        lines = [ln.rstrip("\r\n") for ln in fh]
+    lines = read_text(path).split("\n")
     header, titles, rows = {}, None, []
     sasview = any(ln.strip().upper() == "BEGIN_DATA" for ln in lines)
     in_data = False

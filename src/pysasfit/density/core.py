@@ -273,7 +273,7 @@ def write_dat(path, q, I, err=None, title="pyDENsity"):
     err = np.full_like(I, np.nan) if err is None else np.asarray(err, float)
     err = np.where(np.isfinite(err) & (err > 0), err, np.maximum(np.abs(I) * 0.01, 1e-30))
     ok = np.isfinite(q) & np.isfinite(I) & (q > 0)
-    with open(path, "w") as f:
+    with open(path, "w", encoding="ascii", errors="replace") as f:
         f.write(f"# {title}\n")
         for row in zip(q[ok], I[ok], err[ok]):
             f.write("%.8e  %.8e  %.8e\n" % row)

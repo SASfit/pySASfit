@@ -128,3 +128,7 @@ Cross-checked relations (regression tests of pySASfit):
 
 - {ref}`sq_paracrystalline` with Δ = 0 is {ref}`sq_perfect_ordered`.
 - For integer N and ν = 0, {ref}`sq_paracrystalline` is N × {ref}`sq_paracrystal_1d_aligned` with D = d, σ = Δ and the stack axis along Q (θ = ψ = 0) (agreement $10^{-13}$). Non-integer N is interpolated differently: {ref}`sq_paracrystalline` interpolates $S_N$, {ref}`sq_paracrystal_1d_aligned` $S_N/N$.
+
+The same model in other packages:
+
+- Jscatter sf.diffuseLamellarStack, kind='para': not the same: Jscatter damps the k-th neighbour with exp(−k²q²Δ²/2) (correlated spacings), the paracrystal of the 2nd kind has exp(−kq²Δ²/2)

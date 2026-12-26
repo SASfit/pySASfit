@@ -151,3 +151,4 @@ Cross-checked relations (regression tests of pySASfit):
 The same model in other packages:
 
 - pySEBpolymers worm-like chain: within 10⁻³
+- Jscatter `ff.wormlikeChain`: same with N = L and a = l_b/2 (persistence length), 3·10⁻⁴

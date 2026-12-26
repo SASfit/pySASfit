@@ -83,6 +83,10 @@ The path has kinks at $f$ and $1-f$, so $f \le 1/2$ is required.
 | 8 | `psi` | ψ: direction of q on the detector (set per pixel by the 2D map) | deg | 0 | (-∞, ∞) |
 | 9 | `Delta_theta_0` | Δθ₀: full opening angle of the average over flow directions (0: none) | deg | 0 | [0, ∞) |
 
+Conditions between parameters (checked before evaluation):
+
+- error if `f not in [0, 1/2]`
+
 The plots and numbers below use the defaults with `f` = 0.3.
 
 Lengths are in the unit reciprocal to q (nm for q in nm⁻¹). [η] is the unit chosen for scattering length densities; I(q) is then in [η]² nm⁶ per particle (multiply by the number density for an absolute intensity).

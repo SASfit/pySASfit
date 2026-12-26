@@ -114,3 +114,4 @@ The same model in other packages:
 - SasView `core_shell_sphere`: same model
 - pySCAtter `CoreShellSphere`: same model
 - SasView `vesicle` (for `ff_hollow_sphere`): same model
+- mixscatter EmptyProfile core and ConstantProfile shell (for `ff_hollow_sphere`): same model

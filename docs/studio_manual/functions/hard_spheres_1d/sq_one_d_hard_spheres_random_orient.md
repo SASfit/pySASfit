@@ -97,3 +97,7 @@ S = f.intensity(q, p)
 ## See also
 
 {ref}`sq_paracrystal_1d_random`
+
+The same model in other packages:
+
+- Jscatter `sf.PercusYevick1D` (for `sq_one_d_hard_spheres_aligned`): same (q along the line, θ = 0)

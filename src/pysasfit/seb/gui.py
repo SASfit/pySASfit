@@ -737,8 +737,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
     def export_curve(self, path):
         q, I = self.curve
         head = "pySEBpolymers model\n" + "\n".join(f"{k} = {_fmt(v)}" for k, v in self.values().items())
-        head += f"\nq resolution: {self._resolution_text()}\nq I"
-        np.savetxt(path, np.column_stack([q, I]), header=head)
+        head += f"\nq resolution: {self._resolution_text().replace('σ', 'sigma')}\nq I"
+        np.savetxt(path, np.column_stack([q, I]), header=head, encoding="utf-8")
 
     # ------------------------------------------------------------------ 3D sketch
     def _sketch_visible(self):

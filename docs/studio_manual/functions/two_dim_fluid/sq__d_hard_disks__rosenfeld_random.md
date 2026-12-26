@@ -96,3 +96,7 @@ S = f.intensity(q, p)
 ## See also
 
 {ref}`sq__d_hard_disks__guo_random`
+
+The same model in other packages:
+
+- Jscatter `sf.PercusYevick2D` (for `sq__d_hard_disks__rosenfeld_aligned`): same (q in the plane, θ = 0)

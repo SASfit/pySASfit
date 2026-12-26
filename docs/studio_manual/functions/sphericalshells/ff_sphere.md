@@ -137,3 +137,5 @@ The same model in other packages:
 
 - SasView `sphere`: same model
 - pySCAtter `Sphere`: same model
+- Jscatter `ff.sphere`: same model
+- pyCADsas icosphere mesh: 10⁻⁶ with 5120 triangles (mesh error ∝ h²)

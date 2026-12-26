@@ -276,7 +276,7 @@ class PolydisperseTabControls:
             # inside a hard core. Python's json writes/reads it as a de-facto
             # extension, which round-trips with json.load even though stricter
             # parsers reject it -- fine, since only this GUI reads the file.
-            with open(path, "w") as fh:
+            with open(path, "w", encoding="utf-8") as fh:
                 #indent=2 so the file is readable and hand-editable: the
                 #settings are the part anyone actually wants to inspect, and
                 #unindented JSON puts them on one enormous line. The measured
@@ -394,7 +394,7 @@ class PolydisperseTabControls:
         if not path:
             return
         try:
-            with open(path, "w") as fh:
+            with open(path, "w", encoding="utf-8") as fh:
                 fh.write(self._tableText(delimiter, commentedHeader))
             self.statusVar.set(f"exported to {path}")
         except OSError as e:

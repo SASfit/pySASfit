@@ -115,3 +115,4 @@ The same model in other packages:
 
 - SasView `guinier_porod`: same with one Guinier regime
 - SasView marketplace `general_guinier_porod`: same model
+- Jscatter `ff.guinierPorod`: same with one Guinier regime

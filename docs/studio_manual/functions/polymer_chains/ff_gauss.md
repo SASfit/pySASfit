@@ -143,3 +143,4 @@ The same model in other packages:
 
 - SasView `mono_gauss_coil`: same model
 - pySEBpolymers `GaussianPolymer`: same model
+- Jscatter `ff.gaussianChain`: same model

@@ -33,6 +33,7 @@ from dataclasses import asdict, dataclass, field, replace
 
 import numpy as np
 
+from ..core.sample_shape import SampleShape
 from .msas import NORMS, single_scattering, tau_from_measured
 from .sesans import SesansSet
 
@@ -118,7 +119,10 @@ class Options:
     ``ms_low``: scattering below the first point in this correction: "constant" intensity, "unscattered" (counted with the
     direct beam, as in a measured transmission) or "auto": constant unless this part were more than 20 % of all scattering.
     ``texture`` (:data:`pysasfit.pore.texture.TEXTURES`), ``axis_deg`` (for "angle") and ``lmax``: symmetry axis and
-    Legendre orders of two-dimensional patterns."""
+    Legendre orders of two-dimensional patterns.
+    ``shape``: dictionary of a :class:`pysasfit.core.sample_shape.SampleShape`; the SESANS curves are corrected for its path
+    lengths and refraction. Its ``sld`` None: calculated for every curve from the solid, the pore filling and the porosity.
+    None: flat plate with the thickness of the SESANS data."""
 
     model: str = "auto"
     rho_solid: float = 3.47
@@ -138,6 +142,7 @@ class Options:
     texture: str = "fibre"
     axis_deg: float = 0.0
     lmax: int = 10
+    shape: dict | None = None
 
     def to_dict(self):
         return asdict(self)
@@ -388,6 +393,9 @@ class Result:
             if d:
                 out.append(f"SESANS {c.name}: τ = {d['tau'][0]:.3f} ± {d['tau'][1]:.3f} at λ and t of the SANS data"
                            f"{'' if d['saturated'] else ' (lower limit: no plateau)'}; scale of the low-q part {d['scale']:.2f}")
+                if self.options.shape:
+                    out.append("   corrected for the sample shape: " + SampleShape.from_dict(self.options.shape).describe()
+                               + (f" ({c.sesans.note})" if c.sesans.note else ""))
                 if isinstance(c.sesans, SesansSet):
                     out.append("   spin-echo length at " + ", ".join(f"{a:.0f}°" for a in c.sesans.theta())
                                + f" to the axis, χ² = {d['chi2']:.2f}")
@@ -570,6 +578,30 @@ def _evaluate(c, cut, o, f=1.0, scale=1.0):
     return v, single, tau, info, tx
 
 
+def _without_shape(used, o):
+    """The curves with SESANS data corrected for the sample shape ``o.shape``."""
+    shape = SampleShape.from_dict(o.shape)
+    if not any(c.sesans is not None for c in used):
+        return used
+
+    def corrected(slds):
+        return [c if c.sesans is None else replace(c, sesans=c.sesans.with_shape(replace(shape, sld=float(v))))
+                for c, v in zip(used, slds)]
+
+    if shape.sld is not None:
+        return corrected([shape.sld] * len(used))
+    rho = np.array([c.rho for c in used], float)
+    quick = replace(o, shape=None, scan=False, scale_error=0.0)
+    slds = 0.7 * o.rho_solid + 0.3 * rho
+    for _ in range(6):                                         # the porosity itself hardly depends on the refraction
+        r = analyse(corrected(slds), quick, n_mc=2)
+        new = (1 - r.phi_open - max(r.phi_closed, 0)) * r.rho_solid + r.phi_open * rho
+        done, slds = np.max(np.abs(new - slds)) < 0.01, new
+        if done:
+            break
+    return corrected(slds)
+
+
 def analyse(curves, options=None, n_mc=2000, seed=0):
     """Porosity from the invariants of ``curves`` (those with ``use``). Returns a :class:`Result`.
 
@@ -589,6 +621,8 @@ def analyse(curves, options=None, n_mc=2000, seed=0):
     need = {"closed": 3, "open": 2, "single": 1}[model]
     if n_diff < need:
         raise ValueError(f"this model needs at least {need} different solvent SLDs, there are {n_diff}")
+    if o.shape:
+        used = _without_shape(used, o)
     used, axis = _reduce_patterns(used, o)
     cut = [_cut(c, o) for c in used]
 
@@ -684,6 +718,11 @@ def _warnings(r, failed):
         if abs(np.log(d["scale"])) > 0.25:
             w.append(f"{c.name}: SESANS and scattering differ by a factor {d['scale']:.2f} at the first points: absolute "
                      "scale, thickness or multiple scattering")
+        if o.shape:
+            path = 10 * (c.sesans.sets[0] if isinstance(c.sesans, SesansSet) else c.sesans).thickness
+            if abs(path / (10 * o.thickness) - 1) > 0.1 and o.ms_correct:
+                w.append(f"{c.name}: the mean path through the sample shape is {path:.3g} mm, the thickness for the multiple "
+                         f"scattering of the curve {10 * o.thickness:.3g} mm: right only if it was measured on another sample")
         a, b = d["tau"]
         if o.ms_correct and d["saturated"] and abs(t - a) > 0.15 * a + 2 * b:
             w.append(f"{c.name}: τ from the corrected curve ({t:.2f}) and from SESANS ({a:.2f}) differ: try the other "

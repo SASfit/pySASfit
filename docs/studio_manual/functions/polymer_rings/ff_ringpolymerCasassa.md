@@ -122,3 +122,4 @@ Cross-checked relations (regression tests of pySASfit):
 The same model in other packages:
 
 - pySEBpolymers `GaussianLoop`: same model
+- Jscatter `ff.ringPolymer`: same model

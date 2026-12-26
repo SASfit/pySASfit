@@ -115,3 +115,4 @@ Cross-checked relations (regression tests of pySASfit):
 The same model in other packages:
 
 - SasView `unified_power_Rg` (for `ff_beaucage_exppowlaw_2`): same (one level, k = 1)
+- Jscatter `ff.beaucage`: same with Gs = Bs = 0, Rsub = 0 and B from Hammouda's relation to G, R_g and P

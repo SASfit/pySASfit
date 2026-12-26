@@ -205,7 +205,7 @@ def test_the_4th_column_of_the_data_smears_the_model(win, tmp_path):
     np.testing.assert_allclose(ns["I"], win.curve[1], rtol=1e-3)
     assert ns["chi2_red"] == pytest.approx(res["chi2"], rel=1e-2)
     win.export_curve(str(tmp_path / "model.dat"))
-    assert "q resolution: σ_q/q = " in (tmp_path / "model.dat").read_text(encoding="utf-8", errors="replace").replace("Ï\x83", "σ")
+    assert "q resolution: sigma_q/q = " in (tmp_path / "model.dat").read_text(encoding="ascii")  # as every program reads it
 
 
 def test_constant_resolution_and_sessions(win, tmp_path, monkeypatch):

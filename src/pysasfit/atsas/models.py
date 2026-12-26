@@ -131,7 +131,7 @@ def read_bead_model(path) -> BeadModel:
 def write_bead_pdb(model: BeadModel, path) -> Path:
     """Plain PDB with CA atoms (what MASSHA reads: it shows only CA or P atoms)."""
     path = Path(path)
-    with path.open("w") as f:
+    with path.open("w", encoding="ascii", errors="replace") as f:
         f.write(f"REMARK 265 DAM packing radius ..................... : {model.radius:.3f}\n")
         for i, (x, y, z) in enumerate(model.xyz, 1):
             f.write(f"ATOM  {i % 100000:5d}  CA  ASP A{(i // 10 + 1) % 10000:4d}    "
@@ -321,7 +321,7 @@ def flm_of_shape(radius_fn, lmax=6, n_theta=64, n_phi=128):
 
 def write_flm_reference(path, coef, rg, volume):
     """A test file in the 'rows l m Re Im' layout with Rg and volume (not SASHA's own layout)."""
-    with open(path, "w") as f:
+    with open(path, "w", encoding="ascii", errors="replace") as f:
         f.write("pyATsas reference envelope\n")
         f.write(f"Radius of gyration ........ : {rg:.6g}\nVolume .................... : {volume:.6g}\n")
         for (l, m), c in sorted(coef.items()):
@@ -436,7 +436,7 @@ def sasha(data, smax: float, mw_kda: float, rg_angstrom: float, symmetry: str = 
     run = RunInfo([str(exe)], cwd, p.stdout or "", p.stderr or "", p.returncode)
     transcript = run.stdout + ("\n--- stderr ---\n" + run.stderr if run.stderr.strip() else "")
     (cwd / "sasha_dialog.log").write_text("answers:\n" + "\n".join(f"  {k}: {ans[k]!r}" for _p, k in SASHA_PROMPTS)
-                                          + "\n\n" + transcript)
+                                          + "\n\n" + transcript, encoding="utf-8")
     warnings = []
     low = run.stdout.lower()
     pos, missing = 0, []

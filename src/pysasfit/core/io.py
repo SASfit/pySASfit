@@ -4,7 +4,22 @@ from __future__ import annotations
 
 import numpy as np
 
-__all__ = ["load_data"]
+__all__ = ["load_data", "read_text"]
+
+
+def read_text(path):
+    """Text of a data file, independent of the code page of the computer: UTF-8 (with or without byte order mark), UTF-16 with
+    byte order mark, otherwise the Windows code page 1252, in which many programs write µm and Å."""
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        text = raw.decode("utf-16", "replace")
+    else:
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("cp1252", "replace")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def load_data(filename, q_scale=1.0, skip_nonpositive_sigma=True, qmin=None, qmax=None):
@@ -23,20 +38,19 @@ def load_data(filename, q_scale=1.0, skip_nonpositive_sigma=True, qmin=None, qma
     q and dq. Returns (q, I, sigma, dq_or_None).
     """
     rows = []
-    with open(filename, "r", errors="replace") as fh:
-        for line in fh:
-            line = line.strip()
-            if not line or line[0] in "#%" or line.startswith("//"):
-                continue
-            for sep in (None, ",", ";", "\t"):
-                parts = line.split(sep) if sep else line.split()
-                if len(parts) >= 3:
-                    try:
-                        vals = [float(x) for x in parts[:4]]
-                    except ValueError:
-                        continue
-                    rows.append(vals)
-                    break
+    for line in read_text(filename).split("\n"):
+        line = line.strip()
+        if not line or line[0] in "#%" or line.startswith("//"):
+            continue
+        for sep in (None, ",", ";", "\t"):
+            parts = line.split(sep) if sep else line.split()
+            if len(parts) >= 3:
+                try:
+                    vals = [float(x) for x in parts[:4]]
+                except ValueError:
+                    continue
+                rows.append(vals)
+                break
     if not rows:
         raise ValueError(f"no numeric q, I, sigma rows in {filename}")
     ncol = min(len(r) for r in rows)

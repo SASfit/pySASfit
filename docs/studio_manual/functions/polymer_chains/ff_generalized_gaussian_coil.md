@@ -138,3 +138,4 @@ The same model in other packages:
 
 - SasView `polymer_excl_volume`: same model
 - pySEBpolymers `FloryPolymer`: same model
+- Jscatter ff.gaussianChain with ν: same model

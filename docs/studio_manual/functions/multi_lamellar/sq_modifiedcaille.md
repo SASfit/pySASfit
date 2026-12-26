@@ -138,3 +138,7 @@ S = f.intensity(q, p)
 Cross-checked relations (regression tests of pySASfit):
 
 - {ref}`sq_modifiedcaille` with η = 0 is {ref}`sq_perfect_ordered`.
+
+The same model in other packages:
+
+- Jscatter sf.diffuseLamellarStack, kind='caille': same for dN = 0 (with dN > 0 Jscatter averages over a Poisson distribution of N)

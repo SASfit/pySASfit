@@ -92,3 +92,4 @@ I = f.intensity(q, p)
 The same model in other packages:
 
 - SasView `teubner_strey`: same up to the scale
+- Jscatter `ff.teubnerStrey`: same model

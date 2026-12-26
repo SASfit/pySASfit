@@ -161,3 +161,6 @@ Cross-checked relations (regression tests of pySASfit):
 The same model in other packages:
 
 - SasView `hardsphere`: same model
+- mixscatter `PercusYevick`: same (10⁻⁶)
+- Jscatter `sf.PercusYevick`: same; Jscatter loses digits at small q (10⁻⁴ at qσ ≈ 0.2, more below qσ ≈ 3·10⁻³)
+- pyOZsolver HardSphere, Percus-Yevick closure: the numerical solution agrees within 5·10⁻⁴ (grid)

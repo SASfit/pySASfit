@@ -127,3 +127,4 @@ The same model in other packages:
 - SasView `cylinder`: same model
 - SasView marketplace `long_cylinder`: same (501-point quadrature)
 - pySCAtter `Cylinder`: same (L = 2νR)
+- Jscatter `ff.cylinder`: same up to its orientation quadrature (3·10⁻⁵ with nalpha = 200)

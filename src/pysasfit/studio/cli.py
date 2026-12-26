@@ -30,7 +30,7 @@ __all__ = ["main", "new_plugin", "sasview_adapter"]
 
 
 def _template(name):
-    with open(os.path.join(paths.TEMPLATES, name)) as fh:
+    with open(os.path.join(paths.TEMPLATES, name), encoding="utf-8") as fh:
         return fh.read()
 
 
@@ -45,7 +45,7 @@ def new_plugin(name, directory=None):
     for fn, tpl in ((plugin, "python_plugin.py"), (test, "plugin_test.py")):
         if os.path.exists(fn):
             raise FileExistsError(fn)
-        with open(fn, "w") as fh:
+        with open(fn, "w", encoding="utf-8") as fh:
             fh.write(_template(tpl).replace("PLUGIN_NAME", name))
     return plugin, test
 
@@ -79,7 +79,7 @@ def sasview_adapter(name, directory="."):
     fn = os.path.join(directory, f"sasview_adapter_{p.name}.py")
     if os.path.exists(fn):
         raise FileExistsError(f"{fn} exists; delete it to recreate")
-    with open(fn, "w") as fh:
+    with open(fn, "w", encoding="utf-8") as fh:
         fh.write(text)
     return fn
 

@@ -126,3 +126,4 @@ I = f.intensity(q, p)
 The same model in other packages:
 
 - pySEBpolymers `FloryLoop`: same model
+- Jscatter ff.ringPolymer with ν: same for ν = 1/2 only: Jscatter follows Hammouda (2016), ⟨r²(s)⟩ ∝ s^(2ν) (1 − s^(2ν)), which is not symmetric in s ↔ 1 − s; 20 % apart at ν = 0.6

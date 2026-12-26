@@ -151,3 +151,7 @@ S = f.intensity(q, p)
 ## See also
 
 {ref}`sq_hard_sphere__py_`, {ref}`sq_hard_sphere__cs_`, {ref}`sq_hard_sphere__mv_`, {ref}`sq_hard_sphere__4_3_`, {ref}`sq_hard_sphere__lhr_`
+
+The same model in other packages:
+
+- mixscatter `VerletWeis`: the PY part only: PY at φ(1 − φ/16) with R(1 − φ/16)^(1/3), without the Henderson–Grundke tail of this function (5 % apart at φ = 0.45)

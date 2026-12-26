@@ -194,13 +194,15 @@ class ProfileResult:
     def save(self, prefix: str) -> None:
         """Write ``<prefix>_rho.dat``, ``_fit.dat``, ``_pr.dat``, ``_rmax.dat`` and ``_params.txt``."""
         np.savetxt(f"{prefix}_rho.dat", np.c_[self.r, self.rho, self.rho_err, self.mass, self.mass_err],
-                   header="r rho drho r^(dim-1)*rho d(r^(dim-1)*rho)")
+                   header="r rho drho r^(dim-1)*rho d(r^(dim-1)*rho)", encoding="utf-8")
         bgc = self.bg_curve if self.bg_curve is not None else np.zeros_like(self.q)
-        np.savetxt(f"{prefix}_fit.dat", np.c_[self.q, self.I_fit, bgc], header="q I_fit(best) background(best)")
+        np.savetxt(f"{prefix}_fit.dat", np.c_[self.q, self.I_fit, bgc], header="q I_fit(best) background(best)",
+                   encoding="utf-8")
         rp, p = self.best.pddf()
-        np.savetxt(f"{prefix}_pr.dat", np.c_[rp, p], header="r p(r) of best solution")
-        np.savetxt(f"{prefix}_rmax.dat", np.c_[self.r_max_grid, self.r_max_posterior], header="r_max posterior")
-        with open(f"{prefix}_params.txt", "w") as fh:
+        np.savetxt(f"{prefix}_pr.dat", np.c_[rp, p], header="r p(r) of best solution", encoding="utf-8")
+        np.savetxt(f"{prefix}_rmax.dat", np.c_[self.r_max_grid, self.r_max_posterior], header="r_max posterior",
+                   encoding="utf-8")
+        with open(f"{prefix}_params.txt", "w", encoding="utf-8") as fh:
             fh.write(self.summary() + "\n")
 
     def plot(self, data=None, rho_true=None, fig=None):  # pragma: no cover - convenience

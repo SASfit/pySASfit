@@ -530,7 +530,7 @@ class RobertusSHSTab(PolydisperseTabControls, QtWidgets.QWidget):
                 cols.append("scheme" + label.split()[0])
                 data.append(Ia)
         try:
-            with open(path, "w") as fh:
+            with open(path, "w", encoding="utf-8") as fh:
                 fh.write(("# " if delim == "\t" else "") + delim.join(cols) + "\n")
                 for k in range(len(r.Q)):
                     fh.write(delim.join(f"{d[k]:.10g}" for d in data) + "\n")

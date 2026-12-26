@@ -369,13 +369,13 @@ def write_profiles(out_dir, header_dirs=None, source_dir=None):
         text = ""
         src = sources.get(p.name)
         if src:
-            with open(src, errors="replace") as fh:
+            with open(src, encoding="utf-8", errors="replace") as fh:
                 for line in fh:
                     if "#define" in line and "param->p" in line:
                         text += line.split("#define", 1)[1].lstrip()
         text += "".join(f"{q.name}: {q.description}\n" for q in p.parameters)
         fn = os.path.join(out_dir, f"profile_{p.name}.txt")
-        with open(fn, "w") as fh:
+        with open(fn, "w", encoding="utf-8") as fh:
             fh.write(text)
         written.append(fn)
     return written

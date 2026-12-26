@@ -932,7 +932,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                                                         "text (*.dat *.txt)")
         if path:
             q, I = self.result1d
-            np.savetxt(path, np.column_stack([q, I]), header="pySCAtter model\nq [1/nm]   I")
+            np.savetxt(path, np.column_stack([q, I]), header="pySCAtter model\nq [1/nm]   I",
+                       encoding="utf-8")
             self.log(f"saved {path}")
 
     def on_export_2d(self):
@@ -947,7 +948,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                 np.save(path, np.stack([qy, qz, I]))
             else:
                 np.savetxt(path, np.column_stack([qy.ravel(), qz.ravel(), I.ravel()]),
-                           header="pySCAtter model (pySASfit frame: q_x horizontal, right in the view towards the sample; q_y up)\nq_x [1/nm]   q_y [1/nm]   I")
+                           header="pySCAtter model (pySASfit frame: q_x horizontal, right in the view towards the sample; q_y up)\nq_x [1/nm]   q_y [1/nm]   I",
+                           encoding="utf-8")
             self.log(f"saved {path}")
 
     # ------------------------------------------------------------------ session (launcher hooks)

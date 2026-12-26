@@ -165,3 +165,4 @@ Cross-checked relations (regression tests of pySASfit):
 The same model in other packages:
 
 - SasView `stickyhardsphere`: same with Δ = 2Rε/(1 − ε)
+- Jscatter `sf.stickyHardSphere`: not the same: 20–50 % apart. Jscatter 1.9 uses η = φ(1 − ε)³ instead of φ/(1 − ε)³ and a λ that is not the root of Menon's quadratic (its formula, re-coded, reproduces it to 10⁻¹⁶); this function equals sasmodels' stickyhardsphere

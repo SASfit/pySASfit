@@ -29,8 +29,8 @@ import numpy as np
 __all__ = ["PoreAnalysis", "analyse_pores", "mercury_intrusion", "pore_sizes", "tortuosity", "diffusion", "fine_pores",
            "washburn", "porespy_version", "INSTALL"]  # fmt: skip
 
-INSTALL = ('PoreSpy is not installed. In the pySASfit folder: pixi add --feature morph "porespy>=3.3" (pixi), or '
-           'pip install "porespy>=3.3"')
+INSTALL = ('PoreSpy is not installed. In the pySASfit folder: pixi add --feature morph "porespy>=3.3" "dask>=2025.1" (pixi), '
+           'or pip install "porespy>=3.3"')
 GAMMA, ANGLE = 0.485, 130.0                                    # mercury: surface tension [N/m], contact angle [deg]
 
 
@@ -43,6 +43,19 @@ def porespy_version():
         return v if int(v.split(".")[0]) >= 3 else None
     except (metadata.PackageNotFoundError, ValueError):
         return None
+
+
+def _porespy():
+    """The package; ImportError with a text for the user if it is missing or does not work."""
+    if porespy_version() is None:
+        raise ImportError(INSTALL)
+    try:
+        import porespy
+    except Exception as exc:  # noqa: BLE001 - e.g. an old dask, which does not know NumPy 2
+        text = (str(exc) or type(exc).__name__).splitlines()[0]
+        raise ImportError(f"PoreSpy is installed but cannot be loaded ({text}). The usual reason is an old dask. In the "
+                          'pySASfit folder: pixi add --feature morph "dask>=2025.1" (pixi), or pip install -U dask') from exc
+    return porespy
 
 
 def washburn(d, gamma=GAMMA, angle=ANGLE):
@@ -247,10 +260,7 @@ def _radii(dist, pores, ratio=1.05):
 
 def _spheres(pores, dist, radii, inlets=None, pad=0):
     """Share of the pore volume that spheres of every radius (or a larger one) reach: PoreSpy's drainage simulation."""
-    if porespy_version() is None:
-        raise ImportError(INSTALL)
-    import porespy as ps
-
+    ps = _porespy()
     w = lambda a: _wrap(a, pad) if pad else a  # noqa: E731
     quiet, ps.settings.tqdm["disable"] = ps.settings.tqdm.get("disable", False), True
     try:
@@ -372,9 +382,17 @@ def analyse_pores(structure, tau=True, progress=None, finer=None, largest=256, g
     """:class:`PoreAnalysis` of the open pores of a :class:`pysasfit.pore.model3d.PoreStructure`.
 
     ``tau`` False: without the tortuosity; ``progress``: called with a text; ``finer``, ``largest``: see :func:`fine_pores`
-    (``finer=1``: the voxels of the structure, fast); ``gamma``, ``angle``: of mercury, for the pressures. Without PoreSpy only
-    the tortuosity is calculated."""
+    (``finer=1``: the voxels of the structure, fast); ``gamma``, ``angle``: of mercury, for the pressures. Without PoreSpy, or
+    if it cannot be loaded, only the tortuosity is calculated."""
     tell = progress or (lambda _t: None)
+    missing = None
+    tell("PoreSpy …")
+    try:
+        _porespy()
+    except ImportError as exc:
+        if not tau:
+            raise
+        missing = str(exc)
     tell("voxels …")
     im, a = fine_pores(structure, finer, largest)
     if im.sum() < 100:
@@ -382,10 +400,8 @@ def analyse_pores(structure, tau=True, progress=None, finer=None, largest=256, g
     res = PoreAnalysis(None, None, None, a, float(im.mean()), 1.0, oriented=bool(getattr(structure, "oriented", False)),
                        voxels=im.shape[0], gamma=float(gamma), angle=float(angle))
     warn = res.warnings
-    if porespy_version() is None:
-        if not tau:
-            raise ImportError(INSTALL)
-        warn.append(INSTALL)
+    if missing:
+        warn.append(missing)
     else:
         dist = _periodic_distance(im)
         tell("mercury intrusion (PoreSpy) …")

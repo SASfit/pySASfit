@@ -1122,7 +1122,8 @@ def save_result(res, folder, prefix="multi"):
         f = r.fits[k]
         p = folder / f"{prefix}_fit_{k + 1}_{safe(name)}.dat"
         np.savetxt(p, np.column_stack([f["q"], f["I"], f["err"], f["model"]]),
-                   header=f"pyDENSSmulti fit of {name}; chi2={r.chi2[k]:.6g}\nq(1/nm) I err I_map")
+                   header=f"pyDENSSmulti fit of {name}; chi2={r.chi2[k]:.6g}\nq(1/nm) I err I_map",
+                   encoding="utf-8")
         files[f"fit:{name}"] = p.name
     p = folder / f"{prefix}_support.mrc"
     write_mrc(p, r.support.astype(float), vox)
@@ -1144,7 +1145,7 @@ def save_result(res, folder, prefix="multi"):
     if avg is None:
         np.savetxt(folder / f"{prefix}_stats_by_step.dat",
                    np.column_stack([r.stats["chi2"], r.stats["support_volume"], r.stats["scale"]]),
-                   header="chi2 per contrast ..., support volume (A^3), scale")
+                   header="chi2 per contrast ..., support volume (A^3), scale", encoding="utf-8")
     if avg is not None:
         avg.mean.workdir = folder
     else:

@@ -565,7 +565,7 @@ class OZSolverTab(QtWidgets.QWidget):
         if not path:
             return
         try:
-            with open(path, "w") as f:
+            with open(path, "w", encoding="utf-8") as f:
                 f.write(content)
         except OSError as e:
             showerror("save failed", str(e))
@@ -842,7 +842,7 @@ class OZSolverTab(QtWidgets.QWidget):
         }
         try:
             # allow_nan (default) is relied on: B(r)/y(r) contain NaN inside the core.
-            with open(path, "w") as f:
+            with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f)
             self.statusVar.set(f"saved {len(self.runs)} run(s) to {path}")
         except OSError as e:
@@ -901,7 +901,7 @@ class OZSolverTab(QtWidgets.QWidget):
         return "\n".join(lines) + "\n"
 
     def _writeTable(self, path, run, delimiter, commentedHeader):
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             f.write(self._buildTableText(run, delimiter, commentedHeader))
 
     def _onExportSelected(self):

@@ -176,3 +176,7 @@ Cross-checked relations (regression tests of pySASfit):
 
 - {ref}`sq_sticky_hard_sphere` tends to {ref}`sq_hard_sphere__py_` for τ → ∞.
 - {ref}`sq_sticky_hard_sphere_2` with Δ = 0 is {ref}`sq_sticky_hard_sphere`.
+
+The same model in other packages:
+
+- Jscatter `sf.adhesiveHardSphere`: the limit of zero well width δ (difference ∝ δ, 10⁻⁵ at δ = 10⁻⁴)

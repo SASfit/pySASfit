@@ -165,4 +165,5 @@ Cross-checked relations (regression tests of pySASfit):
 The same model in other packages:
 
 - SasView `two_yukawa`: same with K = −k (K > 0 is repulsive there), within 10⁻⁷
-- Jscatter `sf.twoYukawa`: Python version of the NCNR code that 2Y_TwoYukawa.c also comes from: the same results where that code finds the physical root, and the same wrong roots where it does not (22 of 124 random sets; SASfit fixed the cause, a wrong coefficient TY_A22, on 2026-12-23); scl = 1/Z for R = 0.5
+- Jscatter `sf.twoYukawa`: Python version of the NCNR code that 2Y_TwoYukawa.c also comes from: the same results where that code finds the physical root, and the same wrong roots where it does not (22 of 124 random sets; SASfit fixed the cause, a wrong coefficient TY_A22, on 2026-12-23: with −12φ instead of −2φ in its A22 Jscatter equals this function to 10⁻¹⁰); scl = λ = 1/Z in units of σ for any R (its docstring says nm)
+- pyOZsolver HardSphereDoubleYukawa, MSA closure: the numerical MSA solution agrees within 2·10⁻⁴ (grid), also where Jscatter is 2.5·10⁻³ off

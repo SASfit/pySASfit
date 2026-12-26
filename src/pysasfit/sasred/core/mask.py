@@ -252,7 +252,8 @@ def save_mask(path, mask, beam_center_px=None, run=None, description=""):
         return path
     if path.lower().endswith(".txt"):
         np.savetxt(path, (m != 0).astype(int), fmt="%d",
-                   header="pySASred mask: 1 = masked, 0 = used; row = y (axis 0), column = x (axis 1)")
+                   header="pySASred mask: 1 = masked, 0 = used; row = y (axis 0), column = x (axis 1)",
+                   encoding="utf-8")
         return path
     import h5py
     from .. import __version__

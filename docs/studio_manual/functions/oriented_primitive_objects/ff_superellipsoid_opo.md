@@ -208,3 +208,4 @@ The same model in other packages:
 - pySCAtter `Superball` (for `ff_superellipsoid_opo_random`): ε₁ = ε₂ = 2/p (pySCAtter's p = 2 is the sphere); the default tables are 4·10⁻³ off in the minima at qR ≈ 14
 - pySCAtter `SuperEllipsoid` (for `ff_superellipsoid_opo_random`): k = 2/ε₁, ε₂ = 1, α = 0
 - pySCAtter `LensDumbbell` (for `ff_superellipsoid_opo_random`): α = 0, k = 2/ε₁, ε₂ = 1
+- Jscatter `ff.superball` (for `ff_superellipsoid_opo_random`): converges with nGrid to sasmodels' superball (7·10⁻³ at nGrid = 48); the default nGrid = 12 is up to 320 % off at qR ≈ 15

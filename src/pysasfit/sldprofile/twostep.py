@@ -659,14 +659,14 @@ class TwoStepResult:
         self.as_profile_result().save(prefix)
         pd = self.pddf
         np.savetxt(f"{prefix}_ift_pr.dat", np.c_[pd.r, pd.p, pd.p_err],
-                   header="r p(r)_IFT dp(r)")
+                   header="r p(r)_IFT dp(r)", encoding="utf-8")
         # step 2 may see p(r) on a finer grid (dec_oversample): its own file
         r2, p2, s2 = self.step2_data if self.step2_data is not None else (pd.r, pd.p, pd.p_err)
         np.savetxt(f"{prefix}_pr_from_rho.dat", np.c_[r2, p2, s2, self.profile.I_fit],
-                   header="r p(r)_seen_by_step2 dp(r) p(r)_from_deconvolved_rho")
+                   header="r p(r)_seen_by_step2 dp(r) p(r)_from_deconvolved_rho", encoding="utf-8")
         np.savetxt(f"{prefix}_I_from_rho.dat", np.c_[pd.q, pd.I_fit, self.I_from_profile],
-                   header="q I_IFT_fit I_from_deconvolved_rho")
-        with open(f"{prefix}_params.txt", "w") as fh:
+                   header="q I_IFT_fit I_from_deconvolved_rho", encoding="utf-8")
+        with open(f"{prefix}_params.txt", "w", encoding="utf-8") as fh:
             fh.write(self.summary() + "\n")
 
 

@@ -176,7 +176,7 @@ class ResultStore:
         if not os.path.isfile(dat):
             tmp = f"{dat}.{os.getpid()}.tmp"
             np.savetxt(tmp, np.column_stack([q, I, sigma] if dq is None else [q, I, sigma, dq]),
-                       header="q I sigma" if dq is None else "q I sigma dq")
+                       header="q I sigma" if dq is None else "q I sigma dq", encoding="utf-8")
             os.replace(tmp, dat)
 
     def save_run(self, did, result, keep=None):

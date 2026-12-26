@@ -132,3 +132,7 @@ V = f.volume(np.array([p[0]]), p, 0)  # volume for R0 = p[0]
 ## See also
 
 {ref}`ff_boucher_cyl`, {ref}`ff_linsh_cyl`, {ref}`ff_rc_exp_sh_cyl`
+
+The same model in other packages:
+
+- Jscatter `ff.fuzzyCylinder`: damps the amplitude with exp(−σ²q²), twice the exponent of this function and of its own sphereFuzzySurface: the same interface is σ/√2 there

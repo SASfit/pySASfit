@@ -132,3 +132,7 @@ S = f.intensity(q, p)
 Cross-checked relations (regression tests of pySASfit):
 
 - {ref}`sq_thermaldisorder` with Δ = 0 is {ref}`sq_perfect_ordered`.
+
+The same model in other packages:
+
+- Jscatter sf.diffuseLamellarStack, kind='diffuse': same with Δ = dc·d, dN = 0

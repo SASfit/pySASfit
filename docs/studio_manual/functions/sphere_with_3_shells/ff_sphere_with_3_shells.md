@@ -107,3 +107,5 @@ The same model in other packages:
 
 - SasView `core_multi_shell`: same (n = 3)
 - pySCAtter `CoreShellSphere`: same (4 layers)
+- mixscatter ParticleBuilder with ConstantProfile layers: same model
+- Jscatter `ff.multiShellSphere`: same model

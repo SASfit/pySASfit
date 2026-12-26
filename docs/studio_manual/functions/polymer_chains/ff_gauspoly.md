@@ -61,6 +61,7 @@ otherwise $(1 + Ux)^{-1/U}$ is evaluated as $\exp(-\mathrm{log1p}(Ux)/U)$.
 Conditions between parameters (checked before evaluation):
 
 - error if `Mw < Mn`
+- error if `Mw < Mn`
 
 Lengths are in the unit reciprocal to q (nm for q in nm⁻¹). [η] is the unit chosen for scattering length densities; I(q) is then in [η]² nm⁶ per particle (multiply by the number density for an absolute intensity).
 

@@ -92,3 +92,4 @@ Cross-checked relations (regression tests of pySASfit):
 The same model in other packages:
 
 - SasView `lorentz`: same model
+- Jscatter ff.ornsteinZernike, sf.criticalSystem: same model

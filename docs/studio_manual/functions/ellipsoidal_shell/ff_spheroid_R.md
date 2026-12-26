@@ -119,4 +119,5 @@ Cross-checked relations (regression tests of pySASfit):
 The same model in other packages:
 
 - SasView `ellipsoid`: same model
+- Jscatter `ff.ellipsoid`: same model
 - pySCAtter `Ellipsoid` (for `ff_spheroid_nu`): same (R = R_e, ν)

@@ -195,7 +195,7 @@ def write_data_file(path: str, columns: dict) -> str:
     if "dq" in names and "sigma" not in names:
         names.remove("dq")
     np.savetxt(path, np.column_stack([columns[k] for k in names]),
-               header="restored from a pySASfit project: " + " ".join(names))
+               header="restored from a pySASfit project: " + " ".join(names), encoding="utf-8")
     return path
 
 

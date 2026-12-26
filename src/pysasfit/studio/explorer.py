@@ -2158,7 +2158,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
                       f"export)\nq I_subtracted sigma sigma_q I_data")  # fmt: skip
             res = self.resolution_for(k)  # as used for the model, in standard deviations
             np.savetxt(fn, np.column_stack([qd, Is, sd, np.zeros(qd.size) if res is None else res.sigma(qd),
-                                            np.asarray(d["I"], float)]), header=header)  # fmt: skip
+                                            np.asarray(d["I"], float)]), header=header, encoding="utf-8")  # fmt: skip
             out.append(fn)
         self._status(f"subtracted data written: {', '.join(os.path.basename(f) for f in out)}")
         return out
@@ -2973,7 +2973,7 @@ class ModelExplorer(DockMixin, QtWidgets.QMainWindow):
         if self.datasets and self._resolution_code(None) is not None and self._res_settings(None)["kind"] == "column":
             head[1:1] = [f"(q_data, dq: q and the 4th column of {self.datasets[self.current_ds]['name']})"]
         try:
-            np.savetxt(fn, np.column_stack([q, I]), header="\n".join(head), fmt="%.8g")
+            np.savetxt(fn, np.column_stack([q, I]), header="\n".join(head), fmt="%.8g", encoding="utf-8")
             self._status(f"saved {fn}")
         except OSError as exc:
             self._error(exc)

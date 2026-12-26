@@ -113,7 +113,7 @@ def main(argv=None):
         if a.out:
             np.savetxt(a.out, np.column_stack([q, I, form2 / P.volume ** 2]),
                        header=f'q[1/nm]  I[1/cm] (phi={a.phi}, drho={a.drho}e-6/A^2)  P(q)=<|F|^2>/V^2\n'
-                              f'file={a.file} V={P.volume:.8g} nm^3 Rg={P.rg:.8g} nm')
+                              f'file={a.file} V={P.volume:.8g} nm^3 Rg={P.rg:.8g} nm', encoding='utf-8')
             print(f'wrote {a.out}')
         if a.no_plot and not a.save:
             return 0

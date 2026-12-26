@@ -122,4 +122,4 @@ Cross-checked relations (regression tests of pySASfit):
 
 The same model in other packages:
 
-- Jscatter `ff.flowerlikeMicelle`: mode 1, same for ν = 1/2
+- Jscatter `ff.flowerlikeMicelle`: mode 1, same for ν = 1/2; for ν ≠ 1/2 Jscatter takes its ringPolymer (Hammouda's ⟨r²(s)⟩ ∝ s^(2ν)(1 − s^(2ν)), not symmetric in s ↔ 1 − s, and its R_g), this function the symmetric [s(1 − s)]^(2ν): 21 % apart at ν = 0.6; with Jscatter's ring the two formulas agree to 10⁻¹⁵

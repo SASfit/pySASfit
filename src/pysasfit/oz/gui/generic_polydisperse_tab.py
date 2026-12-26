@@ -1583,7 +1583,7 @@ class GenericPolydisperseTab(PolydisperseTabControls, QtWidgets.QWidget):
             #something went wrong.
             path = os.path.join(base, name)
             tmp = path + ".tmp"
-            with open(tmp, "w") as fh:
+            with open(tmp, "w", encoding="utf-8") as fh:
                 json.dump(payload, fh, indent=2, sort_keys=True)
                 fh.write("\n")
             os.replace(tmp, path)

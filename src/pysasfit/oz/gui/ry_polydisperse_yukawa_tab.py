@@ -841,7 +841,7 @@ class RYPolydisperseYukawaTab(PolydisperseTabControls, QtWidgets.QWidget):
                     showerror("Export failed", "openpyxl not installed", parent=self)
                     return
             else:
-                with open(path, "w") as fd:
+                with open(path, "w", encoding="utf-8") as fd:
                     fd.write("Q,S_number\n")
                     for q, s in zip(res.Q, res.S_number):
                         fd.write(f"{q},{s}\n")

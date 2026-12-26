@@ -89,6 +89,9 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self.texture_canvas, self.texture_panel = self._plot()
         self._build_3d()
         self._build_pore_analysis()
+        from .shape_panel import ShapePanel
+        self.shape_panel = ShapePanel(self._plot, self._show, self._mean_sld, self._scatterings_per_mm)
+        self.shape_panel.changed.connect(self._shape_changed)
         mono = QtGui.QFontDatabase.systemFont(QtGui.QFontDatabase.SystemFont.FixedFont)
         self.results = QtWidgets.QPlainTextEdit()
         self.log_view = QtWidgets.QPlainTextEdit()
@@ -107,6 +110,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self._add_dock("partials", "Partials", self.partial_panel, R)
         self._add_dock("texture", "Texture", self.texture_panel, R)
         self._add_dock("pores", "Pore analysis", self.pore_widget, R)
+        self._add_dock("shape", "Sample shape", self.shape_panel, R)
         self._add_dock("view3d", "3D model", self.model_widget, R)
         d, H, V = self.docks, QtCore.Qt.Orientation.Horizontal, QtCore.Qt.Orientation.Vertical
         self.splitDockWidget(d["curves"], d["iq"], H)
@@ -118,6 +122,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self.tabifyDockWidget(d["view3d"], d["partials"])
         self.tabifyDockWidget(d["view3d"], d["texture"])
         self.tabifyDockWidget(d["view3d"], d["pores"])
+        self.tabifyDockWidget(d["view3d"], d["shape"])
         d["results"].raise_()
         d["view3d"].raise_()
         self._finish_docks()
@@ -168,6 +173,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         ex.addAction("Seven H₂O/D₂O contrasts with closed pores (simulated)", lambda: self.load_example("simulated"))
         ex.addAction("Multiple scattering: air and D₂O (simulated)", lambda: self.load_example("multiple"))
         ex.addAction("Coarse pores with SESANS data (simulated)", lambda: self.load_example("sesans"))
+        ex.addAction("Coarse pores, SESANS on a cylinder (simulated)", lambda: self.load_example("cylinder"))
         ex.addAction("Oriented pores: 2D patterns, five contrasts (simulated)", lambda: self.load_example("texture"))
         ex.addAction("Oriented coarse pores: multiple scattering, SESANS in four directions (simulated)",
                      lambda: self.load_example("texture_sesans"))
@@ -582,6 +588,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
             return True
         made = {"multiple": (S.simulated_multiple_scattering, "open porosity 0.35, multiple scattering τ = 0.6 (air), 0.4 (D2O)"),
                 "sesans": (S.simulated_coarse_pores, "open porosity 0.30, correlation length 400 nm, SESANS data"),
+                "cylinder": (S.simulated_cylinder, "as before, but SESANS measured on a cylinder of 1 mm and reduced as a flat "
+                             "plate of 1 mm"),
                 "texture_sesans": (S.simulated_texture_sesans, "open porosity 0.30 (stretched × 3), τ = 1, "
                                    "SESANS at 0, 30, 60 and 90° to the axis"),
                 "texture": (S.simulated_texture, "open porosity 0.30 (stretched × 3 along the axis at 30°), closed 0.05 (round)")}
@@ -610,7 +618,8 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                        wavelength=_num(self.e_lam.text(), d.wavelength),
                        thickness=_num(self.e_thick.text(), 10 * d.thickness) / 10, ms_warning=self._ms_warning,
                        ms_correct=self.ms.isChecked(), ms_norm=self.ms_norm.currentData(), ms_low=self._ms_low,
-                       texture=self.texture.currentData(), axis_deg=_num(self.e_axis.text(), 0.0), lmax=self._lmax)
+                       texture=self.texture.currentData(), axis_deg=_num(self.e_axis.text(), 0.0), lmax=self._lmax,
+                       shape=self.shape_panel.option())
 
     def set_options(self, o):
         t = lambda v: "" if v is None else f"{v:.6g}"  # noqa: E731
@@ -626,12 +635,32 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                      (self.e_scale, 100 * o.scale_error), (self.e_lam, o.wavelength), (self.e_thick, 10 * o.thickness),
                      (self.e_axis, o.axis_deg)):
             e.setText(t(v))
+        self.shape_panel.set_option(o.shape)
         self.e_porod.setPlaceholderText(f"{o.porod_start:g}·q_max")
         self._model_changed()
 
     def _model_changed(self, *_):
         self.e_rho.setEnabled(self.model.currentData() != "closed")
         self.e_axis.setEnabled(self.texture.currentData() == "angle")
+
+    def _mean_sld(self):
+        """Mean SLD of the sample for the plots of the sample shape: from the result, or the solid without pores."""
+        r = self.result
+        if r is None:
+            return _num(self.e_rho.text(), Options().rho_solid)
+        return (1 - r.phi_open - max(r.phi_closed, 0)) * r.rho_solid + r.phi_open * r.curves[0].rho
+
+    def _scatterings_per_mm(self):
+        """Scattering events per neutron and mm at a wavelength of 1 nm, of the first curve of the result."""
+        r = self.result
+        if r is None:
+            return None
+        o = r.options
+        tau = r.sesans[0]["tau"][0] if r.sesans and r.sesans[0] else r.tau[0]
+        return tau / (10 * o.thickness) / o.wavelength**2
+
+    def _shape_changed(self):
+        self._stale()
 
     # ------------------------------------------------------------------ calculation
     def _stale(self):
@@ -662,6 +691,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self.draw_contrast()
         self.draw_partials()
         self.draw_texture()
+        self.shape_panel.draw()
         return r
 
     def build(self, wait=False):
@@ -1103,7 +1133,9 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
                     return (f"Sesans.load({pycode.path_lit(z.path)}" + a
                             + "".join(f", {k}={v!r}" for k, v in z.load_options.items()) + ")")
                 return "Sesans(" + ", ".join(
-                    "np.array(" + pycode.lit(v.tolist(), 4) + ")" for v in (z.delta, z.G, z.dG)) + a + ")"
+                    "np.array(" + pycode.lit(v.tolist(), 4) + ")" for v in (z.delta, z.G, z.dG)) + a + (
+                    "" if z.wavelength is None or z.thickness is None else
+                    f", wavelength={pycode.lit(np.asarray(z.wavelength, float).tolist())}, thickness={float(z.thickness)!r}") + ")"
 
             if isinstance(c.sesans, SesansSet):
                 sc.imp("from pysasfit.pore import SesansSet")
@@ -1140,7 +1172,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         return {"series": S.series_dict(self.curves, self.options()), "n": self.n_box.currentData(),
                 "seed": self.seed.value(), "phi3d": self.e_phi3d.text(), "hg": self.e_hg.text(),
                 "pore_tau": self.pore_tau.isChecked(), "pore_voxels": self.pore_voxels.currentData(),
-                "one_field": self.one_field.isChecked(),
+                "one_field": self.one_field.isChecked(), "shape_panel": self.shape_panel.state(),
                 "view3d": self.view3d.state(), "dock_state": self.dock_state()}
 
     def apply_state(self, st):
@@ -1157,6 +1189,7 @@ class MainWindow(DockMixin, QtWidgets.QMainWindow):
         self.pore_tau.setChecked(bool(st.get("pore_tau", True)))
         self.pore_voxels.setCurrentIndex(max(0, self.pore_voxels.findData(st.get("pore_voxels"))))
         self.view3d.set_state(st.get("view3d"))
+        self.shape_panel.set_state(st.get("shape_panel"))
 
     def save_session(self):
         try:

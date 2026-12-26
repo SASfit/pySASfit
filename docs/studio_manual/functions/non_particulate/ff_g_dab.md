@@ -112,3 +112,7 @@ I = f.intensity(q, p)
 ## See also
 
 {ref}`ff_dab_epsilon`, {ref}`ff_gz_generalized_dab`, {ref}`ff_ornstein_zernike`
+
+The same model in other packages:
+
+- Jscatter `ff.DAB` (for `ff_debye_anderson_brumberger`): same up to the scale

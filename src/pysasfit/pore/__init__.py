@@ -27,6 +27,7 @@ from .series import (
     load_series,
     save_series,
     simulated_coarse_pores,
+    simulated_cylinder,
     simulated_multiple_scattering,
     simulated_series,
     simulated_texture,
@@ -37,5 +38,5 @@ from .sesans import Sesans, SesansSet
 __all__ = ["Curve", "Options", "Result", "Invariant", "analyse", "invariant", "multiple_scattering", "d2o_sld",
            "load_series", "save_series", "example_path", "simulated_series", "Sesans", "SesansSet", "single_scattering",
            "open_beam", "merge_runs",
-           "simulated_multiple_scattering", "simulated_coarse_pores", "simulated_texture",
+           "simulated_multiple_scattering", "simulated_coarse_pores", "simulated_cylinder", "simulated_texture",
            "simulated_texture_sesans"]
